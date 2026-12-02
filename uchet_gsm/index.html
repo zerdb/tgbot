@@ -159,7 +159,7 @@
         <thead>
           <tr>
             <th>Дата</th><th>Водитель</th><th>Автомобиль</th>
-            <th>Пробег, км</th><th>Факт. расход, л</th><th>По норме, л</th><th>Отклонение, л</th>
+            <th>Пробег, км</th><th>Газ факт, л</th><th>Газ по норме, л</th><th>Отклонение газа, л</th><th>Бензин, л</th>
             <th class="no-print">Действия</th>
           </tr>
         </thead>
@@ -199,7 +199,7 @@
             <div class="field-error" id="err-car"></div>
           </div>
           <div class="field">
-            <label for="f-fuelNorm">Норма расхода, л / 100 км</label>
+            <label for="f-fuelNorm">Норма газа, л / 100 км</label>
             <div class="hint">подставляется из карточки авто, можно изменить</div>
             <input type="text" id="f-fuelNorm" inputmode="decimal" value="10">
             <div class="field-error" id="err-fuelNorm"></div>
@@ -217,17 +217,17 @@
             <div class="field-error" id="err-odoEnd"></div>
           </div>
           <div class="field">
-            <label for="f-fuelStart">Остаток топлива при выезде, л</label>
+            <label for="f-fuelStart">Остаток газа при выезде, л</label>
             <input type="text" id="f-fuelStart" inputmode="decimal">
             <div class="field-error" id="err-fuelStart"></div>
           </div>
           <div class="field">
-            <label for="f-fuelIssued">Выдано топлива, л</label>
+            <label for="f-fuelIssued">Выдано газа, л</label>
             <input type="text" id="f-fuelIssued" inputmode="decimal">
             <div class="field-error" id="err-fuelIssued"></div>
           </div>
           <div class="field">
-            <label for="f-fuelEnd">Остаток топлива при возврате, л</label>
+            <label for="f-fuelEnd">Остаток газа при возврате, л</label>
             <input type="text" id="f-fuelEnd" inputmode="decimal">
             <div class="field-error" id="err-fuelEnd"></div>
           </div>
@@ -246,9 +246,9 @@
       <div class="calc-block">
         <h3>Расчёт (обновляется автоматически)</h3>
         <div class="calc-row"><span>Пробег:</span><span class="calc-val" id="calc-distance">0 км</span></div>
-        <div class="calc-row"><span>Фактический расход:</span><span class="calc-val" id="calc-fact">0 л</span></div>
-        <div class="calc-row"><span>По норме:</span><span class="calc-val" id="calc-norm">0 л</span></div>
-        <div class="calc-row"><span>Отклонение:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div>
+        <div class="calc-row"><span>Фактический расход газа:</span><span class="calc-val" id="calc-fact">0 л</span></div>
+        <div class="calc-row"><span>Газ по норме:</span><span class="calc-val" id="calc-norm">0 л</span></div>
+        <div class="calc-row"><span>Отклонение газа:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div><div class="calc-row"><span>Бензин за день выезда:</span><span class="calc-val">1 л</span></div>
       </div>
       <div class="form-actions">
         <button type="button" id="btn-save" class="btn-success">Сохранить</button>
@@ -284,7 +284,7 @@
         <thead>
           <tr>
             <th>Дата</th><th>Водитель</th><th>Автомобиль</th>
-            <th>Пробег, км</th><th>Факт. расход, л</th><th>По норме, л</th><th>Отклонение, л</th><th>Маршрут</th>
+            <th>Пробег, км</th><th>Газ факт, л</th><th>Газ по норме, л</th><th>Отклонение газа, л</th><th>Бензин, л</th><th>Маршрут</th>
           </tr>
         </thead>
         <tbody id="report-body"></tbody>
@@ -431,6 +431,23 @@
     return { distance: distance, fuelFact: fuelFact, fuelNormTotal: fuelNormTotal, fuelDiff: fuelDiff };
   }
 
+  // Бензин списывается один раз за календарную дату на автомобиль,
+  // если на эту дату оформлен хотя бы один путевой лист.
+  function petrolByWaybill(rows) {
+    var seen = {};
+    var result = {};
+    rows.forEach(function (w) {
+      var key = String(w.carId != null ? w.carId : w.car) + '|' + String(w.date || '');
+      if (!seen[key]) {
+        seen[key] = true;
+        result[w.id] = 1;
+      } else {
+        result[w.id] = 0;
+      }
+    });
+    return result;
+  }
+
   // ==== storage ====
   function loadFromStorage() {
     try {
@@ -543,6 +560,7 @@
     wrap.style.display = 'block';
 
     var html = '';
+    var petrolMap = petrolByWaybill(rows);
     rows.forEach(function (w) {
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
@@ -555,6 +573,7 @@
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
         '<td class="actions no-print">' +
           '<button class="btn-small" type="button" data-act="edit" data-id="' + w.id + '">Изменить</button>' +
           '<button class="btn-small btn-danger" type="button" data-act="del" data-id="' + w.id + '">Удалить</button>' +
@@ -935,6 +954,8 @@
 
   function renderReport() {
     var rows = getReportRows();
+    var petrolMap = petrolByWaybill(rows);
+    var petrolTotal = Object.keys(petrolMap).reduce(function (sum, id) { return sum + petrolMap[id]; }, 0);
     var total = { count: rows.length, distance: 0, fact: 0, norm: 0, diff: 0 };
     rows.forEach(function (w) {
       var c = calc(w);
@@ -950,12 +971,13 @@
     $('report-cards').innerHTML =
       card('Путевых листов', total.count, 'шт', '') +
       card('Общий пробег', fmtNum(total.distance), 'км', '') +
-      card('Факт. расход', fmtNum(total.fact), 'л', '') +
-      card('По норме', fmtNum(total.norm), 'л', '') +
-      card('Отклонение', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
+      card('Газ факт', fmtNum(total.fact), 'л', '') +
+      card('Газ по норме', fmtNum(total.norm), 'л', '') +
+      card('Бензин за дни выезда', fmtNum(petrolTotal), 'л', '') +
+      card('Отклонение газа', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
 
     if (rows.length === 0) {
-      $('report-body').innerHTML = '<tr><td colspan="8" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
+      $('report-body').innerHTML = '<tr><td colspan="9" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
       return;
     }
     var html = '';
@@ -971,6 +993,7 @@
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
         '<td>' + esc(w.route || '') + '</td>' +
       '</tr>';
     });
@@ -987,7 +1010,8 @@
     if (rows.length === 0) { showToast('Нечего выгружать — записей за период нет', true); return; }
     var sep = ';';
     var lines = [];
-    lines.push(['Дата','Водитель','Автомобиль','Пробег, км','Факт. расход, л','По норме, л','Отклонение, л','Одометр выезд','Одометр возврат','Топливо выезд, л','Выдано, л','Топливо возврат, л','Норма л/100км','Маршрут','Примечание'].join(sep));
+    var petrolMap = petrolByWaybill(rows);
+    lines.push(['Дата','Водитель','Автомобиль','Пробег, км','Газ факт, л','Газ по норме, л','Отклонение газа, л','Бензин, л','Одометр выезд','Одометр возврат','Остаток газа выезд, л','Выдано газа, л','Остаток газа возврат, л','Норма газа л/100км','Маршрут','Примечание'].join(sep));
     rows.forEach(function (w) {
       var c = calc(w);
       var row = [
@@ -996,6 +1020,7 @@
         String(c.fuelFact).replace('.', ','),
         String(c.fuelNormTotal).replace('.', ','),
         String(c.fuelDiff).replace('.', ','),
+        String(petrolMap[w.id] || 0).replace('.', ','),
         String(w.odoStart || 0), String(w.odoEnd || 0),
         String(w.fuelStart || 0).replace('.', ','),
         String(w.fuelIssued || 0).replace('.', ','),
