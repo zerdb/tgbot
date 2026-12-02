@@ -774,7 +774,7 @@
         var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
           return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('');
-        return '<li><span>' + esc(c.name) + '<span class="meta">' + (c.norm != null ? ' · норма ' + fmtNum(c.norm) + ' л/100км' : '') + '</span></span>' +
+        return '<li><span style="display:flex;flex-direction:column;gap:6px;min-width:190px;"><b>' + esc(c.name) + '</b><label class="meta" style="display:flex;align-items:center;gap:6px;">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-car-norm="' + c.id + '" value="' + (c.norm != null ? esc(c.norm) : '') + '" placeholder="Не задана" style="width:95px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"></label></span>' +
           '<label style="display:flex;align-items:center;gap:6px;min-width:190px;"><span class="meta">Водитель:</span><select data-car-driver="' + c.id + '" style="max-width:220px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;">' + driverOptions + '</select></label>' +
           '<button class="btn-small btn-danger" type="button" data-del-car="' + c.id + '">Удалить</button></li>';
       }).join('');
@@ -788,6 +788,23 @@
           '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
       }).join('');
     }
+
+    carsUl.querySelectorAll('input[data-car-norm]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var carId = parseInt(input.dataset.carNorm, 10);
+        var car = state.cars.find(function (c) { return c.id === carId; });
+        if (!car) return;
+        var value = input.value.trim() === '' ? null : parseNum(input.value);
+        if (value !== null && (isNaN(value) || value < 0)) {
+          showToast('Введите корректную норму газа', true);
+          input.value = car.norm != null ? car.norm : '';
+          return;
+        }
+        car.norm = value;
+        saveToStorage();
+        showToast(value === null ? 'Норма газа очищена' : 'Норма газа обновлена');
+      });
+    });
 
     carsUl.querySelectorAll('select[data-car-driver]').forEach(function (sel) {
       sel.addEventListener('change', function () {
