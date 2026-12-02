@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Учёт путевых листов и ГСМ</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f5f7fa; color: #263238; font-size: 16px; line-height: 1.4;
+  }
+  .app-header { background: #fff; padding: 16px 24px; border-bottom: 2px solid #e0e0e0; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  .app-header h1 { margin: 0 0 12px 0; font-size: 24px; font-weight: 700; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab-btn { font-family: inherit; font-size: 18px; padding: 12px 24px; min-height: 52px; border: 2px solid transparent; border-radius: 10px; background: #e3f2fd; color: #1565c0; font-weight: 600; cursor: pointer; }
+  .tab-btn:hover { background: #bbdefb; }
+  .tab-btn.active { background: #1565c0; color: #fff; border-color: #0d47a1; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); padding: 20px; margin-bottom: 20px; overflow-x: auto; }
+  button { font-family: inherit; font-size: 16px; padding: 10px 16px; min-height: 44px; border-radius: 8px; border: 1px solid #cfd8dc; background: #fff; color: #263238; cursor: pointer; font-weight: 500; }
+  button:hover { background: #eceff1; }
+  .btn-primary { background: #1565c0; color: #fff; border-color: #1565c0; }
+  .btn-primary:hover { background: #0d47a1; }
+  .btn-success { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+  .btn-success:hover { background: #1b5e20; }
+  .btn-danger { background: #c62828; color: #fff; border-color: #c62828; }
+  .btn-danger:hover { background: #b71c1c; }
+  .btn-small { font-size: 14px; padding: 6px 10px; min-height: 36px; }
+  .filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .filters input[type="search"] { flex: 1; min-width: 220px; padding: 10px 12px; min-height: 44px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 16px; font-family: inherit; }
+  .filters label { display: flex; align-items: center; gap: 6px; color: #455a64; font-size: 16px; }
+  .filters input[type="date"], .custom-range input[type="date"] { padding: 8px; min-height: 44px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 16px; font-family: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #e0e0e0; vertical-align: middle; }
+  th { background: #eceff1; font-weight: 600; font-size: 14px; color: #455a64; }
+  tr:nth-child(even) td { background: #fafafa; }
+  tr:hover td { background: #f0f7ff; }
+  td.actions { white-space: nowrap; }
+  td.actions button { margin-right: 4px; margin-bottom: 4px; }
+  .diff-over { color: #c62828; font-weight: 600; }
+  .diff-under { color: #2e7d32; font-weight: 600; }
+  .diff-ok { color: #607d8b; }
+  .empty-state { text-align: center; padding: 60px 20px; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .empty-state p { font-size: 18px; color: #546e7a; margin: 8px 0; }
+  .empty-state .big { margin-top: 24px; font-size: 20px; padding: 16px 32px; min-height: 56px; }
+  .field { display: flex; flex-direction: column; margin-bottom: 16px; }
+  .field label { font-size: 16px; font-weight: 600; color: #37474f; margin-bottom: 4px; }
+  .field .hint { font-size: 13px; color: #78909c; margin-bottom: 6px; }
+  .field input, .field textarea, .field select { font-size: 18px; padding: 10px 12px; min-height: 44px; border: 1px solid #cfd8dc; border-radius: 8px; font-family: inherit; background: #fff; color: #263238; width: 100%; }
+  .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: #1565c0; box-shadow: 0 0 0 3px rgba(21,101,192,.15); }
+  .field.has-error input, .field.has-error textarea, .field.has-error select { border-color: #c62828; }
+  .field-error { color: #c62828; font-size: 14px; margin-top: 4px; min-height: 18px; }
+  .field textarea { min-height: 80px; resize: vertical; }
+  .req { color: #c62828; }
+  .input-with-btn { display: flex; gap: 8px; }
+  .input-with-btn select, .input-with-btn input { flex: 1; }
+  .input-with-btn button { flex-shrink: 0; padding: 8px 14px; font-size: 15px; min-height: 44px; background: #e3f2fd; color: #1565c0; border-color: #90caf9; font-weight: 600; }
+  .input-with-btn button:hover { background: #bbdefb; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
+  #form-title { margin: 0 0 20px 0; font-size: 22px; color: #1565c0; }
+  .calc-block { background: #e3f2fd; border: 1px solid #90caf9; border-radius: 10px; padding: 16px 20px; margin: 20px 0; font-size: 17px; }
+  .calc-block h3 { margin: 0 0 12px 0; font-size: 18px; color: #1565c0; }
+  .calc-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #bbdefb; }
+  .calc-row:last-child { border-bottom: none; font-weight: bold; font-size: 18px; padding-top: 10px; }
+  .calc-val { font-weight: bold; }
+  .calc-diff.over { color: #c62828; }
+  .calc-diff.under { color: #2e7d32; }
+  .form-actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  .form-actions button { min-width: 160px; font-size: 18px; padding: 12px 20px; min-height: 52px; }
+  .period-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .period-btn { font-size: 16px; padding: 10px 16px; min-height: 44px; }
+  .period-btn.active { background: #1565c0; color: #fff; border-color: #1565c0; }
+  .custom-range { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .custom-range label { display: flex; align-items: center; gap: 6px; font-size: 16px; color: #455a64; }
+  .report-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .report-card { background: #fff; border-radius: 10px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.06); border-left: 4px solid #1565c0; }
+  .report-card .label { font-size: 14px; color: #78909c; margin-bottom: 8px; }
+  .report-card .value { font-size: 26px; font-weight: bold; color: #263238; line-height: 1.1; }
+  .report-card .unit { font-size: 14px; color: #78909c; margin-left: 4px; font-weight: normal; }
+  .report-card.warn { border-left-color: #c62828; }
+  .report-card.warn .value { color: #c62828; }
+  .report-card.good { border-left-color: #2e7d32; }
+  .report-card.good .value { color: #2e7d32; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 28px; max-width: 520px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); max-height: 90vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 12px 0; font-size: 22px; color: #263238; }
+  .modal p { font-size: 17px; color: #37474f; line-height: 1.5; margin: 0 0 24px 0; }
+  .modal-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+  .modal-actions button { min-width: 120px; }
+  .dict-list { list-style: none; padding: 0; margin: 12px 0; max-height: 360px; overflow-y: auto; }
+  .dict-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-size: 16px; }
+  .dict-list li:hover { background: #f5f7fa; }
+  .dict-list .meta { color: #78909c; font-size: 14px; margin-left: 8px; }
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px); background: #2e7d32; color: #fff; padding: 14px 24px; border-radius: 8px; font-size: 16px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 3000; box-shadow: 0 4px 16px rgba(0,0,0,.2); max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #c62828; }
+  .help-section { margin-bottom: 24px; }
+  .help-section h3 { font-size: 20px; color: #1565c0; margin: 0 0 8px 0; }
+  .help-section p, .help-section li { font-size: 16px; line-height: 1.6; color: #37474f; }
+  .help-section ol, .help-section ul { padding-left: 24px; }
+  .help-section li { margin-bottom: 6px; }
+  .print-title { display: none; }
+  .dict-row-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .dict-row-form input { padding: 10px 12px; min-height: 44px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 16px; font-family: inherit; flex: 1; min-width: 160px; }
+  @media print {
+    body { background: #fff; color: #000; }
+    .no-print { display: none !important; }
+    .app-header { display: none !important; }
+    .modal-overlay, .toast { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .screen { display: none !important; }
+    .screen.active { display: block !important; }
+    .card { box-shadow: none; border: 1px solid #999; padding: 10px; margin-bottom: 10px; }
+    table { font-size: 12px; }
+    th, td { border: 1px solid #999; padding: 4px 6px; }
+    th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .report-card { box-shadow: none; border: 1px solid #999; border-left: 4px solid #999; }
+    .print-title { display: block; font-size: 18px; margin: 0 0 12px 0; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header no-print">
+  <h1>Учёт путевых листов и ГСМ</h1>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="list" type="button">Путевые листы</button>
+    <button class="tab-btn" data-tab="add" type="button">Добавить</button>
+    <button class="tab-btn" data-tab="report" type="button">Отчёты</button>
+    <button class="tab-btn" data-tab="dicts" type="button">Справочники</button>
+    <button class="tab-btn" data-tab="help" type="button">Справка</button>
+  </nav>
+</header>
+
+<main>
+  <!-- СПИСОК -->
+  <section class="screen active" id="screen-list">
+    <div class="filters no-print">
+      <input type="search" id="filter-search" placeholder="Поиск по водителю, машине, маршруту">
+      <label>Дата с: <input type="date" id="filter-from"></label>
+      <label>Дата по: <input type="date" id="filter-to"></label>
+      <button id="btn-clear-filters" type="button">Очистить фильтры</button>
+      <button id="btn-print-list" type="button">Печать списка</button>
+      <button id="btn-add-list" class="btn-primary" type="button">+ Добавить</button>
+    </div>
+    <h2 class="print-title">Список путевых листов</h2>
+    <div id="list-empty" class="empty-state" style="display:none;"></div>
+    <div id="list-table-wrap" class="card" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Дата</th><th>Водитель</th><th>Автомобиль</th>
+            <th>Пробег, км</th><th>Факт. расход, л</th><th>По норме, л</th><th>Отклонение, л</th>
+            <th class="no-print">Действия</th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ДОБАВИТЬ -->
+  <section class="screen" id="screen-add">
+    <div class="card">
+      <h2 id="form-title">Новый путевой лист</h2>
+      <form id="waybill-form" onsubmit="return false;" autocomplete="off">
+        <div class="form-grid">
+          <div class="field">
+            <label for="f-date">Дата <span class="req">*</span></label>
+            <div class="hint">дата поездки / выдачи</div>
+            <input type="date" id="f-date">
+            <div class="field-error" id="err-date"></div>
+          </div>
+          <div class="field">
+            <label for="f-driver">Водитель <span class="req">*</span></label>
+            <div class="hint">выберите из справочника</div>
+            <div class="input-with-btn">
+              <select id="f-driver"></select>
+              <button type="button" id="btn-add-driver" title="Добавить нового водителя в справочник">+ Новый</button>
+            </div>
+            <div class="field-error" id="err-driver"></div>
+          </div>
+          <div class="field">
+            <label for="f-car">Автомобиль <span class="req">*</span></label>
+            <div class="hint">выберите из справочника</div>
+            <div class="input-with-btn">
+              <select id="f-car"></select>
+              <button type="button" id="btn-add-car" title="Добавить новый автомобиль в справочник">+ Новый</button>
+            </div>
+            <div class="field-error" id="err-car"></div>
+          </div>
+          <div class="field">
+            <label for="f-fuelNorm">Норма расхода, л / 100 км</label>
+            <div class="hint">подставляется из карточки авто, можно изменить</div>
+            <input type="text" id="f-fuelNorm" inputmode="decimal" value="10">
+            <div class="field-error" id="err-fuelNorm"></div>
+          </div>
+          <div class="field">
+            <label for="f-odoStart">Одометр при выезде, км <span class="req">*</span></label>
+            <div class="hint">сколько км было на счётчике при выезде</div>
+            <input type="text" id="f-odoStart" inputmode="decimal">
+            <div class="field-error" id="err-odoStart"></div>
+          </div>
+          <div class="field">
+            <label for="f-odoEnd">Одометр при возврате, км <span class="req">*</span></label>
+            <div class="hint">сколько км стало по возвращении</div>
+            <input type="text" id="f-odoEnd" inputmode="decimal">
+            <div class="field-error" id="err-odoEnd"></div>
+          </div>
+          <div class="field">
+            <label for="f-fuelStart">Остаток топлива при выезде, л</label>
+            <input type="text" id="f-fuelStart" inputmode="decimal">
+            <div class="field-error" id="err-fuelStart"></div>
+          </div>
+          <div class="field">
+            <label for="f-fuelIssued">Выдано топлива, л</label>
+            <input type="text" id="f-fuelIssued" inputmode="decimal">
+            <div class="field-error" id="err-fuelIssued"></div>
+          </div>
+          <div class="field">
+            <label for="f-fuelEnd">Остаток топлива при возврате, л</label>
+            <input type="text" id="f-fuelEnd" inputmode="decimal">
+            <div class="field-error" id="err-fuelEnd"></div>
+          </div>
+          <div class="field">
+            <label for="f-route">Маршрут / задание</label>
+            <input type="text" id="f-route">
+            <div class="field-error" id="err-route"></div>
+          </div>
+          <div class="field full">
+            <label for="f-note">Примечание</label>
+            <textarea id="f-note" rows="2"></textarea>
+            <div class="field-error" id="err-note"></div>
+          </div>
+        </div>
+      </form>
+      <div class="calc-block">
+        <h3>Расчёт (обновляется автоматически)</h3>
+        <div class="calc-row"><span>Пробег:</span><span class="calc-val" id="calc-distance">0 км</span></div>
+        <div class="calc-row"><span>Фактический расход:</span><span class="calc-val" id="calc-fact">0 л</span></div>
+        <div class="calc-row"><span>По норме:</span><span class="calc-val" id="calc-norm">0 л</span></div>
+        <div class="calc-row"><span>Отклонение:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="btn-save" class="btn-success">Сохранить</button>
+        <button type="button" id="btn-cancel">Отмена</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОТЧЁТЫ -->
+  <section class="screen" id="screen-report">
+    <h2 class="print-title">Отчёт по путевым листам</h2>
+    <div class="card no-print">
+      <div class="period-btns">
+        <button class="period-btn" type="button" data-period="today">За сегодня</button>
+        <button class="period-btn" type="button" data-period="week">За неделю</button>
+        <button class="period-btn active" type="button" data-period="month">За месяц</button>
+        <button class="period-btn" type="button" data-period="all">За всё время</button>
+      </div>
+      <div class="custom-range">
+        <span style="font-size:16px; color:#455a64;">Свой период:</span>
+        <label>с <input type="date" id="report-from"></label>
+        <label>по <input type="date" id="report-to"></label>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+        <button id="btn-export" class="btn-primary" type="button">Экспорт в CSV (Excel)</button>
+        <button id="btn-print-report" type="button">Печать отчёта</button>
+      </div>
+    </div>
+    <div class="report-cards" id="report-cards"></div>
+    <div class="card">
+      <h3 style="margin:0 0 12px 0; font-size:18px;">Путевые листы за период</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Дата</th><th>Водитель</th><th>Автомобиль</th>
+            <th>Пробег, км</th><th>Факт. расход, л</th><th>По норме, л</th><th>Отклонение, л</th><th>Маршрут</th>
+          </tr>
+        </thead>
+        <tbody id="report-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- СПРАВОЧНИКИ -->
+  <section class="screen" id="screen-dicts">
+    <div class="card">
+      <h2 style="margin-top:0; color:#1565c0;">Автомобили</h2>
+      <p style="color:#607d8b; margin-top:0;">Марка, госномер и норма расхода топлива. Из этого списка выбирается машина при заполнении путевого листа.</p>
+      <div class="dict-row-form">
+        <input type="text" id="dict-car-input" placeholder="Например: ГАЗ-3302 А123ВС">
+        <input type="text" id="dict-car-norm" placeholder="Норма л/100км" inputmode="decimal" style="max-width:180px; flex:0 0 auto; min-width:140px;">
+        <button type="button" id="btn-dict-car-add" class="btn-primary">Добавить авто</button>
+      </div>
+      <ul class="dict-list" id="dict-cars-list"></ul>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0; color:#1565c0;">Водители</h2>
+      <p style="color:#607d8b; margin-top:0;">Список ФИО водителей для выбора в путевом листе.</p>
+      <div class="dict-row-form">
+        <input type="text" id="dict-driver-input" placeholder="Например: Иванов Иван Иванович">
+        <button type="button" id="btn-dict-driver-add" class="btn-primary">Добавить водителя</button>
+      </div>
+      <ul class="dict-list" id="dict-drivers-list"></ul>
+    </div>
+  </section>
+
+  <!-- СПРАВКА -->
+  <section class="screen" id="screen-help">
+    <div class="card">
+      <h2 style="margin-top:0; color:#1565c0;">Справка</h2>
+      <div class="help-section">
+        <h3>Что такое путевой лист</h3>
+        <p>Путевой лист — это запись о поездке: кто ехал, на какой машине, когда, сколько километров проехал и сколько топлива ушло.</p>
+      </div>
+      <div class="help-section">
+        <h3>С чего начать</h3>
+        <ol>
+          <li>Откройте вкладку <b>«Справочники»</b>.</li>
+          <li>Добавьте свои автомобили (марка, номер, норма расхода) и водителей.</li>
+          <li>Дальше при создании путевого листа вы будете просто выбирать их из списков.</li>
+        </ol>
+      </div>
+      <div class="help-section">
+        <h3>Как добавить путевой лист</h3>
+        <ol>
+          <li>Вкладка <b>«Добавить»</b>.</li>
+          <li>Выберите дату, водителя и автомобиль из списка.</li>
+          <li>Впишите показания одометра (счётчика км) при выезде и при возврате.</li>
+          <li>Остаток топлива и выдачу — если ведёте учёт.</li>
+          <li>Проверьте блок «Расчёт» — там автоматически появится пробег и отклонение.</li>
+          <li>Нажмите <b>«Сохранить»</b>.</li>
+        </ol>
+      </div>
+      <div class="help-section">
+        <h3>Что такое норма расхода и отклонение</h3>
+        <p><b>Норма</b> — сколько литров топлива машина должна тратить на 100 км (обычно 8–15 л). Указывается в карточке автомобиля.</p>
+        <p><b>Отклонение</b> = сколько топлива реально ушло минус сколько должно было уйти по норме. Красное — перерасход, зелёное — экономия.</p>
+      </div>
+      <div class="help-section">
+        <h3>Как сохранить отчёт в Excel</h3>
+        <ol>
+          <li>Вкладка <b>«Отчёты»</b>, выберите период.</li>
+          <li>Нажмите <b>«Экспорт в CSV»</b> — файл скачается на компьютер.</li>
+          <li>Откройте его двойным кликом в Excel — всё будет по-русски.</li>
+        </ol>
+      </div>
+      <div class="help-section">
+        <h3>Где хранятся данные</h3>
+        <p>Всё хранится <b>в этом браузере на этом компьютере</b>. В интернет ничего не отправляется. Для переноса на другой компьютер — экспорт в CSV или резервная копия браузера.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-message"></p>
+    <div class="modal-actions">
+      <button id="modal-cancel" type="button">Отмена</button>
+      <button id="modal-ok" class="btn-danger" type="button">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'waybills_v2';
+
+  var state = {
+    waybills: [],
+    cars: [],
+    drivers: [],
+    editingId: null,
+    filters: { search: '', from: '', to: '' },
+    reportPeriod: 'month'
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function parseNum(v) {
+    if (v === null || v === undefined) return NaN;
+    var s = String(v).replace(',', '.').trim();
+    if (s === '') return NaN;
+    var n = parseFloat(s);
+    return isNaN(n) ? NaN : n;
+  }
+  function num(v) { var n = parseNum(v); return isNaN(n) ? 0 : n; }
+  function fmtNum(n, digits) {
+    if (digits === undefined) digits = 2;
+    if (!isFinite(n)) n = 0;
+    return Number(n).toLocaleString('ru-RU', { maximumFractionDigits: digits });
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return p[2] + '.' + p[1] + '.' + p[0];
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function calc(w) {
+    var distance = (w.odoEnd || 0) - (w.odoStart || 0);
+    var fuelFact = (w.fuelStart || 0) + (w.fuelIssued || 0) - (w.fuelEnd || 0);
+    var norm = w.fuelNorm || 0;
+    var fuelNormTotal = distance * norm / 100;
+    var fuelDiff = fuelFact - fuelNormTotal;
+    return { distance: distance, fuelFact: fuelFact, fuelNormTotal: fuelNormTotal, fuelDiff: fuelDiff };
+  }
+
+  // ==== storage ====
+  function loadFromStorage() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
+      state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
+      state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
+    } catch (e) {
+      console.error('Ошибка загрузки:', e);
+    }
+  }
+  function saveToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        waybills: state.waybills, cars: state.cars, drivers: state.drivers
+      }));
+    } catch (e) {
+      console.error('Ошибка сохранения:', e);
+      showToast('Не удалось сохранить данные', true);
+    }
+  }
+
+  // ==== UI helpers ====
+  function showToast(msg, isError) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('show'); }, 3000);
+  }
+
+  function showConfirm(title, message, okLabel, onConfirm) {
+    var overlay = $('modal-overlay');
+    $('modal-title').textContent = title;
+    $('modal-message').textContent = message;
+    var okBtn = $('modal-ok');
+    var cancelBtn = $('modal-cancel');
+    okBtn.textContent = okLabel || 'Подтвердить';
+    overlay.classList.add('show');
+    setTimeout(function () { okBtn.focus(); }, 0);
+
+    function close() {
+      overlay.classList.remove('show');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', close);
+      overlay.removeEventListener('click', onOverlayClick);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onOk() { close(); onConfirm(); }
+    function onOverlayClick(e) { if (e.target === overlay) close(); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', close);
+    overlay.addEventListener('click', onOverlayClick);
+    document.addEventListener('keydown', onKey);
+  }
+
+  // ==== tabs ====
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === name);
+    });
+    document.querySelectorAll('.screen').forEach(function (s) {
+      s.classList.toggle('active', s.id === 'screen-' + name);
+    });
+    if (name === 'list') renderList();
+    if (name === 'report') renderReport();
+    if (name === 'dicts') renderDicts();
+    if (name === 'add') refreshFormSelects();
+    window.scrollTo(0, 0);
+  }
+
+  // ==== список ====
+  function getFiltered() {
+    var s = state.filters.search.toLowerCase().trim();
+    return state.waybills.filter(function (w) {
+      if (s) {
+        var hay = ((w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '')).toLowerCase();
+        if (hay.indexOf(s) === -1) return false;
+      }
+      if (state.filters.from && (w.date || '') < state.filters.from) return false;
+      if (state.filters.to && (w.date || '') > state.filters.to) return false;
+      return true;
+    }).sort(function (a, b) {
+      var da = a.date || '', db = b.date || '';
+      if (da !== db) return db.localeCompare(da);
+      return (b.id || 0) - (a.id || 0);
+    });
+  }
+
+  function renderList() {
+    var rows = getFiltered();
+    var empty = $('list-empty');
+    var wrap = $('list-table-wrap');
+
+    if (rows.length === 0) {
+      empty.style.display = 'block';
+      wrap.style.display = 'none';
+      var hasAny = state.waybills.length > 0;
+      empty.innerHTML = hasAny
+        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\').click()">Сбросить фильтры</button>'
+        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Добавить», чтобы создать первый.</p><button class="btn-primary big" onclick="document.querySelector(\'[data-tab=add]\').click()">+ Добавить путевой лист</button>';
+      return;
+    }
+    empty.style.display = 'none';
+    wrap.style.display = 'block';
+
+    var html = '';
+    rows.forEach(function (w) {
+      var c = calc(w);
+      var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
+      var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
+      html += '<tr>' +
+        '<td>' + esc(fmtDate(w.date)) + '</td>' +
+        '<td>' + esc(w.driver) + '</td>' +
+        '<td>' + esc(w.car) + '</td>' +
+        '<td>' + fmtNum(c.distance) + '</td>' +
+        '<td>' + fmtNum(c.fuelFact) + '</td>' +
+        '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
+        '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td class="actions no-print">' +
+          '<button class="btn-small" type="button" data-act="edit" data-id="' + w.id + '">Изменить</button>' +
+          '<button class="btn-small btn-danger" type="button" data-act="del" data-id="' + w.id + '">Удалить</button>' +
+        '</td>' +
+      '</tr>';
+    });
+    $('list-body').innerHTML = html;
+
+    $('list-body').querySelectorAll('button[data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(btn.dataset.id, 10);
+        if (btn.dataset.act === 'edit') openEdit(id);
+        else if (btn.dataset.act === 'del') confirmDelete(id);
+      });
+    });
+  }
+
+  function confirmDelete(id) {
+    var w = state.waybills.find(function (x) { return x.id === id; });
+    if (!w) return;
+    showConfirm(
+      'Удалить путевой лист?',
+      'Запись от ' + fmtDate(w.date) + ' (' + (w.driver || '') + ', ' + (w.car || '') + ') будет удалена без возможности восстановления.',
+      'Удалить',
+      function () {
+        state.waybills = state.waybills.filter(function (x) { return x.id !== id; });
+        saveToStorage();
+        renderList();
+        showToast('Запись удалена');
+      }
+    );
+  }
+
+  // ==== форма ====
+  function refreshFormSelects() {
+    var carSel = $('f-car');
+    var drvSel = $('f-driver');
+    var curCar = carSel.value;
+    var curDrv = drvSel.value;
+
+    var carHtml = '<option value="">— выберите автомобиль —</option>';
+    state.cars.forEach(function (c) {
+      carHtml += '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+    });
+    carSel.innerHTML = carHtml;
+
+    var drvHtml = '<option value="">— выберите водителя —</option>';
+    state.drivers.forEach(function (d) {
+      drvHtml += '<option value="' + d.id + '">' + esc(d.name) + '</option>';
+    });
+    drvSel.innerHTML = drvHtml;
+
+    if (curCar) carSel.value = curCar;
+    if (curDrv) drvSel.value = curDrv;
+  }
+
+  function fillForm(w) {
+    $('f-date').value = w.date || '';
+    $('f-odoStart').value = w.odoStart != null ? w.odoStart : '';
+    $('f-odoEnd').value = w.odoEnd != null ? w.odoEnd : '';
+    $('f-fuelStart').value = w.fuelStart != null ? w.fuelStart : '';
+    $('f-fuelIssued').value = w.fuelIssued != null ? w.fuelIssued : '';
+    $('f-fuelEnd').value = w.fuelEnd != null ? w.fuelEnd : '';
+    $('f-fuelNorm').value = w.fuelNorm != null ? w.fuelNorm : '10';
+    $('f-route').value = w.route || '';
+    $('f-note').value = w.note || '';
+    refreshFormSelects();
+    if (w.carId) $('f-car').value = String(w.carId);
+    if (w.driverId) $('f-driver').value = String(w.driverId);
+    updateCalc();
+    clearErrors();
+  }
+
+  function clearForm() {
+    $('f-date').value = todayISO();
+    $('f-odoStart').value = '';
+    $('f-odoEnd').value = '';
+    $('f-fuelStart').value = '';
+    $('f-fuelIssued').value = '';
+    $('f-fuelEnd').value = '';
+    $('f-fuelNorm').value = '10';
+    $('f-route').value = '';
+    $('f-note').value = '';
+    refreshFormSelects();
+    $('f-car').value = '';
+    $('f-driver').value = '';
+    updateCalc();
+    clearErrors();
+  }
+
+  function clearErrors() {
+    document.querySelectorAll('.field').forEach(function (f) { f.classList.remove('has-error'); });
+    document.querySelectorAll('.field-error').forEach(function (e) { e.textContent = ''; });
+  }
+
+  function setError(fieldId, errId, msg) {
+    var f = $(fieldId).closest('.field');
+    if (f) f.classList.add('has-error');
+    $(errId).textContent = msg;
+  }
+
+  function updateCalc() {
+    var w = {
+      odoStart: num($('f-odoStart').value),
+      odoEnd: num($('f-odoEnd').value),
+      fuelStart: num($('f-fuelStart').value),
+      fuelIssued: num($('f-fuelIssued').value),
+      fuelEnd: num($('f-fuelEnd').value),
+      fuelNorm: num($('f-fuelNorm').value)
+    };
+    var c = calc(w);
+    $('calc-distance').textContent = fmtNum(c.distance) + ' км';
+    $('calc-fact').textContent = fmtNum(c.fuelFact) + ' л';
+    $('calc-norm').textContent = fmtNum(c.fuelNormTotal) + ' л';
+    var diffEl = $('calc-diff');
+    var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
+    var word = c.fuelDiff > 0.01 ? ' перерасход' : (c.fuelDiff < -0.01 ? ' экономия' : '');
+    diffEl.textContent = sign + fmtNum(Math.abs(c.fuelDiff)) + ' л' + word;
+    diffEl.classList.remove('over', 'under');
+    if (c.fuelDiff > 0.01) diffEl.classList.add('over');
+    else if (c.fuelDiff < -0.01) diffEl.classList.add('under');
+  }
+
+  function openEdit(id) {
+    var w = state.waybills.find(function (x) { return x.id === id; });
+    if (!w) return;
+    state.editingId = id;
+    $('form-title').textContent = 'Редактирование путевого листа';
+    fillForm(w);
+    switchTab('add');
+  }
+
+  function saveForm() {
+    clearErrors();
+    var date = $('f-date').value;
+    var carId = $('f-car').value;
+    var driverId = $('f-driver').value;
+    var odoStartRaw = $('f-odoStart').value;
+    var odoEndRaw = $('f-odoEnd').value;
+    var ok = true;
+
+    if (!date) { setError('f-date', 'err-date', 'Укажите дату'); ok = false; }
+    if (!driverId) { setError('f-driver', 'err-driver', 'Выберите водителя'); ok = false; }
+    if (!carId) { setError('f-car', 'err-car', 'Выберите автомобиль'); ok = false; }
+
+    var odoStart = parseNum(odoStartRaw);
+    var odoEnd = parseNum(odoEndRaw);
+    if (isNaN(odoStart)) { setError('f-odoStart', 'err-odoStart', 'Введите число'); ok = false; }
+    if (isNaN(odoEnd)) { setError('f-odoEnd', 'err-odoEnd', 'Введите число'); ok = false; }
+    if (!isNaN(odoStart) && !isNaN(odoEnd) && odoEnd < odoStart) {
+      setError('f-odoEnd', 'err-odoEnd', 'Конечный пробег не может быть меньше начального');
+      ok = false;
+    }
+
+    if (!ok) return;
+
+    var car = state.cars.find(function (c) { return String(c.id) === String(carId); });
+    var driver = state.drivers.find(function (d) { return String(d.id) === String(driverId); });
+
+    var fuelNorm = parseNum($('f-fuelNorm').value);
+    if (isNaN(fuelNorm)) fuelNorm = 10;
+
+    var rec = {
+      id: state.editingId != null ? state.editingId : nextId(),
+      date: date,
+      carId: parseInt(carId, 10),
+      car: car ? car.name : '',
+      driverId: parseInt(driverId, 10),
+      driver: driver ? driver.name : '',
+      odoStart: odoStart,
+      odoEnd: odoEnd,
+      fuelStart: parseNum($('f-fuelStart').value),
+      fuelIssued: parseNum($('f-fuelIssued').value),
+      fuelEnd: parseNum($('f-fuelEnd').value),
+      fuelNorm: fuelNorm,
+      route: $('f-route').value.trim(),
+      note: $('f-note').value.trim()
+    };
+    ['fuelStart', 'fuelIssued', 'fuelEnd'].forEach(function(k){
+      if (isNaN(rec[k])) rec[k] = 0;
+    });
+
+    if (state.editingId != null) {
+      var idx = state.waybills.findIndex(function (x) { return x.id === state.editingId; });
+      if (idx >= 0) state.waybills[idx] = rec;
+      else state.waybills.push(rec);
+    } else {
+      state.waybills.push(rec);
+    }
+    saveToStorage();
+    state.editingId = null;
+    showToast('Путевой лист сохранён');
+    switchTab('list');
+  }
+
+  function nextId() {
+    return state.waybills.reduce(function (m, w) { return Math.max(m, w.id || 0); }, 0) + 1;
+  }
+
+  // ==== справочники ====
+  function renderDicts() {
+    var carsUl = $('dict-cars-list');
+    var drvUl = $('dict-drivers-list');
+
+    if (state.cars.length === 0) {
+      carsUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного автомобиля. Добавьте первый выше.</li>';
+    } else {
+      carsUl.innerHTML = state.cars.map(function (c) {
+        return '<li><span>' + esc(c.name) + '<span class="meta">' + (c.norm != null ? ' · норма ' + fmtNum(c.norm) + ' л/100км' : '') + '</span></span>' +
+          '<button class="btn-small btn-danger" type="button" data-del-car="' + c.id + '">Удалить</button></li>';
+      }).join('');
+    }
+
+    if (state.drivers.length === 0) {
+      drvUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного водителя. Добавьте первого выше.</li>';
+    } else {
+      drvUl.innerHTML = state.drivers.map(function (d) {
+        return '<li><span>' + esc(d.name) + '</span>' +
+          '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
+      }).join('');
+    }
+
+    carsUl.querySelectorAll('button[data-del-car]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(btn.dataset.delCar, 10);
+        var used = state.waybills.some(function (w) { return w.carId === id; });
+        var msg = used ? 'Этот автомобиль уже используется в путевых листах. Удалить всё равно? Старые записи сохранят название машины.' : 'Удалить автомобиль из справочника?';
+        showConfirm('Удалить автомобиль', msg, 'Удалить', function () {
+          state.cars = state.cars.filter(function (c) { return c.id !== id; });
+          saveToStorage();
+          renderDicts();
+          refreshFormSelects();
+          showToast('Автомобиль удалён');
+        });
+      });
+    });
+
+    drvUl.querySelectorAll('button[data-del-drv]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(btn.dataset.delDrv, 10);
+        var used = state.waybills.some(function (w) { return w.driverId === id; });
+        var msg = used ? 'Этот водитель уже используется в путевых листах. Удалить всё равно? Старые записи сохранят ФИО.' : 'Удалить водителя из справочника?';
+        showConfirm('Удалить водителя', msg, 'Удалить', function () {
+          state.drivers = state.drivers.filter(function (d) { return d.id !== id; });
+          saveToStorage();
+          renderDicts();
+          refreshFormSelects();
+          showToast('Водитель удалён');
+        });
+      });
+    });
+  }
+
+  function addCarFromDict() {
+    var name = $('dict-car-input').value.trim();
+    var norm = parseNum($('dict-car-norm').value);
+    if (!name) { showToast('Введите название автомобиля', true); return; }
+    state.cars.push({ id: Date.now(), name: name, norm: isNaN(norm) ? null : norm });
+    saveToStorage();
+    $('dict-car-input').value = '';
+    $('dict-car-norm').value = '';
+    renderDicts();
+    refreshFormSelects();
+    showToast('Автомобиль добавлен');
+  }
+
+  function addDriverFromDict() {
+    var name = $('dict-driver-input').value.trim();
+    if (!name) { showToast('Введите ФИО водителя', true); return; }
+    state.drivers.push({ id: Date.now(), name: name });
+    saveToStorage();
+    $('dict-driver-input').value = '';
+    renderDicts();
+    refreshFormSelects();
+    showToast('Водитель добавлен');
+  }
+
+  function quickAddCar() {
+    var name = prompt('Введите название автомобиля (марка и госномер):');
+    if (!name) return;
+    name = name.trim();
+    if (!name) return;
+    var normStr = prompt('Норма расхода, л на 100 км (можно оставить пустым):', '10');
+    var norm = parseNum(normStr);
+    var id = Date.now();
+    state.cars.push({ id: id, name: name, norm: isNaN(norm) ? null : norm });
+    saveToStorage();
+    refreshFormSelects();
+    $('f-car').value = String(id);
+    showToast('Автомобиль добавлен в справочник');
+  }
+
+  function quickAddDriver() {
+    var name = prompt('Введите ФИО водителя:');
+    if (!name) return;
+    name = name.trim();
+    if (!name) return;
+    var id = Date.now();
+    state.drivers.push({ id: id, name: name });
+    saveToStorage();
+    refreshFormSelects();
+    $('f-driver').value = String(id);
+    showToast('Водитель добавлен в справочник');
+  }
+
+  // ==== отчёт ====
+  function getReportRange() {
+    var from = '', to = '';
+    var p = state.reportPeriod;
+    var today = new Date();
+    function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    if (p === 'today') { from = to = iso(today); }
+    else if (p === 'week') {
+      var w = new Date(today); w.setDate(w.getDate() - 6); from = iso(w); to = iso(today);
+    } else if (p === 'month') {
+      var m = new Date(today.getFullYear(), today.getMonth(), 1); from = iso(m); to = iso(today);
+    } else if (p === 'custom') {
+      from = $('report-from').value || '';
+      to = $('report-to').value || '';
+    }
+    return { from: from, to: to };
+  }
+
+  function getReportRows() {
+    var r = getReportRange();
+    return state.waybills.filter(function (w) {
+      if (r.from && (w.date || '') < r.from) return false;
+      if (r.to && (w.date || '') > r.to) return false;
+      return true;
+    }).sort(function (a, b) {
+      return (b.date || '').localeCompare(a.date || '') || ((b.id || 0) - (a.id || 0));
+    });
+  }
+
+  function renderReport() {
+    var rows = getReportRows();
+    var total = { count: rows.length, distance: 0, fact: 0, norm: 0, diff: 0 };
+    rows.forEach(function (w) {
+      var c = calc(w);
+      total.distance += c.distance;
+      total.fact += c.fuelFact;
+      total.norm += c.fuelNormTotal;
+      total.diff += c.fuelDiff;
+    });
+
+    var diffClass = total.diff > 0.01 ? 'warn' : (total.diff < -0.01 ? 'good' : '');
+    var diffSign = total.diff > 0.01 ? '+' : (total.diff < -0.01 ? '−' : '');
+
+    $('report-cards').innerHTML =
+      card('Путевых листов', total.count, 'шт', '') +
+      card('Общий пробег', fmtNum(total.distance), 'км', '') +
+      card('Факт. расход', fmtNum(total.fact), 'л', '') +
+      card('По норме', fmtNum(total.norm), 'л', '') +
+      card('Отклонение', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
+
+    if (rows.length === 0) {
+      $('report-body').innerHTML = '<tr><td colspan="8" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
+      return;
+    }
+    var html = '';
+    rows.forEach(function (w) {
+      var c = calc(w);
+      var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
+      var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
+      html += '<tr>' +
+        '<td>' + esc(fmtDate(w.date)) + '</td>' +
+        '<td>' + esc(w.driver) + '</td>' +
+        '<td>' + esc(w.car) + '</td>' +
+        '<td>' + fmtNum(c.distance) + '</td>' +
+        '<td>' + fmtNum(c.fuelFact) + '</td>' +
+        '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
+        '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td>' + esc(w.route || '') + '</td>' +
+      '</tr>';
+    });
+    $('report-body').innerHTML = html;
+  }
+
+  function card(label, value, unit, cls) {
+    return '<div class="report-card ' + (cls || '') + '"><div class="label">' + label + '</div>' +
+      '<div class="value">' + value + '<span class="unit">' + unit + '</span></div></div>';
+  }
+
+  function exportCSV() {
+    var rows = getReportRows();
+    if (rows.length === 0) { showToast('Нечего выгружать — записей за период нет', true); return; }
+    var sep = ';';
+    var lines = [];
+    lines.push(['Дата','Водитель','Автомобиль','Пробег, км','Факт. расход, л','По норме, л','Отклонение, л','Одометр выезд','Одометр возврат','Топливо выезд, л','Выдано, л','Топливо возврат, л','Норма л/100км','Маршрут','Примечание'].join(sep));
+    rows.forEach(function (w) {
+      var c = calc(w);
+      var row = [
+        fmtDate(w.date), w.driver || '', w.car || '',
+        String(c.distance).replace('.', ','),
+        String(c.fuelFact).replace('.', ','),
+        String(c.fuelNormTotal).replace('.', ','),
+        String(c.fuelDiff).replace('.', ','),
+        String(w.odoStart || 0), String(w.odoEnd || 0),
+        String(w.fuelStart || 0).replace('.', ','),
+        String(w.fuelIssued || 0).replace('.', ','),
+        String(w.fuelEnd || 0).replace('.', ','),
+        String(w.fuelNorm || 0).replace('.', ','),
+        w.route || '', w.note || ''
+      ];
+      lines.push(row.map(function(v){
+        v = String(v).replace(/"/g, '""');
+        return /[";\n]/.test(v) ? '"' + v + '"' : v;
+      }).join(sep));
+    });
+    var csv = '\uFEFF' + lines.join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'путевые_листы_' + todayISO() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 100);
+    showToast('Файл CSV скачан');
+  }
+
+  // ==== привязка событий ====
+  function bindEvents() {
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+    });
+
+    $('btn-add-list').addEventListener('click', function () {
+      state.editingId = null;
+      $('form-title').textContent = 'Новый путевой лист';
+      clearForm();
+      switchTab('add');
+    });
+
+    $('btn-clear-filters').addEventListener('click', function () {
+      $('filter-search').value = '';
+      $('filter-from').value = '';
+      $('filter-to').value = '';
+      state.filters = { search: '', from: '', to: '' };
+      renderList();
+    });
+
+    $('filter-search').addEventListener('input', function () {
+      state.filters.search = this.value;
+      renderList();    });
+    $('filter-from').addEventListener('change', function () {
+      state.filters.from = this.value; renderList();
+    });
+    $('filter-to').addEventListener('change', function () {
+      state.filters.to = this.value; renderList();
+    });
+
+    $('btn-print-list').addEventListener('click', function () { window.print(); });
+    $('btn-print-report').addEventListener('click', function () { window.print(); });
+    $('btn-export').addEventListener('click', exportCSV);
+
+    ['f-odoStart','f-odoEnd','f-fuelStart','f-fuelIssued','f-fuelEnd','f-fuelNorm'].forEach(function (id) {
+      $(id).addEventListener('input', updateCalc);
+    });
+
+    $('f-car').addEventListener('change', function () {
+      var car = state.cars.find(function (c) { return String(c.id) === this.value; }, this);
+      if (car && car.norm != null) {
+        $('f-fuelNorm').value = car.norm;
+        updateCalc();
+      }
+    });
+
+    $('btn-save').addEventListener('click', saveForm);
+    $('btn-cancel').addEventListener('click', function () {
+      state.editingId = null;
+      switchTab('list');
+    });
+
+    $('btn-add-car').addEventListener('click', quickAddCar);
+    $('btn-add-driver').addEventListener('click', quickAddDriver);
+
+    $('btn-dict-car-add').addEventListener('click', addCarFromDict);
+    $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
+
+    document.querySelectorAll('.period-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
+        b.classList.add('active');
+        state.reportPeriod = b.dataset.period;
+        renderReport();
+      });
+    });
+
+    $('report-from').addEventListener('change', function () {
+      if (this.value || $('report-to').value) {
+        state.reportPeriod = 'custom';
+        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
+        renderReport();
+      }
+    });
+    $('report-to').addEventListener('change', function () {
+      if (this.value || $('report-from').value) {
+        state.reportPeriod = 'custom';
+        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
+        renderReport();
+      }
+    });
+  }
+
+  // ==== старт ====
+  loadFromStorage();
+  refreshFormSelects();
+  bindEvents();
+  clearForm();
+  renderList();
+  renderDicts();
+
+  // если нет данных — создадим примеры справочников, чтобы сразу было понятнее
+  if (state.cars.length === 0 && state.drivers.length === 0 && state.waybills.length === 0) {
+    // не создаём автоматически, но подскажем в пустом состоянии
+  }
+})();
+</script>
+</body>
+</html>
