@@ -300,6 +300,7 @@
       <div class="dict-row-form">
         <input type="text" id="dict-car-input" placeholder="Например: ГАЗ-3302 А123ВС">
         <input type="text" id="dict-car-norm" placeholder="Норма л/100км" inputmode="decimal" style="max-width:180px; flex:0 0 auto; min-width:140px;">
+        <select id="dict-car-driver" aria-label="Закреплённый водитель" style="padding:10px 12px; min-height:44px; border:1px solid #cfd8dc; border-radius:8px; font-size:16px; font-family:inherit; flex:1; min-width:180px;"><option value="">Без закреплённого водителя</option></select>
         <button type="button" id="btn-dict-car-add" class="btn-primary">Добавить авто</button>
       </div>
       <ul class="dict-list" id="dict-cars-list"></ul>
@@ -757,12 +758,24 @@
   function renderDicts() {
     var carsUl = $('dict-cars-list');
     var drvUl = $('dict-drivers-list');
+    var carDriverSelect = $('dict-car-driver');
+    if (carDriverSelect) {
+      var selectedDriver = carDriverSelect.value;
+      carDriverSelect.innerHTML = '<option value="">Без закреплённого водителя</option>' + state.drivers.map(function (d) {
+        return '<option value="' + d.id + '">' + esc(d.name) + '</option>';
+      }).join('');
+      carDriverSelect.value = selectedDriver;
+    }
 
     if (state.cars.length === 0) {
       carsUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного автомобиля. Добавьте первый выше.</li>';
     } else {
       carsUl.innerHTML = state.cars.map(function (c) {
+        var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
+          return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+        }).join('');
         return '<li><span>' + esc(c.name) + '<span class="meta">' + (c.norm != null ? ' · норма ' + fmtNum(c.norm) + ' л/100км' : '') + '</span></span>' +
+          '<label style="display:flex;align-items:center;gap:6px;min-width:190px;"><span class="meta">Водитель:</span><select data-car-driver="' + c.id + '" style="max-width:220px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;">' + driverOptions + '</select></label>' +
           '<button class="btn-small btn-danger" type="button" data-del-car="' + c.id + '">Удалить</button></li>';
       }).join('');
     }
@@ -775,6 +788,17 @@
           '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
       }).join('');
     }
+
+    carsUl.querySelectorAll('select[data-car-driver]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var carId = parseInt(sel.dataset.carDriver, 10);
+        var car = state.cars.find(function (c) { return c.id === carId; });
+        if (!car) return;
+        car.driverId = sel.value ? parseInt(sel.value, 10) : null;
+        saveToStorage();
+        showToast('Связь автомобиля с водителем обновлена');
+      });
+    });
 
     carsUl.querySelectorAll('button[data-del-car]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -798,6 +822,7 @@
         var msg = used ? 'Этот водитель уже используется в путевых листах. Удалить всё равно? Старые записи сохранят ФИО.' : 'Удалить водителя из справочника?';
         showConfirm('Удалить водителя', msg, 'Удалить', function () {
           state.drivers = state.drivers.filter(function (d) { return d.id !== id; });
+          state.cars.forEach(function (c) { if (String(c.driverId || '') === String(id)) c.driverId = null; });
           saveToStorage();
           renderDicts();
           refreshFormSelects();
@@ -811,10 +836,12 @@
     var name = $('dict-car-input').value.trim();
     var norm = parseNum($('dict-car-norm').value);
     if (!name) { showToast('Введите название автомобиля', true); return; }
-    state.cars.push({ id: Date.now(), name: name, norm: isNaN(norm) ? null : norm });
+    var driverId = $('dict-car-driver').value;
+    state.cars.push({ id: Date.now(), name: name, norm: isNaN(norm) ? null : norm, driverId: driverId ? parseInt(driverId, 10) : null });
     saveToStorage();
     $('dict-car-input').value = '';
     $('dict-car-norm').value = '';
+    $('dict-car-driver').value = '';
     renderDicts();
     refreshFormSelects();
     showToast('Автомобиль добавлен');
@@ -839,7 +866,8 @@
     var normStr = prompt('Норма расхода, л на 100 км (можно оставить пустым):', '10');
     var norm = parseNum(normStr);
     var id = Date.now();
-    state.cars.push({ id: id, name: name, norm: isNaN(norm) ? null : norm });
+    var selectedDriverId = $('f-driver').value;
+    state.cars.push({ id: id, name: name, norm: isNaN(norm) ? null : norm, driverId: selectedDriverId ? parseInt(selectedDriverId, 10) : null });
     saveToStorage();
     refreshFormSelects();
     $('f-car').value = String(id);
@@ -1014,9 +1042,12 @@
     });
 
     $('f-car').addEventListener('change', function () {
-      var car = state.cars.find(function (c) { return String(c.id) === this.value; }, this);
-      if (car && car.norm != null) {
-        $('f-fuelNorm').value = car.norm;
+      var car = state.cars.find(function (c) { return String(c.id) === $('f-car').value; });
+      if (car) {
+        if (car.norm != null) $('f-fuelNorm').value = car.norm;
+        if (car.driverId != null && state.drivers.some(function (d) { return String(d.id) === String(car.driverId); })) {
+          $('f-driver').value = String(car.driverId);
+        }
         updateCalc();
       }
     });
