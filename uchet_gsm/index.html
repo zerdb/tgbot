@@ -295,11 +295,15 @@
   <!-- СПРАВОЧНИКИ -->
   <section class="screen" id="screen-dicts">
     <div class="card">
-      <h2 style="margin-top:0; color:#1565c0;">Автомобили</h2>
-      <p style="color:#607d8b; margin-top:0;">Марка, госномер и норма расхода топлива. Из этого списка выбирается машина при заполнении путевого листа.</p>
+      <h2 style="margin-top:0; color:#1565c0;">Модели автомобилей и нормы газа</h2>
+      <p style="color:#607d8b; margin-top:0;">Добавьте модель и норму один раз — все автомобили этой модели будут использовать её.</p>
+      <div class="dict-row-form"><input type="text" id="dict-model-input" placeholder="Например: ГАЗель Next"><input type="text" id="dict-model-norm" placeholder="Норма газа, л/100 км" inputmode="decimal" style="max-width:210px;min-width:150px;"><button type="button" id="btn-dict-model-add" class="btn-primary">Добавить модель</button></div>
+      <ul class="dict-list" id="dict-models-list"></ul>
+      <h2 style="margin-top:22px; color:#1565c0;">Автомобили</h2>
+      <p style="color:#607d8b; margin-top:0;">Укажите госномер и выберите модель из справочника.</p>
       <div class="dict-row-form">
         <input type="text" id="dict-car-input" placeholder="Например: ГАЗ-3302 А123ВС">
-        <input type="text" id="dict-car-norm" placeholder="Норма л/100км" inputmode="decimal" style="max-width:180px; flex:0 0 auto; min-width:140px;">
+        <select id="dict-car-model" aria-label="Модель автомобиля" style="padding:10px 12px;min-height:44px;border:1px solid #cfd8dc;border-radius:8px;font-size:16px;flex:1;min-width:180px;"><option value="">— выберите модель —</option></select>
         <select id="dict-car-driver" aria-label="Закреплённый водитель" style="padding:10px 12px; min-height:44px; border:1px solid #cfd8dc; border-radius:8px; font-size:16px; font-family:inherit; flex:1; min-width:180px;"><option value="">Без закреплённого водителя</option></select>
         <button type="button" id="btn-dict-car-add" class="btn-primary">Добавить авто</button>
       </div>
@@ -386,6 +390,7 @@
   var state = {
     waybills: [],
     cars: [],
+    models: [],
     drivers: [],
     editingId: null,
     filters: { search: '', from: '', to: '' },
@@ -456,6 +461,8 @@
       var p = JSON.parse(raw);
       state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
       state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
+      state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
+      state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:Date.now()+state.models.length,name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
       state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
     } catch (e) {
       console.error('Ошибка загрузки:', e);
@@ -464,7 +471,7 @@
   function saveToStorage() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        waybills: state.waybills, cars: state.cars, drivers: state.drivers
+        waybills: state.waybills, cars: state.cars, models: state.models, drivers: state.drivers
       }));
     } catch (e) {
       console.error('Ошибка сохранения:', e);
@@ -776,7 +783,11 @@
   // ==== справочники ====
   function renderDicts() {
     var carsUl = $('dict-cars-list');
+    var modelsUl = $('dict-models-list');
+    var modelSelect = $('dict-car-model');
     var drvUl = $('dict-drivers-list');
+    if (modelSelect) { var oldModel=modelSelect.value; modelSelect.innerHTML='<option value="">— выберите модель —</option>'+state.models.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+' (норма '+(m.norm!=null?esc(m.norm):'не задана')+')</option>';}).join(''); modelSelect.value=oldModel; }
+    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span><b>'+esc(m.name)+'</b> <label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label></span><button class="btn-small btn-danger" type="button" data-del-model="'+m.id+'">Удалить</button></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
     var carDriverSelect = $('dict-car-driver');
     if (carDriverSelect) {
       var selectedDriver = carDriverSelect.value;
@@ -793,7 +804,8 @@
         var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
           return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('');
-        return '<li><span style="display:flex;flex-direction:column;gap:6px;min-width:190px;"><b>' + esc(c.name) + '</b><label class="meta" style="display:flex;align-items:center;gap:6px;">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-car-norm="' + c.id + '" value="' + (c.norm != null ? esc(c.norm) : '') + '" placeholder="Не задана" style="width:95px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"></label></span>' +
+        var modelOptions = '<option value="">— модель не выбрана —</option>' + state.models.map(function(m){return '<option value="'+m.id+'"'+(String(c.modelId||'')===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>';}).join('');
+        return '<li><span style="display:flex;flex-direction:column;gap:6px;min-width:190px;"><b>' + esc(c.name) + '</b><label class="meta">Модель: <select data-car-model="' + c.id + '" style="max-width:220px;padding:6px;">' + modelOptions + '</select></label></span>' +
           '<label style="display:flex;align-items:center;gap:6px;min-width:190px;"><span class="meta">Водитель:</span><select data-car-driver="' + c.id + '" style="max-width:220px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;">' + driverOptions + '</select></label>' +
           '<button class="btn-small btn-danger" type="button" data-del-car="' + c.id + '">Удалить</button></li>';
       }).join('');
@@ -808,22 +820,9 @@
       }).join('');
     }
 
-    carsUl.querySelectorAll('input[data-car-norm]').forEach(function (input) {
-      input.addEventListener('change', function () {
-        var carId = parseInt(input.dataset.carNorm, 10);
-        var car = state.cars.find(function (c) { return c.id === carId; });
-        if (!car) return;
-        var value = input.value.trim() === '' ? null : parseNum(input.value);
-        if (value !== null && (isNaN(value) || value < 0)) {
-          showToast('Введите корректную норму газа', true);
-          input.value = car.norm != null ? car.norm : '';
-          return;
-        }
-        car.norm = value;
-        saveToStorage();
-        showToast(value === null ? 'Норма газа очищена' : 'Норма газа обновлена');
-      });
-    });
+    modelsUl.querySelectorAll('input[data-model-norm]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelNorm;});if(!m)return;var v=input.value.trim()===''?null:parseNum(input.value);if(v!==null&&(isNaN(v)||v<0)){showToast('Введите корректную норму',true);input.value=m.norm!=null?m.norm:'';return;}m.norm=v;saveToStorage();showToast('Норма модели обновлена');});});
+    modelsUl.querySelectorAll('button[data-del-model]').forEach(function(btn){btn.addEventListener('click',function(){var id=parseInt(btn.dataset.delModel,10);if(state.cars.some(function(c){return String(c.modelId)===String(id); })){showToast('Сначала назначьте автомобилям другую модель',true);return;}showConfirm('Удалить модель','Удалить модель из справочника?','Удалить',function(){state.models=state.models.filter(function(m){return m.id!==id;});saveToStorage();renderDicts();});});});
+    carsUl.querySelectorAll('select[data-car-model]').forEach(function(sel){sel.addEventListener('change',function(){var c=state.cars.find(function(x){return String(x.id)===sel.dataset.carModel;});if(!c)return;c.modelId=sel.value?parseInt(sel.value,10):null;saveToStorage();showToast('Модель автомобиля обновлена');});});
 
     carsUl.querySelectorAll('select[data-car-driver]').forEach(function (sel) {
       sel.addEventListener('change', function () {
@@ -868,15 +867,25 @@
     });
   }
 
+  function addModelFromDict() {
+    var name=$('dict-model-input').value.trim(), norm=parseNum($('dict-model-norm').value);
+    if(!name){showToast('Введите название модели',true);return;}
+    if(!isNaN(norm)&&norm<0){showToast('Норма не может быть отрицательной',true);return;}
+    if(state.models.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){showToast('Такая модель уже есть',true);return;}
+    state.models.push({id:Date.now(),name:name,norm:isNaN(norm)?null:norm});saveToStorage();
+    $('dict-model-input').value='';$('dict-model-norm').value='';renderDicts();showToast('Модель добавлена');
+  }
+
   function addCarFromDict() {
     var name = $('dict-car-input').value.trim();
-    var norm = parseNum($('dict-car-norm').value);
     if (!name) { showToast('Введите название автомобиля', true); return; }
+    var modelId = $('dict-car-model').value;
+    if (!modelId) { showToast('Сначала выберите модель', true); return; }
     var driverId = $('dict-car-driver').value;
-    state.cars.push({ id: Date.now(), name: name, norm: isNaN(norm) ? null : norm, driverId: driverId ? parseInt(driverId, 10) : null });
+    state.cars.push({ id: Date.now(), name: name, modelId: parseInt(modelId,10), driverId: driverId ? parseInt(driverId, 10) : null });
     saveToStorage();
     $('dict-car-input').value = '';
-    $('dict-car-norm').value = '';
+    $('dict-car-model').value = '';
     $('dict-car-driver').value = '';
     renderDicts();
     refreshFormSelects();
@@ -899,11 +908,11 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
-    var normStr = prompt('Норма расхода, л на 100 км (можно оставить пустым):', '10');
-    var norm = parseNum(normStr);
-    var id = Date.now();
-    var selectedDriverId = $('f-driver').value;
-    state.cars.push({ id: id, name: name, norm: isNaN(norm) ? null : norm, driverId: selectedDriverId ? parseInt(selectedDriverId, 10) : null });
+    var modelName = prompt('Модель автомобиля:'); if (!modelName) return; modelName=modelName.trim();
+    var model = state.models.find(function(m){return m.name.toLowerCase()===modelName.toLowerCase();});
+    if (!model) { var normStr=prompt('Норма газа для модели, л на 100 км:','10'); var norm=parseNum(normStr); model={id:Date.now()+1,name:modelName,norm:isNaN(norm)?null:norm}; state.models.push(model); }
+    var id = Date.now(); var selectedDriverId = $('f-driver').value;
+    state.cars.push({ id:id, name:name, modelId:model.id, driverId:selectedDriverId?parseInt(selectedDriverId,10):null });
     saveToStorage();
     refreshFormSelects();
     $('f-car').value = String(id);
@@ -1086,7 +1095,8 @@
     $('f-car').addEventListener('change', function () {
       var car = state.cars.find(function (c) { return String(c.id) === $('f-car').value; });
       if (car) {
-        if (car.norm != null) $('f-fuelNorm').value = car.norm;
+        var model = state.models.find(function(m){return String(m.id)===String(car.modelId);});
+        if (model && model.norm != null) $('f-fuelNorm').value = model.norm;
         if (car.driverId != null && state.drivers.some(function (d) { return String(d.id) === String(car.driverId); })) {
           $('f-driver').value = String(car.driverId);
         }
@@ -1104,6 +1114,7 @@
     $('btn-add-driver').addEventListener('click', quickAddDriver);
 
     $('btn-dict-car-add').addEventListener('click', addCarFromDict);
+    $('btn-dict-model-add').addEventListener('click', addModelFromDict);
     $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
 
     document.querySelectorAll('.period-btn').forEach(function (b) {
