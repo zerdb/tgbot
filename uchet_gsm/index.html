@@ -207,60 +207,17 @@
   }
 
 
-  /* Единая бело-зелёная тема: косметические переопределения без изменения логики */
-  :root { --ui-green:#287d63; --ui-green-dark:#1f634f; --ui-green-soft:#e8f3ee; --ui-border:#dce7e0; --ui-text:#263b32; --ui-muted:#71847a; --ui-shadow:0 3px 12px rgba(31,78,59,.07); }
-  body { color:var(--ui-text); background:#f3f7f4; }
-  .app-header { background:linear-gradient(110deg,#fff 0%,#f2f8f4 100%); border-bottom:1px solid #d6e5dc; box-shadow:0 2px 10px rgba(31,78,59,.06); }
-  .app-header h1 { color:#245c49; letter-spacing:-.35px; }
-  .tabs { align-items:center; }
-  .tab-btn { background:transparent; color:#527064; border:1px solid transparent; transition:background .16s,color .16s,box-shadow .16s; }
-  .tab-btn:hover { background:var(--ui-green-soft); color:var(--ui-green-dark); }
-  .tab-btn.active { color:#fff; background:var(--ui-green); border-color:var(--ui-green); box-shadow:0 2px 6px rgba(40,125,99,.2); }
-  main { color:var(--ui-text); }
-  .card,.filters,.empty-state,.report-card { border:1px solid var(--ui-border); box-shadow:var(--ui-shadow); }
-  .card,.filters,.empty-state { background:#fff; }
-  button { border-color:#d5e1da; color:#385448; background:#fff; transition:background .15s,border-color .15s,color .15s,transform .15s,box-shadow .15s; }
-  button:hover { background:#f0f6f2; border-color:#b7d2c3; }
-  button:focus-visible,.tab-btn:focus-visible { outline:3px solid rgba(40,125,99,.24); outline-offset:2px; }
-  .btn-primary,.btn-primary:hover { background:var(--ui-green); border-color:var(--ui-green); color:#fff; }
-  .btn-primary:hover { background:var(--ui-green-dark); border-color:var(--ui-green-dark); }
-  .btn-success,.btn-success:hover { background:#34845d; border-color:#34845d; color:#fff; }
-  .btn-danger,.btn-danger:hover { background:#b94b4b; border-color:#b94b4b; color:#fff; }
-  .filters input[type="search"],.filters input[type="date"],.custom-range input[type="date"],.field input,.field textarea,.field select,.dict-row-form input { border-color:#d5e1da; color:var(--ui-text); background-color:#fff; }
-  .field input:focus,.field textarea:focus,.field select:focus,.filters input:focus,.custom-range input:focus,.dict-row-form input:focus { border-color:var(--ui-green); box-shadow:0 0 0 3px rgba(40,125,99,.13); }
-  .field label { color:#385448; }
-  .field .hint,.dict-list .meta,.report-card .label { color:var(--ui-muted); }
-  .calc-block { background:#edf6f0; border-color:#c9e0d1; color:#294d3d; }
-  .calc-block h3,#form-title,.help-section h3 { color:var(--ui-green-dark); }
-  .calc-row { border-bottom-color:#d5e8dc; }
-  .period-btn { background:#f7faf8; border-color:#dce7e0; color:#456457; }
-  .period-btn.active { background:var(--ui-green); border-color:var(--ui-green); color:#fff; }
-  .report-card { border-left-color:var(--ui-green); }
-  .report-card.good { border-left-color:#34845d; }
-  .report-card.warn { border-left-color:#bd5555; }
-  .report-card .value { color:#294638; }
-  table { color:#30483c; }
-  th { background:#eaf2ed; color:#456354; }
-  tr:nth-child(even) td { background:#f8fbf9; }
-  tr:hover td { background:#edf6f0; }
-  th,td { border-bottom-color:#e1eae4; }
-  .dict-list li { border-bottom-color:#e4ece7; }
-  .dict-list li:hover { background:#f1f7f3; }
-  .input-with-btn button { background:#e8f3ee; color:var(--ui-green-dark); border-color:#c7dfd1; }
-  .input-with-btn button:hover { background:#dceee3; }
-  .empty-state p { color:#71847a; }
-  .toast { background:#287d63; }
-  .modal { border:1px solid #dce7e0; box-shadow:0 14px 44px rgba(24,55,40,.2); }
-  .modal h3 { color:#294d3d; }
-  @media screen and (max-width:720px) { .app-header h1 { font-size:18px; } .tabs { gap:4px; } .tab-btn { border-radius:6px; } .card { padding:10px; } }
 
 </style>
 </head>
 <body>
 
 <header class="app-header no-print">
-  <h1>Учёт путевых листов и ГСМ</h1>
-  <nav class="tabs">
+  <div class="header-brand">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="25" height="25" fill="none"><path d="M3 8h17v14H3zM20 13h5l4 5v4h-9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="24" r="3" fill="currentColor"/><circle cx="24" cy="24" r="3" fill="currentColor"/><path d="M7 12h9M7 16h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+    <div class="brand-copy"><h1>Учёт путевых листов и ГСМ</h1><div class="brand-subtitle">Контроль пробега и расхода топлива</div></div>
+  </div>
+  <nav class="tabs" aria-label="Основная навигация">
     <button class="tab-btn active" data-tab="list" type="button">Путевые листы</button>
     <button class="tab-btn" data-tab="add" type="button">Добавить</button>
     <button class="tab-btn" data-tab="report" type="button">Отчёты</button>
@@ -302,6 +259,7 @@
       <h2 id="form-title">Новый путевой лист</h2>
       <form id="waybill-form" onsubmit="return false;" autocomplete="off">
         <div class="form-grid">
+          <div class="form-section full"><span class="section-number">01</span><div><strong>Дата и участники</strong><small>Основные сведения о поездке</small></div></div>
           <div class="field">
             <label for="f-date">Дата <span class="req">*</span></label>
             <div class="hint">дата поездки / выдачи</div>
@@ -326,12 +284,14 @@
             </div>
             <div class="field-error" id="err-car"></div>
           </div>
+          <div class="form-section full"><span class="section-number">02</span><div><strong>Автомобиль и норма</strong><small>Выбранная машина и установленная норма газа</small></div></div>
           <div class="field">
             <label for="f-fuelNorm">Норма газа, л / 100 км</label>
             <div class="hint">подставляется из карточки авто, можно изменить</div>
             <input type="text" id="f-fuelNorm" inputmode="decimal" value="10">
             <div class="field-error" id="err-fuelNorm"></div>
           </div>
+          <div class="form-section full"><span class="section-number">03</span><div><strong>Пробег</strong><small>Показания одометра при выезде и возвращении</small></div></div>
           <div class="field">
             <label for="f-odoStart">Одометр при выезде, км <span class="req">*</span></label>
             <div class="hint">сколько км было на счётчике при выезде</div>
@@ -344,6 +304,7 @@
             <input type="text" id="f-odoEnd" inputmode="decimal">
             <div class="field-error" id="err-odoEnd"></div>
           </div>
+          <div class="form-section full"><span class="section-number">04</span><div><strong>Газ</strong><small>Остатки и выдача топлива за поездку</small></div></div>
           <div class="field">
             <label for="f-fuelStart">Остаток газа при выезде, л</label>
             <div class="hint">Для первого путевого листа внесите фактический замер; далее подставится остаток из предыдущей путёвки этого автомобиля</div>
@@ -360,6 +321,7 @@
             <input type="text" id="f-fuelEnd" inputmode="decimal">
             <div class="field-error" id="err-fuelEnd"></div>
           </div>
+          <div class="form-section full"><span class="section-number">05</span><div><strong>Маршрут и примечания</strong><small>Задание и дополнительные сведения</small></div></div>
           <div class="field">
             <label for="f-route">Маршрут / задание</label>
             <input type="text" id="f-route">
@@ -746,7 +708,56 @@
       '.blank{height:9mm}.note{height:15mm;vertical-align:top}.sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm}.sign{border-top:1px solid #222;text-align:center;padding-top:3px;font-size:9px}' +
       '.foot{font-size:8px;color:#444;margin-top:5mm;border-top:1px solid #999;padding-top:2mm}.check{display:inline-block;width:4mm;height:4mm;border:1px solid #222;margin:0 2mm -1mm 4mm}' +
       '@media screen{body{background:#ddd;padding:10px}.sheet{background:white;padding:10mm;box-shadow:0 1px 8px #999}}@media print{.sheet{width:auto;min-height:0}}' +
-      '</style></head><body><div class="sheet">' +
+      '
+  /* Синяя деловая тема и улучшенная компоновка */
+  :root { --blue:#1769aa; --blue-deep:#104f86; --blue-soft:#eaf3fc; --blue-line:#c9def2; --ink:#26384a; --muted:#6d8093; --surface:#fff; --page:#f2f6fb; }
+  body { background:var(--page); color:var(--ink); }
+  .app-header { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:9px 18px; background:linear-gradient(110deg,#fff 0%,#f2f7fd 100%); border-bottom:1px solid #d5e3f1; box-shadow:0 2px 12px rgba(27,74,119,.08); }
+  .header-brand { display:flex; align-items:center; gap:10px; min-width:245px; }
+  .brand-mark { display:grid; place-items:center; width:39px; height:39px; flex:0 0 39px; border-radius:11px; color:#fff; background:linear-gradient(145deg,#2784c8,#145b9d); box-shadow:0 3px 8px rgba(21,101,168,.22); }
+  .brand-copy h1 { margin:0; color:#164f82; font-size:19px; line-height:1.15; letter-spacing:-.3px; }
+  .brand-subtitle { margin-top:3px; color:#71869b; font-size:11px; }
+  .tabs { gap:5px; justify-content:flex-end; }
+  .tab-btn { padding:7px 12px; min-height:32px; border:1px solid transparent; border-radius:7px; color:#285f91; background:transparent; font-size:13px; transition:background .15s,border-color .15s,color .15s; }
+  .tab-btn:hover { background:#e4f0fb; border-color:#c8def2; }
+  .tab-btn.active { color:#fff; background:var(--blue); border-color:var(--blue-deep); box-shadow:0 2px 6px rgba(23,105,170,.2); }
+  .card,.filters,.empty-state,.report-card { border:1px solid #dce6f0; box-shadow:0 3px 12px rgba(37,76,115,.06); }
+  .card { background:#fff; }
+  button { transition:background .15s,border-color .15s,box-shadow .15s; }
+  button:focus-visible,.tab-btn:focus-visible { outline:3px solid rgba(23,105,170,.22); outline-offset:2px; }
+  .btn-primary,.btn-primary:hover { color:#fff; background:var(--blue); border-color:var(--blue); }
+  .btn-primary:hover { background:var(--blue-deep); }
+  .filters { background:#fff; }
+  .field input:focus,.field textarea:focus,.field select:focus,.filters input:focus,.custom-range input:focus,.dict-row-form input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(23,105,170,.13); }
+  #form-title { color:#175f9b; }
+  .form-section { display:flex; align-items:center; gap:9px; margin:4px 0 8px; padding:8px 10px; border:1px solid #d9e7f4; border-left:3px solid var(--blue); border-radius:7px; background:linear-gradient(90deg,#edf5fc,#f8fbfe); }
+  .section-number { display:grid; place-items:center; width:25px; height:25px; flex:0 0 25px; border-radius:7px; background:#dcecf9; color:#155f9e; font-size:11px; font-weight:800; }
+  .form-section strong { display:block; color:#205982; font-size:13px; line-height:1.2; }
+  .form-section small { display:block; margin-top:2px; color:#788da1; font-size:10px; }
+  .calc-block { background:linear-gradient(135deg,#eaf4fd,#f5f9fe); border:1px solid #c6ddf2; border-left:4px solid var(--blue); box-shadow:0 3px 10px rgba(34,93,145,.07); }
+  .calc-block h3 { color:#175f9b; }
+  .calc-row { border-bottom-color:#d4e5f5; }
+  .period-btn.active { background:var(--blue); border-color:var(--blue); }
+  .report-card { border-left-color:var(--blue); }
+  th { background:#e8f1fa; color:#365c7e; }
+  #list-body tr:nth-child(even) td { background:#f6f9fd; }
+  #list-body tr:hover td { background:#eaf3fc; }
+  #list-body td { border-bottom-color:#e2eaf2; }
+  .status-pill { display:inline-block; min-width:62px; padding:3px 7px; border-radius:12px; text-align:center; font-size:11px; font-weight:700; white-space:nowrap; }
+  .status-over { color:#a83232; background:#fdeaea; }
+  .status-under { color:#246b45; background:#e7f5ec; }
+  .status-ok { color:#536b80; background:#edf2f7; }
+  #list-body td.actions { min-width:205px; }
+  #list-body td.actions button { margin:2px 3px 2px 0; padding:4px 7px; min-height:26px; font-size:11px; border-radius:5px; }
+  #list-body td.actions button[data-act="edit"] { color:#155f9e; background:#eaf3fc; border-color:#c9def2; }
+  #list-body td.actions button[data-act="print"] { color:#365d7e; background:#f1f5f9; border-color:#d9e3ed; }
+  #list-body td.actions button[data-act="del"] { color:#a83232; background:#fff0f0; border-color:#f0cccc; }
+  .modal { border:1px solid #d9e5f0; }
+  .toast { background:#1769aa; }
+  @media (max-width:900px) { .app-header { align-items:flex-start; flex-direction:column; gap:8px; } .tabs { justify-content:flex-start; } }
+  @media (max-width:720px) { .header-brand { min-width:0; } .brand-copy h1 { font-size:17px; } .tabs { width:100%; } .tab-btn { padding:6px 9px; } .form-section { grid-column:1/-1; } }
+
+</style></head><body><div class="sheet">' +
       '<div class="top"><div><div class="org">Организация (наименование): __________________________________________________________</div><div class="org">Адрес / подразделение: _________________________________________________________________</div></div>' +
       '<div class="approval">УТВЕРЖДАЮ<br>Руководитель ___________________<br>«____» ____________ 20____ г.<br><br>М.П.</div></div>' +
       '<h1>ПУТЕВОЙ ЛИСТ</h1><div class="subtitle">учёт работы автомобиля и движения горючего</div>' +
