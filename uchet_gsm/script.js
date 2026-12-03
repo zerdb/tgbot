@@ -99,6 +99,34 @@
     }
   }
 
+  function exportBackup(){
+    var payload={format:'uchet-gsm-backup',version:1,exportedAt:new Date().toISOString(),waybills:state.waybills,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers};
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+    var url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='uchet-gsm-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    showToast('Резервная копия скачана');
+  }
+  function importBackup(){
+    var input=$('backup-file'),file=input.files&&input.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var p;
+      try{p=JSON.parse(reader.result);}catch(e){showToast('Файл не является корректной резервной копией JSON',true);input.value='';return;}
+      if(!p||!Array.isArray(p.waybills)||!Array.isArray(p.repairs)||!Array.isArray(p.cars)||!Array.isArray(p.models)||!Array.isArray(p.drivers)){
+        showToast('В файле отсутствуют необходимые разделы данных',true);input.value='';return;
+      }
+      showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
+        state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;
+        state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
+        $('screen-add').style.display='none';$('repair-editor').style.display='none';
+      });
+      input.value='';
+    };
+    reader.onerror=function(){showToast('Не удалось прочитать файл резервной копии',true);input.value='';};
+    reader.readAsText(file);
+  }
+
   // ==== UI helpers ====
   function showToast(msg, isError) {
     var t = $('toast');
@@ -413,7 +441,32 @@
     editor.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
-  function saveForm() {
+  function waybillWarnings(carId, date, odoStart, odoEnd) {
+    var sameCar = state.waybills.filter(function(w) {
+      return String(w.carId) === String(carId) && String(w.id) !== String(state.editingId);
+    });
+    var warnings = [];
+    sameCar.forEach(function(w) {
+      var oldStart = Number(w.odoStart), oldEnd = Number(w.odoEnd);
+      if (w.date === date) {
+        warnings.push('На эту машину уже есть путевой лист за ' + fmtDate(date) + ' (' + w.driver + ').');
+      }
+      if (isFinite(oldStart) && isFinite(oldEnd)) {
+        if (Math.abs(odoStart-oldStart)<0.001 && Math.abs(odoEnd-oldEnd)<0.001) {
+          warnings.push('Повторяются показания одометра ' + fmtNum(odoStart) + '–' + fmtNum(odoEnd) + ' км (лист от ' + fmtDate(w.date) + ').');
+        } else if (w.date < date && odoStart < oldEnd - 0.001) {
+          warnings.push('Начальный одометр (' + fmtNum(odoStart) + ' км) меньше конечного показания предыдущего путевого листа (' + fmtNum(oldEnd) + ' км от ' + fmtDate(w.date) + ').');
+        } else if (w.date > date && odoEnd > oldStart + 0.001) {
+          warnings.push('Пробег пересекается с более поздним путевым листом от ' + fmtDate(w.date) + ': его начальное показание ' + fmtNum(oldStart) + ' км.');
+        } else if (w.date !== date && odoStart < oldEnd - 0.001 && odoEnd > oldStart + 0.001) {
+          warnings.push('Диапазон одометра пересекается с путевым листом от ' + fmtDate(w.date) + ' (' + fmtNum(oldStart) + '–' + fmtNum(oldEnd) + ' км).');
+        }
+      }
+    });
+    return warnings.filter(function(v,i,a){return a.indexOf(v)===i;});
+  }
+
+  function saveForm(skipWarnings) {
     clearErrors();
     var date = $('f-date').value;
     var carId = $('f-car').value;
@@ -448,6 +501,14 @@
       setError('f-fuelEnd', 'err-fuelEnd', 'Остаток при возврате не может быть больше остатка при выезде плюс выданный газ'); ok = false;
     }
     if (!ok) return;
+
+    if (!skipWarnings) {
+      var warnings = waybillWarnings(carId, date, odoStart, odoEnd);
+      if (warnings.length) {
+        showConfirm('Проверьте путевой лист', warnings.join('\n\n') + '\n\nВсё равно сохранить запись?', 'Сохранить всё равно', function(){ saveForm(true); });
+        return;
+      }
+    }
 
     var car = state.cars.find(function (c) { return String(c.id) === String(carId); });
     var driver = state.drivers.find(function (d) { return String(d.id) === String(driverId); });
@@ -651,6 +712,23 @@
   function openRepairEditor(id){state.editingRepairId=id==null?null:id;var r=id==null?null:state.repairs.find(function(x){return String(x.id)===String(id);});refreshRepairCarSelects();$('repair-form-title').textContent=r?'Редактирование записи о ремонте':'Новая служебная записка / ремонт';$('repair-date').value=r?r.date:todayISO();$('repair-car').value=r?String(r.carId):'';$('repair-status').value=r?r.status||'required':'required';$('repair-description').value=r?r.description||'':'';$('repair-note').value=r?r.note||'':'';$('repair-items').innerHTML='';(r&&r.items&&r.items.length?r.items:[{name:'',qty:1,price:0}]).forEach(addRepairItem);$('repair-editor').style.display='block';$('repair-editor').scrollIntoView({behavior:'smooth',block:'start'});}
   function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId||Date.now(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;saveToStorage();state.editingRepairId=null;$('repair-editor').style.display='none';renderRepairs();showToast('Запись о ремонте сохранена');}
   function renderRepairs(){if(!$('repairs-body'))return;refreshRepairCarSelects();var s=$('repair-search').value.toLowerCase().trim(),c=$('repair-filter-car').value,st=$('repair-filter-status').value,labels={required:'Требуется ремонт',progress:'В ремонте',done:'Отремонтировано'};var rows=state.repairs.filter(function(r){return(!c||String(r.carId)===c)&&(!st||r.status===st)&&(!s||((r.car||'')+' '+(r.description||'')+' '+(r.items||[]).map(function(x){return x.name;}).join(' ')).toLowerCase().indexOf(s)>=0);}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});$('repairs-empty').style.display=rows.length?'none':'block';$('repairs-body').innerHTML=rows.map(function(r){return '<tr><td>'+esc(fmtDate(r.date))+'</td><td>'+esc(r.car)+'</td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td><td class="actions no-print"><button class="btn-small" data-repair-act="edit" data-id="'+r.id+'">Изменить</button> <button class="btn-small" data-repair-act="print" data-id="'+r.id+'">Служебка</button> <button class="btn-small btn-danger" data-repair-act="delete" data-id="'+r.id+'">Удалить</button></td></tr>';}).join('');$('repairs-body').querySelectorAll('[data-repair-act]').forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.id;if(b.dataset.repairAct==='edit')openRepairEditor(id);if(b.dataset.repairAct==='print')printRepair(id);if(b.dataset.repairAct==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});});});}
+  function closeRepairDetails(){ $('repair-detail-overlay').classList.remove('show'); }
+  function showRepairCarDetails(carId){
+    var car=state.cars.find(function(c){return String(c.id)===String(carId);});
+    if(!car)return;
+    var records=state.repairs.filter(function(r){return String(r.carId)===String(carId);}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+    var statuses={required:'Требуется ремонт',progress:'В ремонте',done:'Отремонтировано'};
+    var content=records.length?records.map(function(r){
+      var items=(r.items||[]).map(function(x){return '<tr><td>'+esc(x.name||'')+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum((Number(x.qty)||0)*(Number(x.price)||0))+'</td></tr>';}).join('');
+      return '<article class="repair-detail-record"><div class="repair-detail-meta"><b>'+esc(fmtDate(r.date))+'</b><span>'+esc(statuses[r.status]||statuses.required)+'</span></div><p class="repair-detail-description">'+esc(r.description||'Описание не указано').replace(/\n/g,'<br>')+'</p>'+
+        (items?'<div class="table-wrap"><table class="repair-detail-table"><thead><tr><th>Позиция</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr></thead><tbody>'+items+'</tbody></table></div>':'<p>Позиции не добавлены.</p>')+
+        '<div class="repair-detail-total">Итого: <b>'+fmtNum(repairTotal(r.items))+'</b></div>'+(r.note?'<p class="repair-detail-note">Примечание: '+esc(r.note)+'</p>':'')+'</article>';
+    }).join(''):'<p class="empty-state">По этому автомобилю пока нет записей о ремонте.</p>';
+    $('repair-detail-title').textContent='Ремонты: '+car.name;
+    $('repair-detail-content').innerHTML=content;
+    $('repair-detail-overlay').classList.add('show');
+  }
+
   function printRepair(id){var r=state.repairs.find(function(x){return String(x.id)===String(id);});if(!r)return;var total=repairTotal(r.items),rows=(r.items||[]).map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum(x.qty*x.price)+'</td></tr>';}).join(''),doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Служебная записка</title><style>@page{size:A4;margin:15mm}body{font:12px Arial;color:#111}.sheet{max-width:180mm;margin:auto}h1{text-align:center;font-size:18px;margin:12mm 0 8mm}table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.sign{display:flex;justify-content:space-between;margin-top:22mm}.line{border-top:1px solid #222;width:42%;text-align:center;padding-top:5px}</style></head><body><div class="sheet"><p>Кому: ______________________________</p><p>От кого: ____________________________</p><h1>СЛУЖЕБНАЯ ЗАПИСКА<br>о необходимости ремонта автомобиля</h1><p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p><p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':<br><br>'+esc(r.description).replace(/\n/g,'<br>')+'</p><table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">ИТОГО: '+fmtNum(total)+'</div><p>Примечание: '+esc(r.note||'—')+'</p><div class="sign"><div class="line">Составил</div><div class="line">Согласовано / утверждаю</div></div></div><script>window.onload=function(){window.print();};<\/script></body></html>';var w=window.open('','_blank');if(!w){showToast('Разрешите всплывающие окна для печати',true);return;}w.document.write(doc);w.document.close();}
   // ==== отчёт ====
   function getReportRange() {
@@ -793,7 +871,16 @@
       editor.scrollIntoView({behavior:'smooth',block:'start'});
     });
 
-    $('btn-repair-new').addEventListener('click',function(){openRepairEditor(null);});$('btn-repair-add-item').addEventListener('click',function(){addRepairItem();});$('btn-repair-save').addEventListener('click',saveRepair);$('btn-repair-cancel').addEventListener('click',function(){state.editingRepairId=null;$('repair-editor').style.display='none';});['repair-search','repair-filter-car','repair-filter-status'].forEach(function(id){$(id).addEventListener(id==='repair-search'?'input':'change',renderRepairs);});
+    $('btn-repair-new').addEventListener('click',function(){openRepairEditor(null);});$('btn-repair-add-item').addEventListener('click',function(){addRepairItem();});$('btn-repair-save').addEventListener('click',saveRepair);$('btn-repair-cancel').addEventListener('click',function(){state.editingRepairId=null;$('repair-editor').style.display='none';});
+    $('repair-search').addEventListener('input',renderRepairs);
+    $('repair-filter-status').addEventListener('change',renderRepairs);
+    $('repair-filter-car').addEventListener('change',function(){renderRepairs();if(this.value)showRepairCarDetails(this.value);});
+    $('repair-detail-close').addEventListener('click',closeRepairDetails);
+    $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRepairDetails();});
+    $('btn-backup-export').addEventListener('click',exportBackup);
+    $('btn-backup-import').addEventListener('click',function(){$('backup-file').click();});
+    $('backup-file').addEventListener('change',importBackup);
     $('btn-clear-filters').addEventListener('click', function () {
       $('filter-search').value = '';
       $('filter-from').value = '';
