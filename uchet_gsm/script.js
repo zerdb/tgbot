@@ -234,7 +234,6 @@
       '.blank{height:9mm}.note{height:15mm;vertical-align:top}.sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm}.sign{border-top:1px solid #222;text-align:center;padding-top:3px;font-size:9px}' +
       '.foot{font-size:8px;color:#444;margin-top:5mm;border-top:1px solid #999;padding-top:2mm}.check{display:inline-block;width:4mm;height:4mm;border:1px solid #222;margin:0 2mm -1mm 4mm}' +
       '@media screen{body{background:#ddd;padding:10px}.sheet{background:white;padding:10mm;box-shadow:0 1px 8px #999}}@media print{.sheet{width:auto;min-height:0}}' +
-      '
       '</style></head><body><div class="sheet">' +
       '<div class="top"><div><div class="org">Организация (наименование): __________________________________________________________</div><div class="org">Адрес / подразделение: _________________________________________________________________</div></div>' +
       '<div class="approval">УТВЕРЖДАЮ<br>Руководитель ___________________<br>«____» ____________ 20____ г.<br><br>М.П.</div></div>' +
