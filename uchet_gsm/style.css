@@ -202,3 +202,17 @@
 
 
 
+
+/* Компактная форма внутри раздела «Путевые листы» */
+#screen-add.inline-editor { margin: 0 0 12px; }
+#screen-add.inline-editor .card { padding: 10px 12px; margin-bottom: 0; }
+#screen-add.inline-editor #form-title { font-size: 16px; margin-bottom: 8px; }
+#screen-add.inline-editor .form-grid { grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 0 10px; }
+#screen-add.inline-editor .field { margin-bottom: 7px; }
+#screen-add.inline-editor .field .hint { display: none; }
+#screen-add.inline-editor .field input, #screen-add.inline-editor .field select, #screen-add.inline-editor .field textarea { min-height: 30px; font-size: 13px; padding: 5px 7px; }
+#screen-add.inline-editor .calc-block { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 7px 10px; margin: 7px 0; }
+#screen-add.inline-editor .calc-block h3 { width: 100%; margin: 0; }
+#screen-add.inline-editor .calc-row { border: 0; padding: 0; gap: 5px; }
+#screen-add.inline-editor .form-actions { margin-top: 7px; }
+@media(max-width:900px) { #screen-add.inline-editor .form-grid { grid-template-columns: repeat(2,minmax(130px,1fr)); } }
