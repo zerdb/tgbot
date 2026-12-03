@@ -333,3 +333,19 @@ td.actions button { margin:1px 3px 1px 0; }
   border-left:5px solid #cda875;
   box-shadow:0 1px 3px rgba(125,95,55,.07);
 }
+
+
+/* Единый тёплый оранжевый стиль для всех запрошенных заголовков */
+#repair-editor > h2,
+#repair-editor > h3,
+#screen-repairs > .card:last-child > h3,
+#screen-report > .card:last-child > h3,
+#screen-dicts > .card:first-child > h2:first-of-type,
+#screen-dicts > .card:first-child > h2:nth-of-type(2),
+#screen-dicts > .card:last-child > h2 {
+  color:#805323 !important;
+  background:#fbf0df !important;
+  border:1px solid #ecd4ae !important;
+  border-left:5px solid #d69a4d !important;
+  box-shadow:0 1px 3px rgba(130,85,35,.08);
+}
