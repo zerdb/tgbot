@@ -11,6 +11,7 @@
     cars: [],
     models: [],
     drivers: [],
+    fuelPrices: { gas: 0, petrol: 0 },
     editingId: null,
     filters: { search: '', from: '', to: '' },
     reportPeriod: 'month'
@@ -84,6 +85,7 @@
       state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
       state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:Date.now()+state.models.length,name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
       state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
+      state.fuelPrices = p.fuelPrices && typeof p.fuelPrices === 'object' ? {gas:Number(p.fuelPrices.gas)||0,petrol:Number(p.fuelPrices.petrol)||0} : {gas:0,petrol:0};
     } catch (e) {
       console.error('Ошибка загрузки:', e);
     }
@@ -91,7 +93,7 @@
   function saveToStorage() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        waybills: state.waybills, repairs: state.repairs, cars: state.cars, models: state.models, drivers: state.drivers
+        waybills: state.waybills, repairs: state.repairs, cars: state.cars, models: state.models, drivers: state.drivers, fuelPrices: state.fuelPrices
       }));
     } catch (e) {
       console.error('Ошибка сохранения:', e);
@@ -100,7 +102,7 @@
   }
 
   function exportBackup(){
-    var payload={format:'uchet-gsm-backup',version:1,exportedAt:new Date().toISOString(),waybills:state.waybills,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers};
+    var payload={format:'uchet-gsm-backup',version:1,exportedAt:new Date().toISOString(),waybills:state.waybills,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,fuelPrices:state.fuelPrices};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     var url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='uchet-gsm-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -117,7 +119,7 @@
         showToast('В файле отсутствуют необходимые разделы данных',true);input.value='';return;
       }
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
-        state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;
+        state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;state.fuelPrices=p.fuelPrices&&typeof p.fuelPrices==='object'?{gas:Number(p.fuelPrices.gas)||0,petrol:Number(p.fuelPrices.petrol)||0}:{gas:0,petrol:0};
         state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('repair-editor').style.display='none';
       });
@@ -553,11 +555,16 @@
   }
 
   // ==== справочники ====
+
+  function loadFuelPriceFields(){if($('dict-gas-price'))$('dict-gas-price').value=state.fuelPrices.gas||'';if($('dict-petrol-price'))$('dict-petrol-price').value=state.fuelPrices.petrol||'';}
+  function saveFuelPrices(){var gas=$('dict-gas-price').value.trim(),petrol=$('dict-petrol-price').value.trim();if([gas,petrol].some(function(v){return v!==''&&(!isFinite(Number(v))||Number(v)<0);})){showToast('Цены топлива должны быть неотрицательными числами',true);return;}state.fuelPrices={gas:gas?Number(gas):0,petrol:petrol?Number(petrol):0};saveToStorage();loadFuelPriceFields();renderFleet();showToast('Общие цены топлива сохранены');}
+
   function renderDicts() {
     var carsUl = $('dict-cars-list');
     var modelsUl = $('dict-models-list');
     var modelSelect = $('dict-car-model');
     var drvUl = $('dict-drivers-list');
+    loadFuelPriceFields();
     if (modelSelect) { var oldModel=modelSelect.value; modelSelect.innerHTML='<option value="">— выберите модель —</option>'+state.models.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+' (норма '+(m.norm!=null?esc(m.norm):'не задана')+')</option>';}).join(''); modelSelect.value=oldModel; }
     modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:210px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label></span><button class="btn-small btn-danger" type="button" data-del-model="'+m.id+'">Удалить</button></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
     var carDriverSelect = $('dict-car-driver');
@@ -741,7 +748,7 @@
     var petrolMap=petrolByWaybill(rows),petrolLitres=Object.keys(petrolMap).reduce(function(sum,id){return sum+petrolMap[id];},0);
     var repairs=state.repairs.filter(function(r){return String(r.carId)===String(car.id);});
     var repairCost=repairs.reduce(function(sum,r){return sum+repairTotal(r.items);},0);
-    var gasCost=gasLitres*(Number(car.gasPrice)||0),petrolCost=petrolLitres*(Number(car.petrolPrice)||0);
+    var gasCost=gasLitres*(Number(state.fuelPrices.gas)||0),petrolCost=petrolLitres*(Number(state.fuelPrices.petrol)||0);
     var currentOdo=rows.reduce(function(max,w){return Math.max(max,Number(w.odoEnd)||0);},0);
     return {distance:distance,gasLitres:gasLitres,petrolLitres:petrolLitres,repairCost:repairCost,gasCost:gasCost,petrolCost:petrolCost,totalCost:repairCost+gasCost+petrolCost,currentOdo:currentOdo,costPerKm:distance>0?(repairCost+gasCost+petrolCost)/distance:0};
   }
@@ -768,17 +775,17 @@
     activeVehicleCardId=car.id;var st=carStats(car),service=serviceState(car,st);
     $('vehicle-card-title').textContent='Карточка: '+car.name;
     $('vehicle-card-stats').innerHTML='<div class="vehicle-stat"><small>Текущий одометр</small><b>'+fmtNum(st.currentOdo,0)+' км</b></div><div class="vehicle-stat"><small>Пробег по путевым</small><b>'+fmtNum(st.distance,0)+' км</b></div><div class="vehicle-stat"><small>Расход газа</small><b>'+fmtNum(st.gasLitres)+' л</b></div><div class="vehicle-stat"><small>Стоимость газа</small><b>'+fmtNum(st.gasCost)+'</b></div><div class="vehicle-stat"><small>Бензин</small><b>'+fmtNum(st.petrolLitres)+' л</b></div><div class="vehicle-stat"><small>Стоимость бензина</small><b>'+fmtNum(st.petrolCost)+'</b></div><div class="vehicle-stat"><small>Ремонты</small><b>'+fmtNum(st.repairCost)+'</b></div><div class="vehicle-stat"><small>Стоимость содержания</small><b>'+fmtNum(st.totalCost)+'</b></div><div class="vehicle-stat"><small>Стоимость 1 км</small><b>'+fmtNum(st.costPerKm,3)+'</b></div>';
-    $('vc-vin').value=car.vin||'';$('vc-year').value=car.year||'';$('vc-due-odo').value=car.serviceDueOdo==null?'':car.serviceDueOdo;$('vc-due-date').value=car.serviceDueDate||'';$('vc-gas-price').value=car.gasPrice==null?'':car.gasPrice;$('vc-petrol-price').value=car.petrolPrice==null?'':car.petrolPrice;
+    $('vc-vin').value=car.vin||'';$('vc-year').value=car.year||'';$('vc-due-odo').value=car.serviceDueOdo==null?'':car.serviceDueOdo;$('vc-due-date').value=car.serviceDueDate||'';
     $('vehicle-card-stats').insertAdjacentHTML('beforeend','<div class="vehicle-service-note '+(service.warnings.length?'is-warning':'')+'">'+esc(service.warnings.length?service.warnings.join(' • '):'Срок ТО не приближается или дата/пробег не заданы')+'</div>');
     $('vehicle-card-overlay').classList.add('show');
   }
   function closeVehicleCard(){$('vehicle-card-overlay').classList.remove('show');activeVehicleCardId=null;}
   function saveVehicleCard(){
     var car=state.cars.find(function(c){return String(c.id)===String(activeVehicleCardId);});if(!car)return;
-    var year=$('vc-year').value.trim(),dueOdo=$('vc-due-odo').value.trim(),gas=$('vc-gas-price').value.trim(),petrol=$('vc-petrol-price').value.trim();
+    var year=$('vc-year').value.trim(),dueOdo=$('vc-due-odo').value.trim();
     if(year&&(Number(year)<1900||Number(year)>2100)){showToast('Проверьте год выпуска',true);return;}
-    if([dueOdo,gas,petrol].some(function(v){return v!==''&&(!isFinite(Number(v))||Number(v)<0);})){showToast('Пробег ТО и цены не могут быть отрицательными',true);return;}
-    car.vin=$('vc-vin').value.trim();car.year=year?Number(year):null;car.serviceDueOdo=dueOdo?Number(dueOdo):null;car.serviceDueDate=$('vc-due-date').value||'';car.gasPrice=gas?Number(gas):0;car.petrolPrice=petrol?Number(petrol):0;
+    if([dueOdo].some(function(v){return v!==''&&(!isFinite(Number(v))||Number(v)<0);})){showToast('Пробег ТО и цены не могут быть отрицательными',true);return;}
+    car.vin=$('vc-vin').value.trim();car.year=year?Number(year):null;car.serviceDueOdo=dueOdo?Number(dueOdo):null;car.serviceDueDate=$('vc-due-date').value||'';
     saveToStorage();closeVehicleCard();renderFleet();showToast('Карточка автомобиля сохранена');
   }
 
@@ -992,6 +999,7 @@
     $('btn-dict-car-add').addEventListener('click', addCarFromDict);
     $('btn-dict-model-add').addEventListener('click', addModelFromDict);
     $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
+    $('btn-fuel-prices-save').addEventListener('click',saveFuelPrices);
 
     document.querySelectorAll('.period-btn').forEach(function (b) {
       b.addEventListener('click', function () {
