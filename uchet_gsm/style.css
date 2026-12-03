@@ -349,3 +349,35 @@ td.actions button { margin:1px 3px 1px 0; }
   border-left:5px solid #d69a4d !important;
   box-shadow:0 1px 3px rgba(130,85,35,.08);
 }
+
+
+/* Автопарк: карточки машин, ТО и стоимость содержания */
+.fleet-intro p{margin:0;color:#607589}
+.fleet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}
+.fleet-card{padding:15px;background:#fff;border:1px solid #d5e0e9;border-top:4px solid #d69a4d;border-radius:9px;box-shadow:0 2px 7px rgba(40,70,95,.06)}
+.fleet-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.fleet-card-head h3{margin:0 0 3px;color:#805323;font-size:17px}
+.fleet-card-head span,.fleet-mini-stats small{color:#718497;font-size:12px}
+.fleet-odo{white-space:nowrap;color:#315f82;font-size:16px}
+.fleet-alert,.fleet-ok{margin:9px 0;padding:8px 10px;border-radius:6px;font-size:12px}
+.fleet-alert{color:#8b4d28;background:#fff0df;border:1px solid #edc99f}
+.fleet-ok{color:#47765a;background:#edf7ef;border:1px solid #d0e6d5}
+.fleet-mini-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.fleet-mini-stats>div{padding:8px;background:#f3f7fa;border:1px solid #e0e8ef;border-radius:6px}
+.fleet-mini-stats small,.fleet-mini-stats b{display:block}
+.fleet-mini-stats b{margin-top:4px;color:#344f66;font-size:14px}
+.fleet-card>button{width:100%}
+.vehicle-card-modal{width:min(760px,95vw);max-width:760px}
+.vehicle-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.vehicle-stat{padding:10px;background:#f2f7fb;border:1px solid #dce7ef;border-radius:7px}
+.vehicle-stat small,.vehicle-stat b{display:block}
+.vehicle-stat small{color:#718497;font-size:11px}
+.vehicle-stat b{margin-top:4px;color:#315f82;font-size:16px}
+.vehicle-service-note{grid-column:1/-1;padding:9px 11px;background:#edf7ef;border:1px solid #d0e6d5;border-radius:6px;color:#47765a;font-size:13px}
+.vehicle-service-note.is-warning{background:#fff0df;border-color:#edc99f;color:#8b4d28}
+.vehicle-card-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.vehicle-card-fields label{display:flex;flex-direction:column;gap:4px;color:#405d76;font-size:12px;font-weight:700}
+.vehicle-card-fields input{width:100%}
+.vehicle-hint{padding:9px 11px;background:#f8f6f0;border-left:3px solid #d69a4d;color:#758392;font-size:12px}
+.vehicle-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:600px){.vehicle-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-card-fields{grid-template-columns:1fr}.fleet-mini-stats{grid-template-columns:1fr 1fr}}
