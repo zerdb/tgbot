@@ -281,3 +281,55 @@ td.actions button { margin:1px 3px 1px 0; }
   thead { display:table-header-group; }
   tr { page-break-inside:avoid; }
 }
+
+
+/* Контрастные, но светлые шапки внутренних разделов */
+#repair-editor > h2 {
+  color:#4b5e83;
+  background:#e9eef9;
+  border:1px solid #cbd6ed;
+  border-left:5px solid #758dbb;
+  box-shadow:0 1px 3px rgba(65,85,125,.08);
+}
+#repair-editor > h3 {
+  color:#356d70;
+  background:#e5f3f1;
+  border:1px solid #c6e2de;
+  border-left:5px solid #69a9a2;
+  box-shadow:0 1px 3px rgba(50,110,105,.07);
+}
+#screen-repairs > .card:last-child > h3 {
+  color:#3e725e;
+  background:#e8f4ec;
+  border:1px solid #cce3d3;
+  border-left:5px solid #75ad8b;
+  box-shadow:0 1px 3px rgba(55,110,75,.07);
+}
+#screen-report > .card:last-child > h3 {
+  color:#80643b;
+  background:#faf1df;
+  border:1px solid #eddfc2;
+  border-left:5px solid #d0aa65;
+  box-shadow:0 1px 3px rgba(125,95,45,.07);
+}
+#screen-dicts > .card:first-child > h2:first-of-type {
+  color:#35698a !important;
+  background:#e7f1f9;
+  border:1px solid #cbddeb;
+  border-left:5px solid #70a3c7;
+  box-shadow:0 1px 3px rgba(50,95,130,.07);
+}
+#screen-dicts > .card:first-child > h2:nth-of-type(2) {
+  color:#39745e !important;
+  background:#e8f4ed;
+  border:1px solid #cce3d5;
+  border-left:5px solid #76ae8d;
+  box-shadow:0 1px 3px rgba(55,110,75,.07);
+}
+#screen-dicts > .card:last-child > h2 {
+  color:#80633e !important;
+  background:#faf1e5;
+  border:1px solid #eddfc9;
+  border-left:5px solid #cda875;
+  box-shadow:0 1px 3px rgba(125,95,55,.07);
+}
