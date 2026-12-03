@@ -276,3 +276,172 @@
   #screen-repairs > .card { padding: 12px; }
   #screen-repairs .repair-form-grid { padding: 9px; }
 }
+
+
+/* Единая контрастная палитра: хорошо различимые секции во всём приложении */
+:root {
+  --ui-ink: #172b45;
+  --ui-muted: #405875;
+  --ui-border: #8da4bf;
+  --ui-panel: #e3eaf3;
+  --ui-panel-deep: #d3deeb;
+  --ui-panel-soft: #edf2f8;
+  --ui-blue: #174f87;
+}
+body {
+  background: #dce4ee;
+  color: var(--ui-ink);
+}
+.app-header {
+  background: #d1dce9;
+  border-bottom: 3px solid #718ba8;
+  box-shadow: 0 3px 10px rgba(23,43,69,.16);
+}
+.app-header h1 { color: #173b63; }
+.tab-btn {
+  background: #b9c9dc;
+  border-color: #8ba2bd;
+  color: #173b63;
+}
+.tab-btn:hover { background: #a7bdd5; }
+.tab-btn.active {
+  background: #174f87;
+  border-color: #103b68;
+  color: #fff;
+}
+main { background: transparent; }
+.card {
+  background: var(--ui-panel);
+  border: 2px solid var(--ui-border);
+  box-shadow: 0 3px 9px rgba(23,43,69,.13);
+}
+.screen > .card + .card { margin-top: 18px; }
+.card > h2, .card > h3 {
+  color: #173f69;
+  background: #cbd8e7;
+  border: 1px solid #9aafc7;
+  border-left: 5px solid #245d91;
+  border-radius: 6px;
+  padding: 8px 11px;
+  margin: 0 0 14px;
+}
+.filters {
+  background: #cbd8e7;
+  border: 2px solid #91a7c0;
+  box-shadow: 0 2px 7px rgba(23,43,69,.12);
+}
+.filters label, .custom-range label { color: #263f5c; }
+table {
+  background: #e8eef5;
+  border: 1px solid #9aacc1;
+}
+th {
+  background: #385674;
+  color: #fff;
+  border-color: #7890aa;
+}
+td { border-color: #b4c2d2; }
+tr:nth-child(even) td { background: #dce5ef; }
+tr:nth-child(odd) td { background: #edf2f7; }
+tr:hover td { background: #c8dbee; }
+.field label { color: #233e5d; }
+.field input, .field textarea, .field select,
+.dict-row-form input, .filters input,
+.filters input[type="date"], .custom-range input[type="date"],
+.repair-filters input, .repair-filters select,
+.repair-form-grid input, .repair-form-grid select,
+.repair-wide textarea, .repair-items-table input {
+  background: #f3f6fa;
+  color: #172b45;
+  border: 1.5px solid #849bb5;
+}
+.field input:focus, .field textarea:focus, .field select:focus,
+.repair-filters input:focus, .repair-filters select:focus {
+  background: #fff;
+  border-color: #174f87;
+  box-shadow: 0 0 0 3px rgba(23,79,135,.2);
+}
+.calc-block {
+  background: #cbdced;
+  border: 2px solid #8da9c7;
+}
+.calc-block h3, #form-title { color: #174f87; }
+.calc-row { border-color: #a8bdd3; }
+.report-card {
+  background: #d4dfeb;
+  border: 1px solid #91a7c0;
+  border-left: 6px solid #174f87;
+  box-shadow: 0 3px 8px rgba(23,43,69,.12);
+}
+.report-card .label, .report-card .unit { color: #405875; }
+.report-card .value { color: #172b45; }
+.report-card.warn { border-left-color: #a52b35; }
+.report-card.good { border-left-color: #28613d; }
+.empty-state {
+  background: #e3eaf3;
+  border: 2px dashed #91a7c0;
+  color: #233e5d;
+}
+.empty-state p { color: #405875; }
+.dict-list {
+  background: #d7e1ec;
+  border: 1px solid #9aacc1;
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.dict-list li { border-color: #aebed0; }
+.dict-list li:hover { background: #c4d4e5; }
+.dict-list .meta { color: #405875; }
+.help-section {
+  background: #d7e1ec;
+  border: 1px solid #9aacc1;
+  border-left: 5px solid #416b93;
+  border-radius: 7px;
+  padding: 12px 15px;
+}
+.help-section h3 { color: #174f87; }
+.help-section p, .help-section li { color: #263f5c; }
+.modal {
+  background: #e3eaf3;
+  border: 2px solid #8199b4;
+}
+.modal h3 { color: #173f69; }
+.modal p { color: #263f5c; }
+#screen-repairs > .card { background: #dce5ef; }
+#screen-repairs #repair-editor {
+  background: #cbd9e8;
+  border: 2px solid #7895b4;
+}
+#screen-repairs .repair-form-grid,
+#screen-repairs .repair-wide {
+  background: #e5ecf4;
+  border: 1.5px solid #9aafc7;
+}
+#screen-repairs .repair-items-table {
+  background: #e7eef6;
+  border: 1.5px solid #91a7c0;
+}
+#screen-repairs .repair-items-table thead th { background: #385674; }
+#screen-repairs .repair-total {
+  background: #bfcfe0;
+  border: 2px solid #819bb7;
+  color: #172b45;
+  font-weight: 700;
+}
+#screen-repairs .repair-toolbar { border-bottom: 2px solid #9aafc7; }
+button:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.tab-btn) {
+  background: #d1dce9;
+  border-color: #8da4bf;
+  color: #1c3857;
+}
+button:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.tab-btn):hover {
+  background: #bdcddd;
+}
+.btn-primary { background: #174f87; border-color: #103b68; }
+.btn-primary:hover { background: #103b68; }
+.list-add-button { background: #28613d; border-color: #1d4d30; }
+.list-add-button:hover { background: #1d4d30; }
+@media print {
+  body, .card, .filters, .report-card, .help-section { background: #fff !important; }
+  th { background: #d9e0e8 !important; color: #111 !important; }
+}
