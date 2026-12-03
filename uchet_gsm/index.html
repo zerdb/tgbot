@@ -21,15 +21,13 @@
 <main>
   <!-- СПИСОК -->
   <section class="screen active" id="screen-list">
-    <div class="list-toolbar no-print">
+    <div class="filters no-print">
       <button id="btn-add-list" class="btn-success list-add-button" type="button">+ Новая запись</button>
-      <div class="filters">
       <input type="search" id="filter-search" placeholder="Поиск по водителю, машине, маршруту">
       <label>Дата с: <input type="date" id="filter-from"></label>
       <label>Дата по: <input type="date" id="filter-to"></label>
       <button id="btn-clear-filters" type="button">Очистить фильтры</button>
       <button id="btn-print-list" type="button">Печать списка</button>
-      </div>
     </div>
     <h2 class="print-title">Список путевых листов</h2>
     <div id="list-empty" class="empty-state" style="display:none;"></div>
