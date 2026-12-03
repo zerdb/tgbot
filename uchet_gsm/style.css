@@ -523,3 +523,20 @@ thead th,
   background: #3c6f93 !important;
   border-right-color: #7394af;
 }
+
+
+/* Подробная история ремонта выбранного автомобиля */
+.repair-detail-modal { position:relative; width:min(900px,94vw); max-height:85vh; overflow:auto; }
+.repair-detail-close { position:absolute; top:10px; right:12px; min-width:34px; font-size:23px; line-height:1; padding:3px 8px; }
+.repair-detail-modal h3 { padding-right:42px; }
+.repair-detail-record { background:#f7faff; border:1px solid #b5c9de; border-left:5px solid #3c6f93; border-radius:7px; padding:12px; margin:12px 0; }
+.repair-detail-meta { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:#244967; }
+.repair-detail-meta span { background:#dce9f5; border-radius:20px; padding:3px 9px; font-size:12px; }
+.repair-detail-description { white-space:normal; margin:10px 0; }
+.repair-detail-table { width:100%; min-width:480px; }
+.repair-detail-total { text-align:right; padding:9px 12px; background:#e4eef8; border-radius:5px; margin-top:8px; }
+.repair-detail-note { color:#405875; font-size:13px; }
+.backup-card { border-top:4px solid #3c6f93 !important; }
+.backup-actions { display:flex; flex-wrap:wrap; gap:9px; margin:12px 0; }
+.backup-hint { color:#405875; font-size:12px; margin-bottom:0; }
+@media(max-width:600px){.repair-detail-modal{width:96vw;padding:12px}.repair-detail-record{padding:9px}}
