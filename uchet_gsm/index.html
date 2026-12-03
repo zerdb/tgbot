@@ -188,13 +188,16 @@
       <div class="fuel-price-dictionary">
         <h3>Цены топлива</h3>
         <p>Единые цены для расчёта стоимости содержания всех автомобилей.</p>
-        <div class="dict-row-form">
-          <label>Газ, цена за литр <input id="dict-gas-price" type="number" min="0" step="0.001" placeholder="0"></label>
-          <label>Бензин, цена за литр <input id="dict-petrol-price" type="number" min="0" step="0.001" placeholder="0"></label>
-          <button type="button" id="btn-fuel-prices-save" class="btn-success">Сохранить цены</button>
+        <div class="dict-row-form" style="display:flex!important;align-items:flex-end!important;gap:12px!important;flex-wrap:wrap!important;">
+          <label style="display:flex!important;flex:0 0 150px!important;flex-direction:column!important;width:150px!important;min-width:150px!important;max-width:150px!important;">Газ, цена за литр
+            <input id="dict-gas-price" type="number" min="0" step="0.001" placeholder="0" style="box-sizing:border-box!important;display:block!important;flex:none!important;width:150px!important;min-width:150px!important;max-width:150px!important;height:30px!important;min-height:30px!important;padding:3px 6px!important;font-size:13px!important;">
+          </label>
+          <label style="display:flex!important;flex:0 0 150px!important;flex-direction:column!important;width:150px!important;min-width:150px!important;max-width:150px!important;">Бензин, цена за литр
+            <input id="dict-petrol-price" type="number" min="0" step="0.001" placeholder="0" style="box-sizing:border-box!important;display:block!important;flex:none!important;width:150px!important;min-width:150px!important;max-width:150px!important;height:30px!important;min-height:30px!important;padding:3px 6px!important;font-size:13px!important;">
+          </label>
+          <button type="button" id="btn-fuel-prices-save" class="btn-success" style="flex:none!important;width:auto!important;min-width:0!important;height:30px!important;min-height:30px!important;padding:4px 10px!important;font-size:12px!important;">Сохранить цены</button>
         </div>
       </div>
-
       <h2 style="margin-top:22px; color:#1565c0;">Автомобили</h2>
       <p style="color:#607d8b; margin-top:0;">Укажите госномер и выберите модель из справочника.</p>
       <div class="dict-row-form">
