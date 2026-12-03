@@ -1,0 +1,861 @@
+
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'waybills_v2';
+
+  var state = {
+    waybills: [],
+    cars: [],
+    models: [],
+    drivers: [],
+    editingId: null,
+    filters: { search: '', from: '', to: '' },
+    reportPeriod: 'month'
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function parseNum(v) {
+    if (v === null || v === undefined) return NaN;
+    var s = String(v).replace(',', '.').trim();
+    if (s === '') return NaN;
+    var n = parseFloat(s);
+    return isNaN(n) ? NaN : n;
+  }
+  function num(v) { var n = parseNum(v); return isNaN(n) ? 0 : n; }
+  function fmtNum(n, digits) {
+    if (digits === undefined) digits = 2;
+    if (!isFinite(n)) n = 0;
+    return Number(n).toLocaleString('ru-RU', { maximumFractionDigits: digits });
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return p[2] + '.' + p[1] + '.' + p[0];
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function calc(w) {
+    var distance = (w.odoEnd || 0) - (w.odoStart || 0);
+    var fuelFact = (w.fuelStart || 0) + (w.fuelIssued || 0) - (w.fuelEnd || 0);
+    var norm = w.fuelNorm || 0;
+    var fuelNormTotal = distance * norm / 100;
+    var fuelDiff = fuelFact - fuelNormTotal;
+    return { distance: distance, fuelFact: fuelFact, fuelNormTotal: fuelNormTotal, fuelDiff: fuelDiff };
+  }
+
+  // Бензин списывается один раз за календарную дату на автомобиль,
+  // если на эту дату оформлен хотя бы один путевой лист.
+  function petrolByWaybill(rows) {
+    var seen = {};
+    var result = {};
+    rows.forEach(function (w) {
+      var key = String(w.carId != null ? w.carId : w.car) + '|' + String(w.date || '');
+      if (!seen[key]) {
+        seen[key] = true;
+        result[w.id] = 1;
+      } else {
+        result[w.id] = 0;
+      }
+    });
+    return result;
+  }
+
+  // ==== storage ====
+  function loadFromStorage() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
+      state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
+      state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
+      state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:Date.now()+state.models.length,name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
+      state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
+    } catch (e) {
+      console.error('Ошибка загрузки:', e);
+    }
+  }
+  function saveToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        waybills: state.waybills, cars: state.cars, models: state.models, drivers: state.drivers
+      }));
+    } catch (e) {
+      console.error('Ошибка сохранения:', e);
+      showToast('Не удалось сохранить данные', true);
+    }
+  }
+
+  // ==== UI helpers ====
+  function showToast(msg, isError) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('show'); }, 3000);
+  }
+
+  function showConfirm(title, message, okLabel, onConfirm) {
+    var overlay = $('modal-overlay');
+    $('modal-title').textContent = title;
+    $('modal-message').textContent = message;
+    var okBtn = $('modal-ok');
+    var cancelBtn = $('modal-cancel');
+    okBtn.textContent = okLabel || 'Подтвердить';
+    overlay.classList.add('show');
+    setTimeout(function () { okBtn.focus(); }, 0);
+
+    function close() {
+      overlay.classList.remove('show');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', close);
+      overlay.removeEventListener('click', onOverlayClick);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onOk() { close(); onConfirm(); }
+    function onOverlayClick(e) { if (e.target === overlay) close(); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', close);
+    overlay.addEventListener('click', onOverlayClick);
+    document.addEventListener('keydown', onKey);
+  }
+
+  // ==== tabs ====
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === name);
+    });
+    document.querySelectorAll('.screen').forEach(function (s) {
+      s.classList.toggle('active', s.id === 'screen-' + name);
+    });
+    if (name === 'list') renderList();
+    if (name === 'report') renderReport();
+    if (name === 'dicts') renderDicts();
+    if (name === 'add') refreshFormSelects();
+    window.scrollTo(0, 0);
+  }
+
+  // ==== список ====
+  function getFiltered() {
+    var s = state.filters.search.toLowerCase().trim();
+    return state.waybills.filter(function (w) {
+      if (s) {
+        var hay = ((w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '')).toLowerCase();
+        if (hay.indexOf(s) === -1) return false;
+      }
+      if (state.filters.from && (w.date || '') < state.filters.from) return false;
+      if (state.filters.to && (w.date || '') > state.filters.to) return false;
+      return true;
+    }).sort(function (a, b) {
+      var da = a.date || '', db = b.date || '';
+      if (da !== db) return db.localeCompare(da);
+      return (b.id || 0) - (a.id || 0);
+    });
+  }
+
+  function renderList() {
+    var rows = getFiltered();
+    var empty = $('list-empty');
+    var wrap = $('list-table-wrap');
+
+    if (rows.length === 0) {
+      empty.style.display = 'block';
+      wrap.style.display = 'none';
+      var hasAny = state.waybills.length > 0;
+      empty.innerHTML = hasAny
+        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\').click()">Сбросить фильтры</button>'
+        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Добавить», чтобы создать первый.</p><button class="btn-primary big" onclick="document.querySelector(\'[data-tab=add]\').click()">+ Добавить путевой лист</button>';
+      return;
+    }
+    empty.style.display = 'none';
+    wrap.style.display = 'block';
+
+    var html = '';
+    var petrolMap = petrolByWaybill(rows);
+    rows.forEach(function (w) {
+      var c = calc(w);
+      var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
+      var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
+      html += '<tr>' +
+        '<td>' + esc(fmtDate(w.date)) + '</td>' +
+        '<td>' + esc(w.driver) + '</td>' +
+        '<td>' + esc(w.car) + '</td>' +
+        '<td>' + fmtNum(c.distance) + '</td>' +
+        '<td>' + fmtNum(c.fuelFact) + '</td>' +
+        '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
+        '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
+        '<td class="actions no-print">' +
+          '<button class="btn-small btn-primary" type="button" data-act="print" data-id="' + w.id + '">Печать</button>' +
+          '<button class="btn-small" type="button" data-act="edit" data-id="' + w.id + '">Изменить</button>' +
+          '<button class="btn-small btn-danger" type="button" data-act="del" data-id="' + w.id + '">Удалить</button>' +
+        '</td>' +
+      '</tr>';
+    });
+    $('list-body').innerHTML = html;
+
+    $('list-body').querySelectorAll('button[data-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(btn.dataset.id, 10);
+        if (btn.dataset.act === 'edit') openEdit(id);
+        else if (btn.dataset.act === 'del') confirmDelete(id);
+        else if (btn.dataset.act === 'print') printWaybill(id);
+      });
+    });
+  }
+
+
+  function printWaybill(id) {
+    var w = state.waybills.find(function(x){ return String(x.id) === String(id); });
+    if (!w) { showToast('Путевой лист не найден', true); return; }
+    var c = calc(w);
+    var petrol = petrolByWaybill([w])[w.id] || 0;
+    var docHtml = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист №' + esc(w.id) + '</title><style>' +
+      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:10.5px Arial,sans-serif;color:#111;margin:0}' +
+      '.sheet{width:190mm;min-height:277mm;margin:0 auto}.top{display:grid;grid-template-columns:1fr 48mm;gap:8mm;align-items:start}' +
+      '.org{height:13mm;border-bottom:1px solid #222;padding:2px 4px;font-size:9px;color:#444}.approval{border:1px solid #222;height:24mm;padding:5px;text-align:center;font-size:9px;line-height:1.5}' +
+      'h1{text-align:center;font-size:17px;letter-spacing:.5px;margin:5mm 0 1mm}.subtitle{text-align:center;font-size:9px;margin-bottom:4mm}' +
+      '.meta{display:flex;justify-content:space-between;font-size:10px;margin:2mm 0}.section{font-weight:bold;font-size:10px;margin:3mm 0 1.5mm;text-transform:uppercase}' +
+      'table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 2mm}td,th{border:1px solid #222;padding:4px 5px;vertical-align:middle;overflow-wrap:anywhere}' +
+      'th{font-weight:bold;text-align:center;background:#f1f1f1;font-size:9px}td{height:7mm}.label{font-weight:bold;width:22%;background:#fafafa}.small{font-size:9px;color:#333}' +
+      '.blank{height:9mm}.note{height:15mm;vertical-align:top}.sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm}.sign{border-top:1px solid #222;text-align:center;padding-top:3px;font-size:9px}' +
+      '.foot{font-size:8px;color:#444;margin-top:5mm;border-top:1px solid #999;padding-top:2mm}.check{display:inline-block;width:4mm;height:4mm;border:1px solid #222;margin:0 2mm -1mm 4mm}' +
+      '@media screen{body{background:#ddd;padding:10px}.sheet{background:white;padding:10mm;box-shadow:0 1px 8px #999}}@media print{.sheet{width:auto;min-height:0}}' +
+      '
+      '</style></head><body><div class="sheet">' +
+      '<div class="top"><div><div class="org">Организация (наименование): __________________________________________________________</div><div class="org">Адрес / подразделение: _________________________________________________________________</div></div>' +
+      '<div class="approval">УТВЕРЖДАЮ<br>Руководитель ___________________<br>«____» ____________ 20____ г.<br><br>М.П.</div></div>' +
+      '<h1>ПУТЕВОЙ ЛИСТ</h1><div class="subtitle">учёт работы автомобиля и движения горючего</div>' +
+      '<div class="meta"><span>Номер документа: <b>' + esc(w.id) + '</b></span><span>Дата: <b>' + esc(fmtDate(w.date)) + '</b></span></div>' +
+      '<div class="section">1. Сведения о водителе и транспортном средстве</div>' +
+      '<table><tr><td class="label">Водитель</td><td colspan="3">' + esc(w.driver || '') + '</td></tr>' +
+      '<tr><td class="label">Автомобиль</td><td colspan="3">' + esc(w.car || '') + '</td></tr>' +
+      '<tr><td class="label">Государственный номер</td><td class="blank"></td><td class="label">Гаражный номер</td><td></td></tr>' +
+      '<tr><td class="label">Маршрут / задание</td><td colspan="3">' + esc(w.route || '') + '</td></tr></table>' +
+      '<div class="section">2. Работа автомобиля</div>' +
+      '<table><tr><th>Дата выезда</th><th>Время выезда</th><th>Одометр при выезде, км</th><th>Подпись выпускающего</th></tr>' +
+      '<tr><td>' + esc(fmtDate(w.date)) + '</td><td class="blank"></td><td>' + fmtNum(w.odoStart) + '</td><td></td></tr>' +
+      '<tr><th>Дата возвращения</th><th>Время возвращения</th><th>Одометр при возвращении, км</th><th>Подпись принимающего</th></tr>' +
+      '<tr><td>' + esc(fmtDate(w.date)) + '</td><td></td><td>' + fmtNum(w.odoEnd) + '</td><td></td></tr>' +
+      '<tr><td class="label">Пробег за смену, км</td><td colspan="3"><b>' + fmtNum(c.distance) + '</b></td></tr></table>' +
+      '<div class="section">3. Учёт газа и топлива</div>' +
+      '<table><tr><th>Остаток газа при выезде, л</th><th>Выдано газа, л</th><th>Остаток газа при возврате, л</th><th>Фактический расход газа, л</th></tr>' +
+      '<tr><td>' + fmtNum(w.fuelStart) + '</td><td>' + fmtNum(w.fuelIssued) + '</td><td>' + fmtNum(w.fuelEnd) + '</td><td><b>' + fmtNum(c.fuelFact) + '</b></td></tr>' +
+      '<tr><th>Норма газа, л/100 км</th><th>Расход газа по норме, л</th><th>Отклонение, л</th><th>Бензин, л</th></tr>' +
+      '<tr><td>' + fmtNum(w.fuelNorm) + '</td><td>' + fmtNum(c.fuelNormTotal) + '</td><td>' + (c.fuelDiff > 0 ? '+' : '') + fmtNum(c.fuelDiff) + '</td><td>' + fmtNum(petrol) + '</td></tr></table>' +
+      '<div class="small">Фактический расход газа = остаток при выезде + выдано газа − остаток при возврате.</div>' +
+      '<div class="section">4. Отметки и примечания</div><table><tr><td class="note">' + esc(w.note || '') + '</td></tr></table>' +
+      '<table><tr><td class="label">Автомобиль технически исправен</td><td>□ Да&nbsp;&nbsp;&nbsp; □ Нет</td><td class="label">Путевой лист сдал</td><td></td></tr>' +
+      '<tr><td class="label">Особые отметки</td><td colspan="3" class="blank"></td></tr></table>' +
+      '<div class="sign-grid"><div class="sign">Подпись водителя / расшифровка</div><div class="sign">Подпись ответственного лица / расшифровка</div></div>' +
+      '<div class="sign-grid"><div class="sign">Механик / лицо, выпустившее автомобиль</div><div class="sign">Лицо, принявшее автомобиль</div></div>' +
+      '<div class="foot">Бланк сформирован программой учёта путевых листов. При необходимости дополните реквизиты организации и обязательные поля согласно принятому в организации порядку документооборота.</div>' +
+      '</div><script>window.onload=function(){window.print();};<\/script></body></html>';
+    var win = window.open('', '_blank');
+    if (!win) { showToast('Разрешите всплывающие окна для печати', true); return; }
+    win.document.open(); win.document.write(docHtml); win.document.close();
+  }
+
+  function confirmDelete(id) {
+    var w = state.waybills.find(function (x) { return x.id === id; });
+    if (!w) return;
+    showConfirm(
+      'Удалить путевой лист?',
+      'Запись от ' + fmtDate(w.date) + ' (' + (w.driver || '') + ', ' + (w.car || '') + ') будет удалена без возможности восстановления.',
+      'Удалить',
+      function () {
+        state.waybills = state.waybills.filter(function (x) { return x.id !== id; });
+        saveToStorage();
+        renderList();
+        showToast('Запись удалена');
+      }
+    );
+  }
+
+  // ==== форма ====
+  function refreshFormSelects() {
+    var carSel = $('f-car');
+    var drvSel = $('f-driver');
+    var curCar = carSel.value;
+    var curDrv = drvSel.value;
+
+    var carHtml = '<option value="">— выберите автомобиль —</option>';
+    state.cars.forEach(function (c) {
+      carHtml += '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+    });
+    carSel.innerHTML = carHtml;
+
+    var drvHtml = '<option value="">— выберите водителя —</option>';
+    state.drivers.forEach(function (d) {
+      drvHtml += '<option value="' + d.id + '">' + esc(d.name) + '</option>';
+    });
+    drvSel.innerHTML = drvHtml;
+
+    if (curCar) carSel.value = curCar;
+    if (curDrv) drvSel.value = curDrv;
+  }
+
+  function previousFuelBalance(carId, date, excludeId) {
+    var previous = state.waybills.filter(function(w) {
+      if (String(w.carId) !== String(carId) || w.id === excludeId || !w.date || !date) return false;
+      return w.date < date || (w.date === date && (excludeId == null || (w.id || 0) < excludeId));
+    }).sort(function(a, b) {
+      return (b.date || '').localeCompare(a.date || '') || ((b.id || 0) - (a.id || 0));
+    })[0];
+    return previous && previous.fuelEnd != null && !isNaN(Number(previous.fuelEnd))
+      ? Number(previous.fuelEnd) : null;
+  }
+
+  function suggestFuelStart() {
+    if (state.editingId != null) return;
+    var carId = $('f-car').value;
+    var date = $('f-date').value;
+    if (!carId || !date) return;
+    var balance = previousFuelBalance(carId, date, null);
+    $('f-fuelStart').value = balance == null ? '' : fmtNum(balance);
+    updateCalc();
+  }
+
+  function fillForm(w) {
+    $('f-date').value = w.date || '';
+    $('f-odoStart').value = w.odoStart != null ? w.odoStart : '';
+    $('f-odoEnd').value = w.odoEnd != null ? w.odoEnd : '';
+    $('f-fuelStart').value = w.fuelStart != null ? w.fuelStart : '';
+    $('f-fuelIssued').value = w.fuelIssued != null ? w.fuelIssued : '';
+    $('f-fuelEnd').value = w.fuelEnd != null ? w.fuelEnd : '';
+    $('f-fuelNorm').value = w.fuelNorm != null ? w.fuelNorm : '10';
+    $('f-route').value = w.route || '';
+    $('f-note').value = w.note || '';
+    refreshFormSelects();
+    if (w.carId) $('f-car').value = String(w.carId);
+    if (w.driverId) $('f-driver').value = String(w.driverId);
+    updateCalc();
+    clearErrors();
+  }
+
+  function clearForm() {
+    $('f-date').value = todayISO();
+    $('f-odoStart').value = '';
+    $('f-odoEnd').value = '';
+    $('f-fuelStart').value = '';
+    $('f-fuelIssued').value = '';
+    $('f-fuelEnd').value = '';
+    $('f-fuelNorm').value = '10';
+    $('f-route').value = '';
+    $('f-note').value = '';
+    refreshFormSelects();
+    $('f-car').value = '';
+    $('f-driver').value = '';
+    updateCalc();
+    clearErrors();
+  }
+
+  function clearErrors() {
+    document.querySelectorAll('.field').forEach(function (f) { f.classList.remove('has-error'); });
+    document.querySelectorAll('.field-error').forEach(function (e) { e.textContent = ''; });
+  }
+
+  function setError(fieldId, errId, msg) {
+    var f = $(fieldId).closest('.field');
+    if (f) f.classList.add('has-error');
+    $(errId).textContent = msg;
+  }
+
+  function updateCalc() {
+    var w = {
+      odoStart: num($('f-odoStart').value),
+      odoEnd: num($('f-odoEnd').value),
+      fuelStart: num($('f-fuelStart').value),
+      fuelIssued: num($('f-fuelIssued').value),
+      fuelEnd: num($('f-fuelEnd').value),
+      fuelNorm: num($('f-fuelNorm').value)
+    };
+    var c = calc(w);
+    $('calc-distance').textContent = fmtNum(c.distance) + ' км';
+    $('calc-fact').textContent = fmtNum(c.fuelFact) + ' л';
+    $('calc-norm').textContent = fmtNum(c.fuelNormTotal) + ' л';
+    var diffEl = $('calc-diff');
+    var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
+    var word = c.fuelDiff > 0.01 ? ' перерасход' : (c.fuelDiff < -0.01 ? ' экономия' : '');
+    diffEl.textContent = sign + fmtNum(Math.abs(c.fuelDiff)) + ' л' + word;
+    diffEl.classList.remove('over', 'under');
+    if (c.fuelDiff > 0.01) diffEl.classList.add('over');
+    else if (c.fuelDiff < -0.01) diffEl.classList.add('under');
+  }
+
+  function openEdit(id) {
+    var w = state.waybills.find(function (x) { return x.id === id; });
+    if (!w) return;
+    state.editingId = id;
+    $('form-title').textContent = 'Редактирование путевого листа';
+    fillForm(w);
+    switchTab('add');
+  }
+
+  function saveForm() {
+    clearErrors();
+    var date = $('f-date').value;
+    var carId = $('f-car').value;
+    var driverId = $('f-driver').value;
+    var odoStartRaw = $('f-odoStart').value;
+    var odoEndRaw = $('f-odoEnd').value;
+    var ok = true;
+
+    if (!date) { setError('f-date', 'err-date', 'Укажите дату'); ok = false; }
+    if (!driverId) { setError('f-driver', 'err-driver', 'Выберите водителя'); ok = false; }
+    if (!carId) { setError('f-car', 'err-car', 'Выберите автомобиль'); ok = false; }
+
+    var odoStart = parseNum(odoStartRaw);
+    var odoEnd = parseNum(odoEndRaw);
+    if (isNaN(odoStart)) { setError('f-odoStart', 'err-odoStart', 'Введите число'); ok = false; }
+    if (isNaN(odoEnd)) { setError('f-odoEnd', 'err-odoEnd', 'Введите число'); ok = false; }
+    if (!isNaN(odoStart) && !isNaN(odoEnd) && odoEnd < odoStart) {
+      setError('f-odoEnd', 'err-odoEnd', 'Конечный пробег не может быть меньше начального');
+      ok = false;
+    }
+
+    var fuelStart = parseNum($('f-fuelStart').value);
+    var fuelIssued = parseNum($('f-fuelIssued').value);
+    var fuelEnd = parseNum($('f-fuelEnd').value);
+    if (isNaN(fuelStart)) { setError('f-fuelStart', 'err-fuelStart', 'Укажите фактический остаток при выезде'); ok = false; }
+    if (isNaN(fuelIssued)) { setError('f-fuelIssued', 'err-fuelIssued', 'Укажите выданное количество (если не выдавали — 0)'); ok = false; }
+    if (isNaN(fuelEnd)) { setError('f-fuelEnd', 'err-fuelEnd', 'Укажите фактический остаток при возврате'); ok = false; }
+    if ([fuelStart, fuelIssued, fuelEnd].some(function(v){return !isNaN(v) && v < 0;})) {
+      setError('f-fuelEnd', 'err-fuelEnd', 'Количество газа не может быть отрицательным'); ok = false;
+    }
+    if (!isNaN(fuelStart) && !isNaN(fuelIssued) && !isNaN(fuelEnd) && fuelEnd > fuelStart + fuelIssued) {
+      setError('f-fuelEnd', 'err-fuelEnd', 'Остаток при возврате не может быть больше остатка при выезде плюс выданный газ'); ok = false;
+    }
+    if (!ok) return;
+
+    var car = state.cars.find(function (c) { return String(c.id) === String(carId); });
+    var driver = state.drivers.find(function (d) { return String(d.id) === String(driverId); });
+
+    var fuelNorm = parseNum($('f-fuelNorm').value);
+    if (isNaN(fuelNorm)) fuelNorm = 10;
+
+    var rec = {
+      id: state.editingId != null ? state.editingId : nextId(),
+      date: date,
+      carId: parseInt(carId, 10),
+      car: car ? car.name : '',
+      driverId: parseInt(driverId, 10),
+      driver: driver ? driver.name : '',
+      odoStart: odoStart,
+      odoEnd: odoEnd,
+      fuelStart: fuelStart,
+      fuelIssued: fuelIssued,
+      fuelEnd: fuelEnd,
+      fuelNorm: fuelNorm,
+      route: $('f-route').value.trim(),
+      note: $('f-note').value.trim()
+    };
+    if (state.editingId != null) {
+      var idx = state.waybills.findIndex(function (x) { return x.id === state.editingId; });
+      if (idx >= 0) state.waybills[idx] = rec;
+      else state.waybills.push(rec);
+    } else {
+      state.waybills.push(rec);
+    }
+    saveToStorage();
+    state.editingId = null;
+    showToast('Путевой лист сохранён');
+    switchTab('list');
+  }
+
+  function nextId() {
+    return state.waybills.reduce(function (m, w) { return Math.max(m, w.id || 0); }, 0) + 1;
+  }
+
+  // ==== справочники ====
+  function renderDicts() {
+    var carsUl = $('dict-cars-list');
+    var modelsUl = $('dict-models-list');
+    var modelSelect = $('dict-car-model');
+    var drvUl = $('dict-drivers-list');
+    if (modelSelect) { var oldModel=modelSelect.value; modelSelect.innerHTML='<option value="">— выберите модель —</option>'+state.models.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+' (норма '+(m.norm!=null?esc(m.norm):'не задана')+')</option>';}).join(''); modelSelect.value=oldModel; }
+    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:210px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label></span><button class="btn-small btn-danger" type="button" data-del-model="'+m.id+'">Удалить</button></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
+    var carDriverSelect = $('dict-car-driver');
+    if (carDriverSelect) {
+      var selectedDriver = carDriverSelect.value;
+      carDriverSelect.innerHTML = '<option value="">Без закреплённого водителя</option>' + state.drivers.map(function (d) {
+        return '<option value="' + d.id + '">' + esc(d.name) + '</option>';
+      }).join('');
+      carDriverSelect.value = selectedDriver;
+    }
+
+    if (state.cars.length === 0) {
+      carsUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного автомобиля. Добавьте первый выше.</li>';
+    } else {
+      carsUl.innerHTML = state.cars.map(function (c) {
+        var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
+          return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
+        }).join('');
+        var modelOptions = '<option value="">— модель не выбрана —</option>' + state.models.map(function(m){return '<option value="'+m.id+'"'+(String(c.modelId||'')===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>';}).join('');
+        return '<li><span style="display:flex;flex-direction:column;gap:6px;min-width:190px;"><b>' + esc(c.name) + '</b><label class="meta">Модель: <select data-car-model="' + c.id + '" style="max-width:220px;padding:6px;">' + modelOptions + '</select></label></span>' +
+          '<label style="display:flex;align-items:center;gap:6px;min-width:190px;"><span class="meta">Водитель:</span><select data-car-driver="' + c.id + '" style="max-width:220px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;">' + driverOptions + '</select></label>' +
+          '<button class="btn-small btn-danger" type="button" data-del-car="' + c.id + '">Удалить</button></li>';
+      }).join('');
+    }
+
+    if (state.drivers.length === 0) {
+      drvUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного водителя. Добавьте первого выше.</li>';
+    } else {
+      drvUl.innerHTML = state.drivers.map(function (d) {
+        return '<li><span>' + esc(d.name) + '</span>' +
+          '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
+      }).join('');
+    }
+
+    modelsUl.querySelectorAll('input[data-model-name]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelName;});if(!m)return;var name=input.value.trim();if(!name){input.value=m.name;showToast('Название модели не может быть пустым',true);return;}if(state.models.some(function(x){return x.id!==m.id&&x.name.toLowerCase()===name.toLowerCase();})){input.value=m.name;showToast('Такая модель уже есть',true);return;}m.name=name;saveToStorage();renderDicts();showToast('Название модели обновлено');});});
+    modelsUl.querySelectorAll('input[data-model-norm]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelNorm;});if(!m)return;var v=input.value.trim()===''?null:parseNum(input.value);if(v!==null&&(isNaN(v)||v<0)){showToast('Введите корректную норму',true);input.value=m.norm!=null?m.norm:'';return;}m.norm=v;saveToStorage();showToast('Норма модели обновлена');});});
+    modelsUl.querySelectorAll('button[data-del-model]').forEach(function(btn){btn.addEventListener('click',function(){var id=parseInt(btn.dataset.delModel,10);if(state.cars.some(function(c){return String(c.modelId)===String(id); })){showToast('Сначала назначьте автомобилям другую модель',true);return;}showConfirm('Удалить модель','Удалить модель из справочника?','Удалить',function(){state.models=state.models.filter(function(m){return m.id!==id;});saveToStorage();renderDicts();});});});
+    carsUl.querySelectorAll('select[data-car-model]').forEach(function(sel){sel.addEventListener('change',function(){var c=state.cars.find(function(x){return String(x.id)===sel.dataset.carModel;});if(!c)return;c.modelId=sel.value?parseInt(sel.value,10):null;saveToStorage();showToast('Модель автомобиля обновлена');});});
+
+    carsUl.querySelectorAll('select[data-car-driver]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var carId = parseInt(sel.dataset.carDriver, 10);
+        var car = state.cars.find(function (c) { return c.id === carId; });
+        if (!car) return;
+        car.driverId = sel.value ? parseInt(sel.value, 10) : null;
+        saveToStorage();
+        showToast('Связь автомобиля с водителем обновлена');
+      });
+    });
+
+    carsUl.querySelectorAll('button[data-del-car]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(btn.dataset.delCar, 10);
+        var used = state.waybills.some(function (w) { return w.carId === id; });
+        var msg = used ? 'Этот автомобиль уже используется в путевых листах. Удалить всё равно? Старые записи сохранят название машины.' : 'Удалить автомобиль из справочника?';
+        showConfirm('Удалить автомобиль', msg, 'Удалить', function () {
+          state.cars = state.cars.filter(function (c) { return c.id !== id; });
+          saveToStorage();
+          renderDicts();
+          refreshFormSelects();
+          showToast('Автомобиль удалён');
+        });
+      });
+    });
+
+    drvUl.querySelectorAll('button[data-del-drv]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(btn.dataset.delDrv, 10);
+        var used = state.waybills.some(function (w) { return w.driverId === id; });
+        var msg = used ? 'Этот водитель уже используется в путевых листах. Удалить всё равно? Старые записи сохранят ФИО.' : 'Удалить водителя из справочника?';
+        showConfirm('Удалить водителя', msg, 'Удалить', function () {
+          state.drivers = state.drivers.filter(function (d) { return d.id !== id; });
+          state.cars.forEach(function (c) { if (String(c.driverId || '') === String(id)) c.driverId = null; });
+          saveToStorage();
+          renderDicts();
+          refreshFormSelects();
+          showToast('Водитель удалён');
+        });
+      });
+    });
+  }
+
+  function addModelFromDict() {
+    var name=$('dict-model-input').value.trim(), norm=parseNum($('dict-model-norm').value);
+    if(!name){showToast('Введите название модели',true);return;}
+    if(!isNaN(norm)&&norm<0){showToast('Норма не может быть отрицательной',true);return;}
+    if(state.models.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){showToast('Такая модель уже есть',true);return;}
+    state.models.push({id:Date.now(),name:name,norm:isNaN(norm)?null:norm});saveToStorage();
+    $('dict-model-input').value='';$('dict-model-norm').value='';renderDicts();showToast('Модель добавлена');
+  }
+
+  function addCarFromDict() {
+    var name = $('dict-car-input').value.trim();
+    if (!name) { showToast('Введите название автомобиля', true); return; }
+    var modelId = $('dict-car-model').value;
+    if (!modelId) { showToast('Сначала выберите модель', true); return; }
+    var driverId = $('dict-car-driver').value;
+    state.cars.push({ id: Date.now(), name: name, modelId: parseInt(modelId,10), driverId: driverId ? parseInt(driverId, 10) : null });
+    saveToStorage();
+    $('dict-car-input').value = '';
+    $('dict-car-model').value = '';
+    $('dict-car-driver').value = '';
+    renderDicts();
+    refreshFormSelects();
+    showToast('Автомобиль добавлен');
+  }
+
+  function addDriverFromDict() {
+    var name = $('dict-driver-input').value.trim();
+    if (!name) { showToast('Введите ФИО водителя', true); return; }
+    state.drivers.push({ id: Date.now(), name: name });
+    saveToStorage();
+    $('dict-driver-input').value = '';
+    renderDicts();
+    refreshFormSelects();
+    showToast('Водитель добавлен');
+  }
+
+  function quickAddCar() {
+    var name = prompt('Введите название автомобиля (марка и госномер):');
+    if (!name) return;
+    name = name.trim();
+    if (!name) return;
+    var modelName = prompt('Модель автомобиля:'); if (!modelName) return; modelName=modelName.trim();
+    var model = state.models.find(function(m){return m.name.toLowerCase()===modelName.toLowerCase();});
+    if (!model) { var normStr=prompt('Норма газа для модели, л на 100 км:','10'); var norm=parseNum(normStr); model={id:Date.now()+1,name:modelName,norm:isNaN(norm)?null:norm}; state.models.push(model); }
+    var id = Date.now(); var selectedDriverId = $('f-driver').value;
+    state.cars.push({ id:id, name:name, modelId:model.id, driverId:selectedDriverId?parseInt(selectedDriverId,10):null });
+    saveToStorage();
+    refreshFormSelects();
+    $('f-car').value = String(id);
+    showToast('Автомобиль добавлен в справочник');
+  }
+
+  function quickAddDriver() {
+    var name = prompt('Введите ФИО водителя:');
+    if (!name) return;
+    name = name.trim();
+    if (!name) return;
+    var id = Date.now();
+    state.drivers.push({ id: id, name: name });
+    saveToStorage();
+    refreshFormSelects();
+    $('f-driver').value = String(id);
+    showToast('Водитель добавлен в справочник');
+  }
+
+  // ==== отчёт ====
+  function getReportRange() {
+    var from = '', to = '';
+    var p = state.reportPeriod;
+    var today = new Date();
+    function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    if (p === 'today') { from = to = iso(today); }
+    else if (p === 'week') {
+      var w = new Date(today); w.setDate(w.getDate() - 6); from = iso(w); to = iso(today);
+    } else if (p === 'month') {
+      var m = new Date(today.getFullYear(), today.getMonth(), 1); from = iso(m); to = iso(today);
+    } else if (p === 'custom') {
+      from = $('report-from').value || '';
+      to = $('report-to').value || '';
+    }
+    return { from: from, to: to };
+  }
+
+  function getReportRows() {
+    var r = getReportRange();
+    return state.waybills.filter(function (w) {
+      if (r.from && (w.date || '') < r.from) return false;
+      if (r.to && (w.date || '') > r.to) return false;
+      return true;
+    }).sort(function (a, b) {
+      return (b.date || '').localeCompare(a.date || '') || ((b.id || 0) - (a.id || 0));
+    });
+  }
+
+  function renderReport() {
+    var rows = getReportRows();
+    var petrolMap = petrolByWaybill(rows);
+    var petrolTotal = Object.keys(petrolMap).reduce(function (sum, id) { return sum + petrolMap[id]; }, 0);
+    var total = { count: rows.length, distance: 0, fact: 0, norm: 0, diff: 0 };
+    rows.forEach(function (w) {
+      var c = calc(w);
+      total.distance += c.distance;
+      total.fact += c.fuelFact;
+      total.norm += c.fuelNormTotal;
+      total.diff += c.fuelDiff;
+    });
+
+    var diffClass = total.diff > 0.01 ? 'warn' : (total.diff < -0.01 ? 'good' : '');
+    var diffSign = total.diff > 0.01 ? '+' : (total.diff < -0.01 ? '−' : '');
+
+    $('report-cards').innerHTML =
+      card('Путевых листов', total.count, 'шт', '') +
+      card('Общий пробег', fmtNum(total.distance), 'км', '') +
+      card('Газ факт', fmtNum(total.fact), 'л', '') +
+      card('Газ по норме', fmtNum(total.norm), 'л', '') +
+      card('Бензин за дни выезда', fmtNum(petrolTotal), 'л', '') +
+      card('Отклонение газа', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
+
+    if (rows.length === 0) {
+      $('report-body').innerHTML = '<tr><td colspan="9" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
+      return;
+    }
+    var html = '';
+    rows.forEach(function (w) {
+      var c = calc(w);
+      var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
+      var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
+      html += '<tr>' +
+        '<td>' + esc(fmtDate(w.date)) + '</td>' +
+        '<td>' + esc(w.driver) + '</td>' +
+        '<td>' + esc(w.car) + '</td>' +
+        '<td>' + fmtNum(c.distance) + '</td>' +
+        '<td>' + fmtNum(c.fuelFact) + '</td>' +
+        '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
+        '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
+        '<td>' + esc(w.route || '') + '</td>' +
+      '</tr>';
+    });
+    $('report-body').innerHTML = html;
+  }
+
+  function card(label, value, unit, cls) {
+    return '<div class="report-card ' + (cls || '') + '"><div class="label">' + label + '</div>' +
+      '<div class="value">' + value + '<span class="unit">' + unit + '</span></div></div>';
+  }
+
+  function exportCSV() {
+    var rows = getReportRows();
+    if (rows.length === 0) { showToast('Нечего выгружать — записей за период нет', true); return; }
+    var sep = ';';
+    var lines = [];
+    var petrolMap = petrolByWaybill(rows);
+    lines.push(['Дата','Водитель','Автомобиль','Пробег, км','Газ факт, л','Газ по норме, л','Отклонение газа, л','Бензин, л','Одометр выезд','Одометр возврат','Остаток газа выезд, л','Выдано газа, л','Остаток газа возврат, л','Норма газа л/100км','Маршрут','Примечание'].join(sep));
+    rows.forEach(function (w) {
+      var c = calc(w);
+      var row = [
+        fmtDate(w.date), w.driver || '', w.car || '',
+        String(c.distance).replace('.', ','),
+        String(c.fuelFact).replace('.', ','),
+        String(c.fuelNormTotal).replace('.', ','),
+        String(c.fuelDiff).replace('.', ','),
+        String(petrolMap[w.id] || 0).replace('.', ','),
+        String(w.odoStart || 0), String(w.odoEnd || 0),
+        String(w.fuelStart || 0).replace('.', ','),
+        String(w.fuelIssued || 0).replace('.', ','),
+        String(w.fuelEnd || 0).replace('.', ','),
+        String(w.fuelNorm || 0).replace('.', ','),
+        w.route || '', w.note || ''
+      ];
+      lines.push(row.map(function(v){
+        v = String(v).replace(/"/g, '""');
+        return /[";\n]/.test(v) ? '"' + v + '"' : v;
+      }).join(sep));
+    });
+    var csv = '\uFEFF' + lines.join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'путевые_листы_' + todayISO() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 100);
+    showToast('Файл CSV скачан');
+  }
+
+  // ==== привязка событий ====
+  function bindEvents() {
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+    });
+
+    $('btn-add-list').addEventListener('click', function () {
+      state.editingId = null;
+      $('form-title').textContent = 'Новый путевой лист';
+      clearForm();
+      switchTab('add');
+    });
+
+    $('btn-clear-filters').addEventListener('click', function () {
+      $('filter-search').value = '';
+      $('filter-from').value = '';
+      $('filter-to').value = '';
+      state.filters = { search: '', from: '', to: '' };
+      renderList();
+    });
+
+    $('filter-search').addEventListener('input', function () {
+      state.filters.search = this.value;
+      renderList();    });
+    $('filter-from').addEventListener('change', function () {
+      state.filters.from = this.value; renderList();
+    });
+    $('filter-to').addEventListener('change', function () {
+      state.filters.to = this.value; renderList();
+    });
+
+    $('btn-print-list').addEventListener('click', function () { window.print(); });
+    $('btn-print-report').addEventListener('click', function () { window.print(); });
+    $('btn-export').addEventListener('click', exportCSV);
+
+    ['f-odoStart','f-odoEnd','f-fuelStart','f-fuelIssued','f-fuelEnd','f-fuelNorm'].forEach(function (id) {
+      $(id).addEventListener('input', updateCalc);
+    });
+
+    $('f-car').addEventListener('change', function () {
+      suggestFuelStart();
+      var car = state.cars.find(function (c) { return String(c.id) === $('f-car').value; });
+      if (car) {
+        var model = state.models.find(function(m){return String(m.id)===String(car.modelId);});
+        if (model && model.norm != null) $('f-fuelNorm').value = model.norm;
+        if (car.driverId != null && state.drivers.some(function (d) { return String(d.id) === String(car.driverId); })) {
+          $('f-driver').value = String(car.driverId);
+        }
+        updateCalc();
+      }
+    });
+
+    $('f-date').addEventListener('change', suggestFuelStart);
+
+    $('btn-save').addEventListener('click', saveForm);
+    $('btn-cancel').addEventListener('click', function () {
+      state.editingId = null;
+      switchTab('list');
+    });
+
+    $('btn-add-car').addEventListener('click', quickAddCar);
+    $('btn-add-driver').addEventListener('click', quickAddDriver);
+
+    $('btn-dict-car-add').addEventListener('click', addCarFromDict);
+    $('btn-dict-model-add').addEventListener('click', addModelFromDict);
+    $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
+
+    document.querySelectorAll('.period-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
+        b.classList.add('active');
+        state.reportPeriod = b.dataset.period;
+        renderReport();
+      });
+    });
+
+    $('report-from').addEventListener('change', function () {
+      if (this.value || $('report-to').value) {
+        state.reportPeriod = 'custom';
+        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
+        renderReport();
+      }
+    });
+    $('report-to').addEventListener('change', function () {
+      if (this.value || $('report-from').value) {
+        state.reportPeriod = 'custom';
+        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
+        renderReport();
+      }
+    });
+  }
+
+  // ==== старт ====
+  loadFromStorage();
+  refreshFormSelects();
+  bindEvents();
+  clearForm();
+  renderList();
+  renderDicts();
+
+  // если нет данных — создадим примеры справочников, чтобы сразу было понятнее
+  if (state.cars.length === 0 && state.drivers.length === 0 && state.waybills.length === 0) {
+    // не создаём автоматически, но подскажем в пустом состоянии
+  }
+})();
