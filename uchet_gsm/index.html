@@ -251,6 +251,16 @@
         <p>Всё хранится <b>в этом браузере на этом компьютере</b>. В интернет ничего не отправляется. Для переноса на другой компьютер — экспорт в CSV или резервная копия браузера.</p>
       </div>
     </div>
+    <div class="card backup-card">
+      <h2>Резервное копирование</h2>
+      <p>Сохраните все путевые листы, ремонты, автомобили, модели и водителей в один файл. Этот файл можно перенести на другой компьютер.</p>
+      <div class="backup-actions">
+        <button id="btn-backup-export" class="btn-primary" type="button">Скачать резервную копию</button>
+        <button id="btn-backup-import" type="button">Восстановить из файла</button>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="backup-hint">При восстановлении данные в текущем браузере будут заменены данными из выбранной копии.</p>
+    </div>
   </section>
 </main>
 
@@ -262,6 +272,14 @@
       <button id="modal-cancel" type="button">Отмена</button>
       <button id="modal-ok" class="btn-danger" type="button">Удалить</button>
     </div>
+  </div>
+</div>
+
+<div id="repair-detail-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="repair-detail-title">
+  <div class="modal repair-detail-modal">
+    <button id="repair-detail-close" class="repair-detail-close" type="button" aria-label="Закрыть">×</button>
+    <h3 id="repair-detail-title">История ремонтов автомобиля</h3>
+    <div id="repair-detail-content"></div>
   </div>
 </div>
 
