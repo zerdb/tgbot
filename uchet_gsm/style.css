@@ -216,3 +216,10 @@
 #screen-add.inline-editor .calc-row { border: 0; padding: 0; gap: 5px; }
 #screen-add.inline-editor .form-actions { margin-top: 7px; }
 @media(max-width:900px) { #screen-add.inline-editor .form-grid { grid-template-columns: repeat(2,minmax(130px,1fr)); } }
+
+/* Кнопка создания слева от фильтров, сразу под навигацией */
+.list-toolbar { display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+.list-toolbar .filters { flex:1; min-width:0; margin:0; }
+.list-add-button { flex:0 0 auto; white-space:nowrap; background:#2e7d32; color:#fff; border-color:#2e7d32; }
+.list-add-button:hover { background:#1b5e20; }
+@media(max-width:720px) { .list-toolbar { align-items:stretch; flex-direction:column; gap:6px; } .list-add-button { align-self:flex-start; } }
