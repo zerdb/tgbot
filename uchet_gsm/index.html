@@ -127,6 +127,20 @@
     tr { page-break-inside: avoid; }
   }
 
+  /* Полноэкранная адаптивная раскладка: занимает всю доступную ширину при любом масштабе браузера */
+  html, body { width: 100%; min-height: 100%; }
+  body { min-height: 100vh; min-height: 100dvh; }
+  .app-header { width: 100%; }
+  main { width: 100%; max-width: none; margin: 0; }
+  .screen, .screen.active { width: 100%; }
+  .card, .filters { width: 100%; min-width: 0; }
+  #list-table-wrap, #report-table-wrap { max-width: 100%; overflow-x: auto; }
+  table { min-width: 760px; }
+  @media (min-width: 1600px) {
+    main { padding-left: clamp(16px, 2vw, 40px); padding-right: clamp(16px, 2vw, 40px); }
+    .card { padding: clamp(13px, 1vw, 22px); }
+  }
+
   /* Компактный интерфейс */
   body { font-size: 14px; line-height: 1.3; }
   .app-header { padding: 10px 16px; }
