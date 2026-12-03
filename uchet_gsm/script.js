@@ -177,7 +177,7 @@
       var hasAny = state.waybills.length > 0;
       empty.innerHTML = hasAny
         ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\').click()">Сбросить фильтры</button>'
-        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Добавить», чтобы создать первый.</p><button class="btn-primary big" onclick="document.querySelector(\'[data-tab=add]\').click()">+ Добавить путевой лист</button>';
+        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Новая запись», чтобы создать первый.</p><button class="btn-primary big" onclick="document.querySelector(\'[data-tab=add]\').click()">+ Добавить путевой лист</button>';
       return;
     }
     empty.style.display = 'none';
@@ -401,7 +401,12 @@
     state.editingId = id;
     $('form-title').textContent = 'Редактирование путевого листа';
     fillForm(w);
-    switchTab('add');
+    var editor = $('screen-add');
+    $('screen-list').insertBefore(editor, $('list-table-wrap'));
+    editor.style.display = 'block';
+    editor.classList.add('inline-editor-open');
+    switchTab('list');
+    editor.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
   function saveForm() {
@@ -472,6 +477,8 @@
     saveToStorage();
     state.editingId = null;
     showToast('Путевой лист сохранён');
+    $('screen-add').classList.remove('inline-editor-open');
+    $('screen-add').style.display = 'none';
     switchTab('list');
   }
 
@@ -759,11 +766,18 @@
       b.addEventListener('click', function () { switchTab(b.dataset.tab); });
     });
 
+    var editor = $('screen-add');
+    $('screen-list').insertBefore(editor, $('list-table-wrap'));
+    editor.classList.add('inline-editor');
+    editor.style.display = 'none';
     $('btn-add-list').addEventListener('click', function () {
       state.editingId = null;
-      $('form-title').textContent = 'Новый путевой лист';
+      $('form-title').textContent = 'Новая запись';
       clearForm();
-      switchTab('add');
+      editor.style.display = 'block';
+      editor.classList.add('inline-editor-open');
+      refreshFormSelects();
+      editor.scrollIntoView({behavior:'smooth',block:'start'});
     });
 
     $('btn-clear-filters').addEventListener('click', function () {
@@ -810,6 +824,8 @@
     $('btn-save').addEventListener('click', saveForm);
     $('btn-cancel').addEventListener('click', function () {
       state.editingId = null;
+      $('screen-add').classList.remove('inline-editor-open');
+      $('screen-add').style.display = 'none';
       switchTab('list');
     });
 
