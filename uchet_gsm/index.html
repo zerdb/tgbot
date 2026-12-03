@@ -13,6 +13,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="list" type="button">Путевые листы</button>
     <button class="tab-btn" data-tab="repairs" type="button">Ремонт</button>
+    <button class="tab-btn" data-tab="fleet" type="button">Автопарк</button>
     <button class="tab-btn" data-tab="report" type="button">Отчёты</button>
     <button class="tab-btn" data-tab="dicts" type="button">Справочники</button>
     <button class="tab-btn" data-tab="help" type="button">Справка</button>
@@ -206,6 +207,12 @@
   </section>
 
 <section class="screen" id="screen-repairs"><div class="card no-print"><div class="repair-toolbar"><h2>Учёт ремонта автомобилей</h2><button id="btn-repair-new" class="btn-success" type="button">+ Новая служебная записка</button></div><div class="repair-filters"><input id="repair-search" type="search" placeholder="Поиск по автомобилю и неисправности"><select id="repair-filter-car"><option value="">Все автомобили</option></select><select id="repair-filter-status"><option value="">Все статусы</option><option value="required">Требуется ремонт</option><option value="progress">В ремонте</option><option value="done">Отремонтировано</option></select></div></div><div id="repair-editor" class="card" style="display:none;"><h2 id="repair-form-title">Новая служебная записка / ремонт</h2><div class="repair-form-grid"><label>Дата <input type="date" id="repair-date"></label><label>Автомобиль <select id="repair-car"></select></label><label>Статус <select id="repair-status"><option value="required">Требуется ремонт</option><option value="progress">В ремонте</option><option value="done">Отремонтировано</option></select></label></div><label class="repair-wide">Что неисправно / какой ремонт требуется<textarea id="repair-description" rows="2" placeholder="Опишите неисправность и необходимые работы"></textarea></label><h3>Запчасти и работы</h3><div class="table-wrap"><table class="repair-items-table"><thead><tr><th>Наименование</th><th>Кол-во</th><th>Цена за ед.</th><th>Сумма</th><th class="no-print"></th></tr></thead><tbody id="repair-items"></tbody></table></div><button id="btn-repair-add-item" type="button" class="btn-small">+ Добавить позицию</button><div class="repair-total">Итого: <strong id="repair-total">0,00</strong></div><label class="repair-wide">Примечание <textarea id="repair-note" rows="2"></textarea></label><div class="form-actions"><button id="btn-repair-save" class="btn-success" type="button">Сохранить запись</button><button id="btn-repair-cancel" type="button">Отмена</button></div></div><div class="card"><h3>История служебных записок и ремонтов</h3><div class="table-wrap"><table><thead><tr><th>Дата</th><th>Автомобиль</th><th>Неисправность / работы</th><th>Позиций</th><th>Итого</th><th>Статус</th><th class="no-print">Действия</th></tr></thead><tbody id="repairs-body"></tbody></table></div><div id="repairs-empty" class="empty-state" style="display:none;">Записей о ремонте пока нет.</div></div></section>
+
+<section class="screen" id="screen-fleet">
+  <div class="card fleet-intro"><h2>Автопарк и карточки автомобилей</h2><p>Пробег берётся из путевых листов, расходы — из топлива и записей о ремонте. Откройте карточку машины, чтобы заполнить данные и настроить напоминание о ТО.</p></div>
+  <div id="fleet-cards" class="fleet-grid"></div>
+  <div id="fleet-empty" class="empty-state" style="display:none;">Автомобилей пока нет. Добавьте их во вкладке «Справочники».</div>
+</section>
   <!-- СПРАВКА -->
   <section class="screen" id="screen-help">
     <div class="card">
@@ -281,6 +288,25 @@
     <h3 id="repair-detail-title">История ремонтов автомобиля</h3>
     <div id="repair-detail-content"></div>
   </div>
+</div>
+
+
+<div id="vehicle-card-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="vehicle-card-title">
+ <div class="modal vehicle-card-modal">
+  <button id="vehicle-card-close" class="repair-detail-close" type="button" aria-label="Закрыть">×</button>
+  <h3 id="vehicle-card-title">Карточка автомобиля</h3>
+  <div id="vehicle-card-stats" class="vehicle-stats"></div>
+  <div class="vehicle-card-fields">
+   <label>VIN / номер кузова<input id="vc-vin" type="text" maxlength="40" placeholder="Необязательно"></label>
+   <label>Год выпуска<input id="vc-year" type="number" min="1900" max="2100" placeholder="Например, 2020"></label>
+   <label>Следующее ТО при пробеге, км<input id="vc-due-odo" type="number" min="0" step="1" placeholder="Например, 150000"></label>
+   <label>Дата следующего ТО<input id="vc-due-date" type="date"></label>
+   <label>Цена газа, за литр<input id="vc-gas-price" type="number" min="0" step="0.001" placeholder="0"></label>
+   <label>Цена бензина, за литр<input id="vc-petrol-price" type="number" min="0" step="0.001" placeholder="0"></label>
+  </div>
+  <p class="vehicle-hint">Укажите цены в одной валюте. Расчёт стоимости топлива использует фактический расход газа из путевых листов и учётный 1 литр бензина за день с поездкой. Ремонты учитываются по сумме записей.</p>
+  <div class="vehicle-card-actions"><button id="vehicle-card-save" class="btn-success" type="button">Сохранить карточку</button><button id="vehicle-card-close-bottom" type="button">Закрыть</button></div>
+ </div>
 </div>
 
 <div id="toast" class="toast"></div>
