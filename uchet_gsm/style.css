@@ -504,3 +504,22 @@ button:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.tab-btn):hover 
 .list-add-button { background:#28613d !important; border-color:#17452a !important; }
 @media(max-width:720px) { .screen > .card, #list-table-wrap { padding:11px; } .card > h2, .card > h3 { margin:-11px -11px 12px; } #screen-repairs #repair-editor > h2 { margin:-11px -11px 12px; } }
 @media print { .app-header { display:none !important; } .screen > .card, #list-table-wrap { box-shadow:none; border:1px solid #777; } .card > h2, .card > h3, thead th { background:#e1e1e1 !important; color:#111 !important; border-color:#777 !important; } }
+
+
+/* Более светлые синие шапки */
+.app-header {
+  background: #315f82;
+  border-bottom-color: #244b6b;
+}
+.tab-btn { background: #527b9c; border-color: #8da9c1; }
+.tab-btn:hover { background: #638eaf; }
+.card > h2, .card > h3,
+#screen-repairs > .card > h2, #screen-repairs > .card > h3,
+#screen-repairs #repair-editor > h2 {
+  background: #37698d;
+}
+thead th,
+#screen-repairs .repair-items-table thead th {
+  background: #3c6f93 !important;
+  border-right-color: #7394af;
+}
