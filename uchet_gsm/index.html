@@ -126,6 +126,72 @@
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; }
   }
+
+  /* Компактный интерфейс */
+  body { font-size: 14px; line-height: 1.3; }
+  .app-header { padding: 10px 16px; }
+  .app-header h1 { font-size: 20px; margin-bottom: 8px; }
+  .tabs { gap: 5px; }
+  .tab-btn { font-size: 14px; padding: 7px 13px; min-height: 34px; border-width: 1px; border-radius: 7px; }
+  main { padding: 12px 16px 32px; }
+  .card { padding: 13px; margin-bottom: 12px; border-radius: 8px; }
+  button { font-size: 13px; padding: 6px 10px; min-height: 32px; border-radius: 6px; }
+  .btn-small { font-size: 12px; padding: 4px 8px; min-height: 27px; }
+  .filters { gap: 7px; padding: 10px; margin-bottom: 10px; border-radius: 8px; }
+  .filters input[type="search"] { min-width: 180px; padding: 6px 9px; min-height: 33px; font-size: 13px; }
+  .filters label, .custom-range label { font-size: 13px; }
+  .filters input[type="date"], .custom-range input[type="date"] { padding: 5px 7px; min-height: 32px; font-size: 13px; }
+  table { font-size: 13px; }
+  th, td { padding: 6px 6px; }
+  th { font-size: 12px; }
+  td.actions button { margin-right: 2px; margin-bottom: 2px; }
+  .field { margin-bottom: 10px; }
+  .field label { font-size: 13px; margin-bottom: 3px; }
+  .field .hint { font-size: 11px; margin-bottom: 4px; }
+  .field input, .field textarea, .field select { font-size: 14px; padding: 7px 9px; min-height: 34px; border-radius: 6px; }
+  .field textarea { min-height: 58px; }
+  .input-with-btn { gap: 5px; }
+  .input-with-btn button { padding: 5px 9px; font-size: 12px; min-height: 34px; }
+  .form-grid { gap: 0 12px; }
+  #form-title { font-size: 18px; margin-bottom: 12px; }
+  .calc-block { padding: 10px 13px; margin: 12px 0; font-size: 13px; border-radius: 8px; }
+  .calc-block h3 { font-size: 15px; margin-bottom: 7px; }
+  .calc-row { padding: 4px 0; }
+  .calc-row:last-child { font-size: 14px; padding-top: 6px; }
+  .form-actions { gap: 7px; margin-top: 12px; }
+  .form-actions button { min-width: 105px; font-size: 14px; padding: 7px 13px; min-height: 36px; }
+  .period-btns { gap: 5px; margin-bottom: 8px; }
+  .period-btn { font-size: 13px; padding: 6px 10px; min-height: 32px; }
+  .custom-range { gap: 7px; margin-bottom: 8px; }
+  .report-cards { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .report-card { padding: 11px 13px; border-radius: 8px; }
+  .report-card .label { font-size: 12px; margin-bottom: 5px; }
+  .report-card .value { font-size: 20px; }
+  .modal { padding: 18px; border-radius: 9px; }
+  .modal h3 { font-size: 18px; }
+  .modal p { font-size: 14px; margin-bottom: 16px; }
+  .dict-list { margin: 8px 0; max-height: 280px; }
+  .dict-list li { gap: 7px; padding: 6px 8px; font-size: 13px; }
+  .dict-list .meta { font-size: 11px; }
+  .dict-row-form { gap: 6px; margin-bottom: 8px; }
+  .dict-row-form input { padding: 6px 9px; min-height: 33px; font-size: 13px; }
+  .empty-state { padding: 35px 14px; }
+  .empty-state p { font-size: 14px; }
+  .empty-state .big { margin-top: 14px; font-size: 15px; padding: 9px 18px; min-height: 38px; }
+  .help-section { margin-bottom: 16px; }
+  .help-section h3 { font-size: 16px; }
+  .help-section p, .help-section li { font-size: 13px; line-height: 1.45; }
+  .toast { padding: 9px 15px; font-size: 13px; }
+  @media (max-width: 720px) {
+    main { padding: 8px 8px 24px; }
+    .app-header { padding: 8px; }
+    .tab-btn { padding: 6px 9px; font-size: 12px; }
+    .form-grid { grid-template-columns: 1fr 1fr; gap: 0 8px; }
+    .field.full { grid-column: 1 / -1; }
+    .filters input[type="search"] { flex-basis: 100%; }
+    .report-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
 </style>
 </head>
 <body>
@@ -583,6 +649,7 @@
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
         '<td class="actions no-print">' +
+          '<button class="btn-small btn-primary" type="button" data-act="print" data-id="' + w.id + '">Печать</button>' +
           '<button class="btn-small" type="button" data-act="edit" data-id="' + w.id + '">Изменить</button>' +
           '<button class="btn-small btn-danger" type="button" data-act="del" data-id="' + w.id + '">Удалить</button>' +
         '</td>' +
@@ -595,8 +662,38 @@
         var id = parseInt(btn.dataset.id, 10);
         if (btn.dataset.act === 'edit') openEdit(id);
         else if (btn.dataset.act === 'del') confirmDelete(id);
+        else if (btn.dataset.act === 'print') printWaybill(id);
       });
     });
+  }
+
+
+  function printWaybill(id) {
+    var w = state.waybills.find(function(x){ return String(x.id) === String(id); });
+    if (!w) { showToast('Путевой лист не найден', true); return; }
+    var c = calc(w);
+    var petrol = petrolByWaybill([w])[w.id] || 0;
+    var docHtml = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист</title><style>' +
+      'body{font:13px Arial,sans-serif;color:#111;margin:18mm;}h1{text-align:center;font-size:19px;margin:0 0 5px} .sub{text-align:center;margin-bottom:16px;font-size:12px}' +
+      'table{width:100%;border-collapse:collapse;margin:10px 0 16px}td,th{border:1px solid #333;padding:7px;text-align:left}th{background:#eee}' +
+      '.section{font-weight:bold;margin:14px 0 5px}.line{display:inline-block;min-width:190px;border-bottom:1px solid #333;height:20px;margin:0 10px 0 4px}' +
+      '.signs{display:flex;justify-content:space-between;gap:25px;margin-top:35px}.sign{width:48%;border-top:1px solid #333;padding-top:5px;text-align:center;font-size:11px}' +
+      '.note{min-height:34px;border:1px solid #333;padding:7px}@media print{body{margin:12mm}button{display:none}}' +
+      '</style></head><body>' +
+      '<h1>ПУТЕВОЙ ЛИСТ</h1><div class="sub">Учёт работы автомобиля и расхода топлива</div>' +
+      '<table><tr><th>Дата</th><td>' + esc(fmtDate(w.date)) + '</td><th>Путевой лист №</th><td>' + esc(w.id) + '</td></tr>' +
+      '<tr><th>Водитель</th><td colspan="3">' + esc(w.driver || '') + '</td></tr>' +
+      '<tr><th>Автомобиль</th><td colspan="3">' + esc(w.car || '') + '</td></tr>' +
+      '<tr><th>Маршрут / задание</th><td colspan="3">' + esc(w.route || '—') + '</td></tr></table>' +
+      '<div class="section">Пробег</div><table><tr><th>Одометр при выезде, км</th><th>Одометр при возврате, км</th><th>Пробег, км</th></tr><tr><td>' + fmtNum(w.odoStart) + '</td><td>' + fmtNum(w.odoEnd) + '</td><td>' + fmtNum(c.distance) + '</td></tr></table>' +
+      '<div class="section">Учёт газа</div><table><tr><th>Остаток при выезде, л</th><th>Выдано, л</th><th>Остаток при возврате, л</th><th>Расход факт, л</th></tr><tr><td>' + fmtNum(w.fuelStart) + '</td><td>' + fmtNum(w.fuelIssued) + '</td><td>' + fmtNum(w.fuelEnd) + '</td><td>' + fmtNum(c.fuelFact) + '</td></tr></table>' +
+      '<div class="section">Норматив и топливо</div><table><tr><th>Норма газа, л/100 км</th><th>Газ по норме, л</th><th>Отклонение, л</th><th>Бензин, л</th></tr><tr><td>' + fmtNum(w.fuelNorm) + '</td><td>' + fmtNum(c.fuelNormTotal) + '</td><td>' + (c.fuelDiff > 0 ? '+' : '') + fmtNum(c.fuelDiff) + '</td><td>' + fmtNum(petrol) + '</td></tr></table>' +
+      '<div class="section">Примечание</div><div class="note">' + esc(w.note || '') + '</div>' +
+      '<div class="signs"><div class="sign">Подпись водителя</div><div class="sign">Подпись ответственного лица</div></div>' +
+      '<script>window.onload=function(){window.print();};<\/script></body></html>';
+    var win = window.open('', '_blank');
+    if (!win) { showToast('Разрешите всплывающие окна для печати', true); return; }
+    win.document.open(); win.document.write(docHtml); win.document.close();
   }
 
   function confirmDelete(id) {
