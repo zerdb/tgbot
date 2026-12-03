@@ -423,3 +423,63 @@ td.actions button { margin:1px 3px 1px 0; }
     width:auto;
   }
 }
+
+
+/* Жёстко ограничиваем размеры формы цен топлива */
+.fuel-price-dictionary .dict-row-form {
+  display:grid !important;
+  grid-template-columns:190px 190px max-content !important;
+  justify-content:start !important;
+  align-items:end !important;
+  width:max-content !important;
+  max-width:100% !important;
+  gap:8px 12px !important;
+}
+.fuel-price-dictionary .dict-row-form label {
+  display:flex !important;
+  flex-direction:column !important;
+  width:190px !important;
+  min-width:0 !important;
+  max-width:190px !important;
+  flex:none !important;
+  font-size:12px !important;
+  line-height:1.2 !important;
+}
+.fuel-price-dictionary .dict-row-form input,
+.fuel-price-dictionary .dict-row-form label input {
+  display:block !important;
+  box-sizing:border-box !important;
+  width:190px !important;
+  min-width:0 !important;
+  max-width:190px !important;
+  height:32px !important;
+  min-height:32px !important;
+  padding:4px 7px !important;
+  font-size:13px !important;
+}
+.fuel-price-dictionary .dict-row-form button,
+.fuel-price-dictionary #btn-fuel-prices-save {
+  display:inline-block !important;
+  box-sizing:border-box !important;
+  width:max-content !important;
+  min-width:0 !important;
+  max-width:max-content !important;
+  height:32px !important;
+  min-height:32px !important;
+  padding:4px 10px !important;
+  margin:0 !important;
+  font-size:12px !important;
+  white-space:nowrap !important;
+}
+@media(max-width:620px) {
+  .fuel-price-dictionary .dict-row-form {
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100% !important;
+  }
+  .fuel-price-dictionary .dict-row-form label,
+  .fuel-price-dictionary .dict-row-form input,
+  .fuel-price-dictionary .dict-row-form label input {
+    width:100% !important;
+    max-width:100% !important;
+  }
+}
