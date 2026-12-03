@@ -483,3 +483,44 @@ td.actions button { margin:1px 3px 1px 0; }
     max-width:100% !important;
   }
 }
+
+
+/* Точечный размер именно двух полей цены топлива */
+#dict-gas-price,
+#dict-petrol-price {
+  display:block !important;
+  box-sizing:border-box !important;
+  flex:0 0 150px !important;
+  width:150px !important;
+  min-width:150px !important;
+  max-width:150px !important;
+  inline-size:150px !important;
+  height:30px !important;
+  min-height:30px !important;
+  padding:3px 6px !important;
+  font-size:13px !important;
+}
+.fuel-price-dictionary .dict-row-form label:has(#dict-gas-price),
+.fuel-price-dictionary .dict-row-form label:has(#dict-petrol-price) {
+  display:flex !important;
+  flex:0 0 150px !important;
+  width:150px !important;
+  min-width:150px !important;
+  max-width:150px !important;
+}
+.fuel-price-dictionary .dict-row-form {
+  display:flex !important;
+  align-items:flex-end !important;
+  justify-content:flex-start !important;
+}
+@media(max-width:620px) {
+  #dict-gas-price,
+  #dict-petrol-price,
+  .fuel-price-dictionary .dict-row-form label:has(#dict-gas-price),
+  .fuel-price-dictionary .dict-row-form label:has(#dict-petrol-price) {
+    flex-basis:150px !important;
+    width:150px !important;
+    min-width:150px !important;
+    max-width:150px !important;
+  }
+}
