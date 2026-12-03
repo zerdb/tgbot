@@ -185,6 +185,16 @@
       <p style="color:#607d8b; margin-top:0;">Добавьте модель и норму один раз — все автомобили этой модели будут использовать её.</p>
       <div class="dict-row-form"><input type="text" id="dict-model-input" placeholder="Например: ГАЗель Next"><input type="text" id="dict-model-norm" placeholder="Норма газа, л/100 км" inputmode="decimal" style="max-width:210px;min-width:150px;"><button type="button" id="btn-dict-model-add" class="btn-primary">Добавить модель</button></div>
       <ul class="dict-list" id="dict-models-list"></ul>
+      <div class="fuel-price-dictionary">
+        <h3>Цены топлива</h3>
+        <p>Единые цены для расчёта стоимости содержания всех автомобилей.</p>
+        <div class="dict-row-form">
+          <label>Газ, цена за литр <input id="dict-gas-price" type="number" min="0" step="0.001" placeholder="0"></label>
+          <label>Бензин, цена за литр <input id="dict-petrol-price" type="number" min="0" step="0.001" placeholder="0"></label>
+          <button type="button" id="btn-fuel-prices-save" class="btn-success">Сохранить цены</button>
+        </div>
+      </div>
+
       <h2 style="margin-top:22px; color:#1565c0;">Автомобили</h2>
       <p style="color:#607d8b; margin-top:0;">Укажите госномер и выберите модель из справочника.</p>
       <div class="dict-row-form">
@@ -301,10 +311,8 @@
    <label>Год выпуска<input id="vc-year" type="number" min="1900" max="2100" placeholder="Например, 2020"></label>
    <label>Следующее ТО при пробеге, км<input id="vc-due-odo" type="number" min="0" step="1" placeholder="Например, 150000"></label>
    <label>Дата следующего ТО<input id="vc-due-date" type="date"></label>
-   <label>Цена газа, за литр<input id="vc-gas-price" type="number" min="0" step="0.001" placeholder="0"></label>
-   <label>Цена бензина, за литр<input id="vc-petrol-price" type="number" min="0" step="0.001" placeholder="0"></label>
   </div>
-  <p class="vehicle-hint">Укажите цены в одной валюте. Расчёт стоимости топлива использует фактический расход газа из путевых листов и учётный 1 литр бензина за день с поездкой. Ремонты учитываются по сумме записей.</p>
+  <p class="vehicle-hint">Цены топлива задаются централизованно во вкладке «Справочники». Расход газа берётся из путевых листов, бензин учитывается как 1 литр за день с поездкой, ремонты — по сумме записей.</p>
   <div class="vehicle-card-actions"><button id="vehicle-card-save" class="btn-success" type="button">Сохранить карточку</button><button id="vehicle-card-close-bottom" type="button">Закрыть</button></div>
  </div>
 </div>
