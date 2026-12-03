@@ -774,7 +774,7 @@
     var car=state.cars.find(function(c){return String(c.id)===String(id);});if(!car)return;
     activeVehicleCardId=car.id;var st=carStats(car),service=serviceState(car,st);
     $('vehicle-card-title').textContent='Карточка: '+car.name;
-    $('vehicle-card-stats').innerHTML='<div class="vehicle-stat"><small>Текущий одометр</small><b>'+fmtNum(st.currentOdo,0)+' км</b></div><div class="vehicle-stat"><small>Пробег по путевым</small><b>'+fmtNum(st.distance,0)+' км</b></div><div class="vehicle-stat"><small>Расход газа</small><b>'+fmtNum(st.gasLitres)+' л</b></div><div class="vehicle-stat"><small>Стоимость газа</small><b>'+fmtNum(st.gasCost)+'</b></div><div class="vehicle-stat"><small>Бензин</small><b>'+fmtNum(st.petrolLitres)+' л</b></div><div class="vehicle-stat"><small>Стоимость бензина</small><b>'+fmtNum(st.petrolCost)+'</b></div><div class="vehicle-stat"><small>Ремонты</small><b>'+fmtNum(st.repairCost)+'</b></div><div class="vehicle-stat"><small>Стоимость содержания</small><b>'+fmtNum(st.totalCost)+'</b></div><div class="vehicle-stat"><small>Стоимость 1 км</small><b>'+fmtNum(st.costPerKm,3)+'</b></div>';
+    $('vehicle-card-stats').innerHTML='<div class="vehicle-stat"><small>Текущий одометр</small><b>'+fmtNum(st.currentOdo,0)+' км</b></div><div class="vehicle-stat"><small>Пробег по путевым</small><b>'+fmtNum(st.distance,0)+' км</b></div><div class="vehicle-stat"><small>Расход газа</small><b>'+fmtNum(st.gasLitres)+' л</b></div><div class="vehicle-stat"><small>Бензин</small><b>'+fmtNum(st.petrolLitres)+' л</b></div><div class="vehicle-stat"><small>Ремонты</small><b>'+fmtNum(st.repairCost)+'</b></div><div class="vehicle-stat"><small>Стоимость содержания</small><b>'+fmtNum(st.totalCost)+'</b></div><div class="vehicle-stat"><small>Стоимость 1 км</small><b>'+fmtNum(st.costPerKm,3)+'</b></div>';
     $('vc-vin').value=car.vin||'';$('vc-year').value=car.year||'';$('vc-due-odo').value=car.serviceDueOdo==null?'':car.serviceDueOdo;$('vc-due-date').value=car.serviceDueDate||'';
     $('vehicle-card-stats').insertAdjacentHTML('beforeend','<div class="vehicle-service-note '+(service.warnings.length?'is-warning':'')+'">'+esc(service.warnings.length?service.warnings.join(' • '):'Срок ТО не приближается или дата/пробег не заданы')+'</div>');
     $('vehicle-card-overlay').classList.add('show');
@@ -784,7 +784,7 @@
     var car=state.cars.find(function(c){return String(c.id)===String(activeVehicleCardId);});if(!car)return;
     var year=$('vc-year').value.trim(),dueOdo=$('vc-due-odo').value.trim();
     if(year&&(Number(year)<1900||Number(year)>2100)){showToast('Проверьте год выпуска',true);return;}
-    if([dueOdo].some(function(v){return v!==''&&(!isFinite(Number(v))||Number(v)<0);})){showToast('Пробег ТО и цены не могут быть отрицательными',true);return;}
+    if([dueOdo].some(function(v){return v!==''&&(!isFinite(Number(v))||Number(v)<0);})){showToast('Пробег ТО не может быть отрицательным',true);return;}
     car.vin=$('vc-vin').value.trim();car.year=year?Number(year):null;car.serviceDueOdo=dueOdo?Number(dueOdo):null;car.serviceDueDate=$('vc-due-date').value||'';
     saveToStorage();closeVehicleCard();renderFleet();showToast('Карточка автомобиля сохранена');
   }
