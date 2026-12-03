@@ -206,6 +206,54 @@
     .report-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
+
+  /* Единая бело-зелёная тема: косметические переопределения без изменения логики */
+  :root { --ui-green:#287d63; --ui-green-dark:#1f634f; --ui-green-soft:#e8f3ee; --ui-border:#dce7e0; --ui-text:#263b32; --ui-muted:#71847a; --ui-shadow:0 3px 12px rgba(31,78,59,.07); }
+  body { color:var(--ui-text); background:#f3f7f4; }
+  .app-header { background:linear-gradient(110deg,#fff 0%,#f2f8f4 100%); border-bottom:1px solid #d6e5dc; box-shadow:0 2px 10px rgba(31,78,59,.06); }
+  .app-header h1 { color:#245c49; letter-spacing:-.35px; }
+  .tabs { align-items:center; }
+  .tab-btn { background:transparent; color:#527064; border:1px solid transparent; transition:background .16s,color .16s,box-shadow .16s; }
+  .tab-btn:hover { background:var(--ui-green-soft); color:var(--ui-green-dark); }
+  .tab-btn.active { color:#fff; background:var(--ui-green); border-color:var(--ui-green); box-shadow:0 2px 6px rgba(40,125,99,.2); }
+  main { color:var(--ui-text); }
+  .card,.filters,.empty-state,.report-card { border:1px solid var(--ui-border); box-shadow:var(--ui-shadow); }
+  .card,.filters,.empty-state { background:#fff; }
+  button { border-color:#d5e1da; color:#385448; background:#fff; transition:background .15s,border-color .15s,color .15s,transform .15s,box-shadow .15s; }
+  button:hover { background:#f0f6f2; border-color:#b7d2c3; }
+  button:focus-visible,.tab-btn:focus-visible { outline:3px solid rgba(40,125,99,.24); outline-offset:2px; }
+  .btn-primary,.btn-primary:hover { background:var(--ui-green); border-color:var(--ui-green); color:#fff; }
+  .btn-primary:hover { background:var(--ui-green-dark); border-color:var(--ui-green-dark); }
+  .btn-success,.btn-success:hover { background:#34845d; border-color:#34845d; color:#fff; }
+  .btn-danger,.btn-danger:hover { background:#b94b4b; border-color:#b94b4b; color:#fff; }
+  .filters input[type="search"],.filters input[type="date"],.custom-range input[type="date"],.field input,.field textarea,.field select,.dict-row-form input { border-color:#d5e1da; color:var(--ui-text); background-color:#fff; }
+  .field input:focus,.field textarea:focus,.field select:focus,.filters input:focus,.custom-range input:focus,.dict-row-form input:focus { border-color:var(--ui-green); box-shadow:0 0 0 3px rgba(40,125,99,.13); }
+  .field label { color:#385448; }
+  .field .hint,.dict-list .meta,.report-card .label { color:var(--ui-muted); }
+  .calc-block { background:#edf6f0; border-color:#c9e0d1; color:#294d3d; }
+  .calc-block h3,#form-title,.help-section h3 { color:var(--ui-green-dark); }
+  .calc-row { border-bottom-color:#d5e8dc; }
+  .period-btn { background:#f7faf8; border-color:#dce7e0; color:#456457; }
+  .period-btn.active { background:var(--ui-green); border-color:var(--ui-green); color:#fff; }
+  .report-card { border-left-color:var(--ui-green); }
+  .report-card.good { border-left-color:#34845d; }
+  .report-card.warn { border-left-color:#bd5555; }
+  .report-card .value { color:#294638; }
+  table { color:#30483c; }
+  th { background:#eaf2ed; color:#456354; }
+  tr:nth-child(even) td { background:#f8fbf9; }
+  tr:hover td { background:#edf6f0; }
+  th,td { border-bottom-color:#e1eae4; }
+  .dict-list li { border-bottom-color:#e4ece7; }
+  .dict-list li:hover { background:#f1f7f3; }
+  .input-with-btn button { background:#e8f3ee; color:var(--ui-green-dark); border-color:#c7dfd1; }
+  .input-with-btn button:hover { background:#dceee3; }
+  .empty-state p { color:#71847a; }
+  .toast { background:#287d63; }
+  .modal { border:1px solid #dce7e0; box-shadow:0 14px 44px rgba(24,55,40,.2); }
+  .modal h3 { color:#294d3d; }
+  @media screen and (max-width:720px) { .app-header h1 { font-size:18px; } .tabs { gap:4px; } .tab-btn { border-radius:6px; } .card { padding:10px; } }
+
 </style>
 </head>
 <body>
@@ -698,94 +746,7 @@
       '.blank{height:9mm}.note{height:15mm;vertical-align:top}.sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm}.sign{border-top:1px solid #222;text-align:center;padding-top:3px;font-size:9px}' +
       '.foot{font-size:8px;color:#444;margin-top:5mm;border-top:1px solid #999;padding-top:2mm}.check{display:inline-block;width:4mm;height:4mm;border:1px solid #222;margin:0 2mm -1mm 4mm}' +
       '@media screen{body{background:#ddd;padding:10px}.sheet{background:white;padding:10mm;box-shadow:0 1px 8px #999}}@media print{.sheet{width:auto;min-height:0}}' +
-      '
-  /* Единая бело-зелёная тема: косметические переопределения без изменения логики */
-  :root {
-    --ui-green: #287d63;
-    --ui-green-dark: #1f634f;
-    --ui-green-soft: #e8f3ee;
-    --ui-green-pale: #f4f8f5;
-    --ui-border: #dce7e0;
-    --ui-text: #263b32;
-    --ui-muted: #71847a;
-    --ui-shadow: 0 3px 12px rgba(31, 78, 59, .07);
-  }
-  body { color: var(--ui-text); background: #f3f7f4; }
-  .app-header {
-    background: linear-gradient(110deg, #ffffff 0%, #f2f8f4 100%);
-    border-bottom: 1px solid #d6e5dc;
-    box-shadow: 0 2px 10px rgba(31, 78, 59, .06);
-  }
-  .app-header h1 { color: #245c49; letter-spacing: -.35px; }
-  .tabs { align-items: center; }
-  .tab-btn {
-    background: transparent; color: #527064;
-    border: 1px solid transparent; transition: background .16s, color .16s, box-shadow .16s;
-  }
-  .tab-btn:hover { background: var(--ui-green-soft); color: var(--ui-green-dark); }
-  .tab-btn.active {
-    color: #fff; background: var(--ui-green); border-color: var(--ui-green);
-    box-shadow: 0 2px 6px rgba(40, 125, 99, .2);
-  }
-  main { color: var(--ui-text); }
-  .card, .filters, .empty-state, .report-card {
-    border: 1px solid var(--ui-border); box-shadow: var(--ui-shadow);
-  }
-  .card { background: #fff; }
-  button {
-    border-color: #d5e1da; color: #385448; background: #fff;
-    transition: background .15s, border-color .15s, color .15s, transform .15s, box-shadow .15s;
-  }
-  button:hover { background: #f0f6f2; border-color: #b7d2c3; }
-  button:focus-visible, .tab-btn:focus-visible {
-    outline: 3px solid rgba(40, 125, 99, .24); outline-offset: 2px;
-  }
-  .btn-primary, .btn-primary:hover { background: var(--ui-green); border-color: var(--ui-green); color: #fff; }
-  .btn-primary:hover { background: var(--ui-green-dark); border-color: var(--ui-green-dark); }
-  .btn-success, .btn-success:hover { background: #34845d; border-color: #34845d; color: #fff; }
-  .btn-danger, .btn-danger:hover { background: #b94b4b; border-color: #b94b4b; color: #fff; }
-  .filters { background: #fff; }
-  .filters input[type="search"], .filters input[type="date"], .custom-range input[type="date"],
-  .field input, .field textarea, .field select, .dict-row-form input {
-    border-color: #d5e1da; color: var(--ui-text); background-color: #fff;
-  }
-  .field input:focus, .field textarea:focus, .field select:focus,
-  .filters input:focus, .custom-range input:focus, .dict-row-form input:focus {
-    border-color: var(--ui-green); box-shadow: 0 0 0 3px rgba(40, 125, 99, .13);
-  }
-  .field label { color: #385448; }
-  .field .hint, .dict-list .meta, .report-card .label { color: var(--ui-muted); }
-  .calc-block { background: #edf6f0; border-color: #c9e0d1; color: #294d3d; }
-  .calc-block h3, #form-title, .help-section h3 { color: var(--ui-green-dark); }
-  .calc-row { border-bottom-color: #d5e8dc; }
-  .period-btn { background: #f7faf8; border-color: #dce7e0; color: #456457; }
-  .period-btn.active { background: var(--ui-green); border-color: var(--ui-green); color: #fff; }
-  .report-card { border-left-color: var(--ui-green); }
-  .report-card.good { border-left-color: #34845d; }
-  .report-card.warn { border-left-color: #bd5555; }
-  .report-card .value { color: #294638; }
-  table { color: #30483c; }
-  th { background: #eaf2ed; color: #456354; }
-  tr:nth-child(even) td { background: #f8fbf9; }
-  tr:hover td { background: #edf6f0; }
-  th, td { border-bottom-color: #e1eae4; }
-  .dict-list li { border-bottom-color: #e4ece7; }
-  .dict-list li:hover { background: #f1f7f3; }
-  .input-with-btn button { background: #e8f3ee; color: var(--ui-green-dark); border-color: #c7dfd1; }
-  .input-with-btn button:hover { background: #dceee3; }
-  .empty-state { background: #fff; }
-  .empty-state p { color: #71847a; }
-  .toast { background: #287d63; }
-  .modal { border: 1px solid #dce7e0; box-shadow: 0 14px 44px rgba(24, 55, 40, .2); }
-  .modal h3 { color: #294d3d; }
-  @media screen and (max-width: 720px) {
-    .app-header h1 { font-size: 18px; }
-    .tabs { gap: 4px; }
-    .tab-btn { border-radius: 6px; }
-    .card { padding: 10px; }
-  }
-
-</style></head><body><div class="sheet">' +
+      '</style></head><body><div class="sheet">' +
       '<div class="top"><div><div class="org">Организация (наименование): __________________________________________________________</div><div class="org">Адрес / подразделение: _________________________________________________________________</div></div>' +
       '<div class="approval">УТВЕРЖДАЮ<br>Руководитель ___________________<br>«____» ____________ 20____ г.<br><br>М.П.</div></div>' +
       '<h1>ПУТЕВОЙ ЛИСТ</h1><div class="subtitle">учёт работы автомобиля и движения горючего</div>' +
