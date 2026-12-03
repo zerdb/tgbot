@@ -218,6 +218,7 @@
           </div>
           <div class="field">
             <label for="f-fuelStart">Остаток газа при выезде, л</label>
+            <div class="hint">Для первого путевого листа внесите фактический замер; далее подставится остаток из предыдущей путёвки этого автомобиля</div>
             <input type="text" id="f-fuelStart" inputmode="decimal">
             <div class="field-error" id="err-fuelStart"></div>
           </div>
@@ -637,6 +638,27 @@
     if (curDrv) drvSel.value = curDrv;
   }
 
+  function previousFuelBalance(carId, date, excludeId) {
+    var previous = state.waybills.filter(function(w) {
+      if (String(w.carId) !== String(carId) || w.id === excludeId || !w.date || !date) return false;
+      return w.date < date || (w.date === date && (excludeId == null || (w.id || 0) < excludeId));
+    }).sort(function(a, b) {
+      return (b.date || '').localeCompare(a.date || '') || ((b.id || 0) - (a.id || 0));
+    })[0];
+    return previous && previous.fuelEnd != null && !isNaN(Number(previous.fuelEnd))
+      ? Number(previous.fuelEnd) : null;
+  }
+
+  function suggestFuelStart() {
+    if (state.editingId != null) return;
+    var carId = $('f-car').value;
+    var date = $('f-date').value;
+    if (!carId || !date) return;
+    var balance = previousFuelBalance(carId, date, null);
+    $('f-fuelStart').value = balance == null ? '' : fmtNum(balance);
+    updateCalc();
+  }
+
   function fillForm(w) {
     $('f-date').value = w.date || '';
     $('f-odoStart').value = w.odoStart != null ? w.odoStart : '';
@@ -735,6 +757,18 @@
       ok = false;
     }
 
+    var fuelStart = parseNum($('f-fuelStart').value);
+    var fuelIssued = parseNum($('f-fuelIssued').value);
+    var fuelEnd = parseNum($('f-fuelEnd').value);
+    if (isNaN(fuelStart)) { setError('f-fuelStart', 'err-fuelStart', 'Укажите фактический остаток при выезде'); ok = false; }
+    if (isNaN(fuelIssued)) { setError('f-fuelIssued', 'err-fuelIssued', 'Укажите выданное количество (если не выдавали — 0)'); ok = false; }
+    if (isNaN(fuelEnd)) { setError('f-fuelEnd', 'err-fuelEnd', 'Укажите фактический остаток при возврате'); ok = false; }
+    if ([fuelStart, fuelIssued, fuelEnd].some(function(v){return !isNaN(v) && v < 0;})) {
+      setError('f-fuelEnd', 'err-fuelEnd', 'Количество газа не может быть отрицательным'); ok = false;
+    }
+    if (!isNaN(fuelStart) && !isNaN(fuelIssued) && !isNaN(fuelEnd) && fuelEnd > fuelStart + fuelIssued) {
+      setError('f-fuelEnd', 'err-fuelEnd', 'Остаток при возврате не может быть больше остатка при выезде плюс выданный газ'); ok = false;
+    }
     if (!ok) return;
 
     var car = state.cars.find(function (c) { return String(c.id) === String(carId); });
@@ -752,17 +786,13 @@
       driver: driver ? driver.name : '',
       odoStart: odoStart,
       odoEnd: odoEnd,
-      fuelStart: parseNum($('f-fuelStart').value),
-      fuelIssued: parseNum($('f-fuelIssued').value),
-      fuelEnd: parseNum($('f-fuelEnd').value),
+      fuelStart: fuelStart,
+      fuelIssued: fuelIssued,
+      fuelEnd: fuelEnd,
       fuelNorm: fuelNorm,
       route: $('f-route').value.trim(),
       note: $('f-note').value.trim()
     };
-    ['fuelStart', 'fuelIssued', 'fuelEnd'].forEach(function(k){
-      if (isNaN(rec[k])) rec[k] = 0;
-    });
-
     if (state.editingId != null) {
       var idx = state.waybills.findIndex(function (x) { return x.id === state.editingId; });
       if (idx >= 0) state.waybills[idx] = rec;
@@ -1094,6 +1124,7 @@
     });
 
     $('f-car').addEventListener('change', function () {
+      suggestFuelStart();
       var car = state.cars.find(function (c) { return String(c.id) === $('f-car').value; });
       if (car) {
         var model = state.models.find(function(m){return String(m.id)===String(car.modelId);});
@@ -1104,6 +1135,8 @@
         updateCalc();
       }
     });
+
+    $('f-date').addEventListener('change', suggestFuelStart);
 
     $('btn-save').addEventListener('click', saveForm);
     $('btn-cancel').addEventListener('click', function () {
