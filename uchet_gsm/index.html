@@ -259,13 +259,14 @@
       <h2 id="form-title">Новый путевой лист</h2>
       <form id="waybill-form" onsubmit="return false;" autocomplete="off">
         <div class="form-grid">
-          <div class="form-section full"><span class="section-number">01</span><div><strong>Дата и участники</strong><small>Основные сведения о поездке</small></div></div>
+          <div class="form-section full"><span class="section-number">01</span><div><strong>Дата путевого листа</strong><small>Дата поездки / выдачи</small></div></div>
           <div class="field">
             <label for="f-date">Дата <span class="req">*</span></label>
             <div class="hint">дата поездки / выдачи</div>
             <input type="date" id="f-date">
             <div class="field-error" id="err-date"></div>
           </div>
+          <div class="form-section full"><span class="section-number">02</span><div><strong>Водитель</strong><small>Ответственный за автомобиль в поездке</small></div></div>
           <div class="field">
             <label for="f-driver">Водитель <span class="req">*</span></label>
             <div class="hint">выберите из справочника</div>
@@ -275,6 +276,7 @@
             </div>
             <div class="field-error" id="err-driver"></div>
           </div>
+          <div class="form-section full"><span class="section-number">03</span><div><strong>Автомобиль</strong><small>Транспортное средство и его норма расхода</small></div></div>
           <div class="field">
             <label for="f-car">Автомобиль <span class="req">*</span></label>
             <div class="hint">выберите из справочника</div>
@@ -284,14 +286,14 @@
             </div>
             <div class="field-error" id="err-car"></div>
           </div>
-          <div class="form-section full"><span class="section-number">02</span><div><strong>Автомобиль и норма</strong><small>Выбранная машина и установленная норма газа</small></div></div>
+          <div class="form-section full"><span class="section-number">03</span><div><strong>Норма газа</strong><small>Выбранная машина и установленная норма газа</small></div></div>
           <div class="field">
             <label for="f-fuelNorm">Норма газа, л / 100 км</label>
             <div class="hint">подставляется из карточки авто, можно изменить</div>
             <input type="text" id="f-fuelNorm" inputmode="decimal" value="10">
             <div class="field-error" id="err-fuelNorm"></div>
           </div>
-          <div class="form-section full"><span class="section-number">03</span><div><strong>Пробег</strong><small>Показания одометра при выезде и возвращении</small></div></div>
+          <div class="form-section full"><span class="section-number">04</span><div><strong>Пробег</strong><small>Показания одометра при выезде и возвращении</small></div></div>
           <div class="field">
             <label for="f-odoStart">Одометр при выезде, км <span class="req">*</span></label>
             <div class="hint">сколько км было на счётчике при выезде</div>
@@ -304,7 +306,7 @@
             <input type="text" id="f-odoEnd" inputmode="decimal">
             <div class="field-error" id="err-odoEnd"></div>
           </div>
-          <div class="form-section full"><span class="section-number">04</span><div><strong>Газ</strong><small>Остатки и выдача топлива за поездку</small></div></div>
+          <div class="form-section full"><span class="section-number">05</span><div><strong>Газ</strong><small>Остатки и выдача топлива за поездку</small></div></div>
           <div class="field">
             <label for="f-fuelStart">Остаток газа при выезде, л</label>
             <div class="hint">Для первого путевого листа внесите фактический замер; далее подставится остаток из предыдущей путёвки этого автомобиля</div>
@@ -321,7 +323,7 @@
             <input type="text" id="f-fuelEnd" inputmode="decimal">
             <div class="field-error" id="err-fuelEnd"></div>
           </div>
-          <div class="form-section full"><span class="section-number">05</span><div><strong>Маршрут и примечания</strong><small>Задание и дополнительные сведения</small></div></div>
+          <div class="form-section full"><span class="section-number">06</span><div><strong>Маршрут и примечания</strong><small>Задание и дополнительные сведения</small></div></div>
           <div class="field">
             <label for="f-route">Маршрут / задание</label>
             <input type="text" id="f-route">
@@ -339,7 +341,7 @@
         <div class="calc-row"><span>Пробег:</span><span class="calc-val" id="calc-distance">0 км</span></div>
         <div class="calc-row"><span>Фактический расход газа:</span><span class="calc-val" id="calc-fact">0 л</span></div>
         <div class="calc-row"><span>Газ по норме:</span><span class="calc-val" id="calc-norm">0 л</span></div>
-        <div class="calc-row"><span>Отклонение газа:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div><div class="calc-row"><span>Бензин за день выезда:</span><span class="calc-val">1 л</span></div>
+        <div class="calc-row"><span>Отклонение газа:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div><div class="calc-row petrol-row"><span>Бензин (автоматически, 1 л на авто в день):</span><span class="calc-val">1 л</span></div>
       </div>
       <div class="form-actions">
         <button type="button" id="btn-save" class="btn-success">Сохранить</button>
@@ -662,6 +664,8 @@
     rows.forEach(function (w) {
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
+      var statusClass = c.fuelDiff > 0.01 ? 'status-over' : (c.fuelDiff < -0.01 ? 'status-under' : 'status-ok');
+      var statusText = c.fuelDiff > 0.01 ? 'Перерасход' : (c.fuelDiff < -0.01 ? 'Экономия' : 'В норме');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
       html += '<tr>' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
@@ -670,7 +674,7 @@
         '<td>' + fmtNum(c.distance) + '</td>' +
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
-        '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
+        '<td class="' + cls + '"><span class="status-pill ' + statusClass + '" title="' + statusText + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + ' л</span></td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
         '<td class="actions no-print">' +
           '<button class="btn-small btn-primary" type="button" data-act="print" data-id="' + w.id + '">Печать</button>' +
@@ -756,6 +760,11 @@
   .toast { background:#1769aa; }
   @media (max-width:900px) { .app-header { align-items:flex-start; flex-direction:column; gap:8px; } .tabs { justify-content:flex-start; } }
   @media (max-width:720px) { .header-brand { min-width:0; } .brand-copy h1 { font-size:17px; } .tabs { width:100%; } .tab-btn { padding:6px 9px; } .form-section { grid-column:1/-1; } }
+
+
+  .form-section { grid-column:1/-1; }
+  .calc-row.petrol-row { margin-top:5px; padding:7px 9px; border:1px solid #d5e5f4; border-radius:6px; background:#fff; color:#355b7b; }
+  .calc-row.petrol-row .calc-val { color:#1769aa; }
 
 </style></head><body><div class="sheet">' +
       '<div class="top"><div><div class="org">Организация (наименование): __________________________________________________________</div><div class="org">Адрес / подразделение: _________________________________________________________________</div></div>' +
