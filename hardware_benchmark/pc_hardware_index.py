@@ -55,9 +55,9 @@ def get_real_hardware_info():
 def normalize_cpu_name(value):
     """Нормализует название CPU для сопоставления с PassMark."""
     value = value.lower().replace("(r)", " ").replace("(tm)", " ")
-    value = re.sub(r"\\([^)]*\\)", " ", value)
-    value = re.sub(r"\\b(cpu|processor)\\b", " ", value)
-    value = re.sub(r"\\s*@\\s*.*$", "", value)
+    value = re.sub(r"\([^)]*\)", " ", value)
+    value = re.sub(r"\b(cpu|processor)\b", " ", value)
+    value = re.sub(r"\s*@\s*.*$", "", value)
     return re.sub(r"[^a-z0-9]+", "", value)
 
 
@@ -114,7 +114,7 @@ def get_passmark_cpu_data(cpu_model_name):
             heading = page_soup.find(["h1", "h2"])
             heading_name = normalize_cpu_name(heading.get_text(" ", strip=True)) if heading else ""
             other_names_match = re.search(
-                r"Other names\\s*:\\s*(.*?)(?:CPU First Seen|CPUmark|Overall Rank|$)",
+                r"Other names\s*:\s*(.*?)(?:CPU First Seen|CPUmark|Overall Rank|$)",
                 page_text,
                 re.IGNORECASE,
             )
@@ -123,7 +123,7 @@ def get_passmark_cpu_data(cpu_model_name):
                 continue
 
             tdp_match = re.search(
-                r"Typical\\s+TDP\\s*:\\s*(\\d+(?:\\.\\d+)?)\\s*W",
+                r"Typical\s+TDP\s*:\s*(\d+(?:\.\d+)?)\s*W",
                 page_text,
                 re.IGNORECASE,
             )
@@ -135,7 +135,7 @@ def get_passmark_cpu_data(cpu_model_name):
             score = None
             score_div = page_soup.find("div", class_="right-desc")
             if score_div:
-                score_match = re.search(r"(\\d[\\d,]*)", score_div.get_text(" ", strip=True))
+                score_match = re.search(r"(\d[\d,]*)", score_div.get_text(" ", strip=True))
                 if score_match:
                     score = int(score_match.group(1).replace(",", ""))
 
