@@ -98,6 +98,13 @@ def get_passmark_score(cpu_model_name):
         return None
 
 
+# Проверенные значения TDP для моделей, которые не удалось найти в базе PassMark.
+# Источник для Intel Core i5-7400: Intel ARK, Product ID 97147 — 65 W.
+CPU_TDP_FALLBACK = {
+    "i5-7400": 65,
+}
+
+
 def get_cpu_tdp(cpu_model_name):
     """Ищет TDP процессора в списке PassMark Power Performance."""
     def normalize(value):
@@ -106,6 +113,14 @@ def get_cpu_tdp(cpu_model_name):
         return re.sub(r"[^a-z0-9]+", "", value)
 
     target = normalize(cpu_model_name)
+
+    # Если модель есть в локальном списке проверенных характеристик, используем её.
+    model_match = re.search(r"\\b(i[3579]-\\d{4,5}[a-z]{0,2})\\b", cpu_model_name, re.IGNORECASE)
+    if model_match:
+        known_tdp = CPU_TDP_FALLBACK.get(model_match.group(1).lower())
+        if known_tdp:
+            return known_tdp
+
     url = "https://www.cpubenchmark.net/power_performance.html"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
