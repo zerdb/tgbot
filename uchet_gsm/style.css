@@ -392,3 +392,36 @@ td.actions button { margin:1px 3px 1px 0; }
 .driver-waybill-car span{min-width:0}
 .driver-waybill-car b{overflow-wrap:anywhere}
 .driver-waybill-car small{line-height:1.35}
+
+
+/* Цветные вкладки главного меню */
+.tabs { align-items:stretch; }
+.tab-btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:39px;
+  padding:7px 15px;
+  border-radius:8px;
+  font-weight:600;
+  transition:background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.tab-btn .tab-icon { font-size:17px; line-height:1; }
+.tab-btn:hover { transform:translateY(-1px); }
+.tab-btn[data-tab="list"] { color:#285f91; background:#e5f1fc; border-color:#c6def3; }
+.tab-btn[data-tab="waybill-print"] { color:#684b99; background:#f0eafd; border-color:#d9c9f3; }
+.tab-btn[data-tab="repairs"] { color:#98602b; background:#fff0df; border-color:#f0d4b2; }
+.tab-btn[data-tab="report"] { color:#347452; background:#e7f5eb; border-color:#c7e5d0; }
+.tab-btn[data-tab="dicts"] { color:#28766f; background:#e3f5f2; border-color:#c0e5df; }
+.tab-btn[data-tab="help"] { color:#536b80; background:#edf2f6; border-color:#d5e0e8; }
+.tab-btn[data-tab="list"].active { color:#fff; background:#477fa8; border-color:#477fa8; box-shadow:0 2px 5px rgba(55,105,150,.2); }
+.tab-btn[data-tab="waybill-print"].active { color:#fff; background:#8062b5; border-color:#8062b5; box-shadow:0 2px 5px rgba(105,75,155,.2); }
+.tab-btn[data-tab="repairs"].active { color:#fff; background:#c18442; border-color:#c18442; box-shadow:0 2px 5px rgba(155,100,45,.2); }
+.tab-btn[data-tab="report"].active { color:#fff; background:#4d9669; border-color:#4d9669; box-shadow:0 2px 5px rgba(55,125,80,.2); }
+.tab-btn[data-tab="dicts"].active { color:#fff; background:#398e85; border-color:#398e85; box-shadow:0 2px 5px rgba(40,120,110,.2); }
+.tab-btn[data-tab="help"].active { color:#fff; background:#657f95; border-color:#657f95; box-shadow:0 2px 5px rgba(75,100,125,.2); }
+@media(max-width:650px) {
+  .tab-btn { gap:5px; padding:6px 9px; min-height:35px; }
+  .tab-btn .tab-icon { font-size:15px; }
+}
