@@ -99,51 +99,73 @@ def get_passmark_score(cpu_model_name):
 
 
 def normalize_cpu_name(value):
-    """Приводит названия CPU к виду для точного сопоставления с PassMark."""
-    value = value.lower().replace("(r)", "").replace("(tm)", "")
-    value = re.sub(r"\([^)]*\)", " ", value)
-    value = re.sub(r"\b(cpu|processor)\b", " ", value)
-    value = re.sub(r"\s*@\s*.*$", "", value)
+    """Нормализует название CPU, убирая брендовые маркеры и частоту."""
+    value = value.lower().replace("(r)", " ").replace("(tm)", " ")
+    value = re.sub(r"\\([^)]*\\)", " ", value)
+    value = re.sub(r"\\b(cpu|processor)\\b", " ", value)
+    value = re.sub(r"\\s*@\\s*.*$", "", value)
     return re.sub(r"[^a-z0-9]+", "", value)
+
+
+def get_passmark_cpu_page(cpu_model_name):
+    """Находит страницу модели PassMark и проверяет её по названию/Other names."""
+    base_url = "https://www.cpubenchmark.net/"
+    target = normalize_cpu_name(cpu_model_name)
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    }
+
+    response = requests.get(
+        requests.compat.urljoin(base_url, "cpu_list.php"),
+        headers=headers,
+        timeout=20,
+    )
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    candidates = []
+    for link in soup.find_all("a", href=True):
+        link_name = normalize_cpu_name(link.get_text(" ", strip=True))
+        if not link_name:
+            continue
+        if link_name == target:
+            candidates.insert(0, link)
+        elif target in link_name or link_name in target:
+            candidates.append(link)
+
+    checked_urls = set()
+    for link in candidates:
+        page_url = requests.compat.urljoin(base_url, link["href"])
+        if page_url in checked_urls:
+            continue
+        checked_urls.add(page_url)
+
+        page = requests.get(page_url, headers=headers, timeout=20)
+        page.raise_for_status()
+        page_text = BeautifulSoup(page.text, "html.parser").get_text(" ", strip=True)
+        normalized_page = normalize_cpu_name(page_text)
+
+        # PassMark включает OEM/системные варианты в строку Other names.
+        # Проверяем всю страницу, а не только заголовок ссылки из общего списка.
+        if target and target in normalized_page:
+            return page_url, page_text
+
+    return None, None
 
 
 def get_cpu_tdp(cpu_model_name):
     """Получает Typical TDP со страницы конкретного CPU на PassMark."""
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-    }
-    base_url = "https://www.cpubenchmark.net/"
-    target = normalize_cpu_name(cpu_model_name)
-
     try:
-        print("🔎 Ищу точную модель процессора в базе PassMark...")
-        response = requests.get(
-            requests.compat.urljoin(base_url, "cpu_list.php"),
-            headers=headers,
-            timeout=20,
-        )
-        response.raise_for_status()
-        soup = BeautifulSoup(response.text, "html.parser")
-
-        cpu_page_url = None
-        for link in soup.find_all("a", href=True):
-            link_name = normalize_cpu_name(link.get_text(" ", strip=True))
-            if link_name and link_name == target:
-                cpu_page_url = requests.compat.urljoin(base_url, link["href"])
-                break
+        print("🔎 Ищу страницу процессора в базе PassMark...")
+        cpu_page_url, page_text = get_passmark_cpu_page(cpu_model_name)
 
         if not cpu_page_url:
-            print("⚠️ Точная модель не найдена в списке PassMark")
+            print("⚠️ Модель и её альтернативное название не найдены в PassMark")
             return None, None
 
         print(f"📄 Страница процессора: {cpu_page_url}")
-        page = requests.get(cpu_page_url, headers=headers, timeout=20)
-        page.raise_for_status()
-        page_text = BeautifulSoup(page.text, "html.parser").get_text(" ", strip=True)
-
-        # На странице процессора PassMark публикует характеристику как "Typical TDP: 65 W".
         match = re.search(
-            r"\bTypical\s+TDP\s*:\s*(\d+(?:\.\d+)?)\s*W\b",
+            r"\\bTypical\\s+TDP\\s*:\\s*(\\d+(?:\\.\\d+)?)\\s*W\\b",
             page_text,
             re.IGNORECASE,
         )
@@ -158,6 +180,7 @@ def get_cpu_tdp(cpu_model_name):
     except requests.RequestException as error:
         print(f"⚠️ Не удалось получить TDP с PassMark: {error}")
         return None, None
+
 
 def calculate_index(info, passmark_score):
     """Вычисляет индекс и красиво выводит результаты в консоль."""
