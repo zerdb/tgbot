@@ -101,9 +101,9 @@ def get_passmark_score(cpu_model_name):
 def normalize_cpu_name(value):
     """Нормализует название CPU, убирая брендовые маркеры и частоту."""
     value = value.lower().replace("(r)", " ").replace("(tm)", " ")
-    value = re.sub(r"\\([^)]*\\)", " ", value)
-    value = re.sub(r"\\b(cpu|processor)\\b", " ", value)
-    value = re.sub(r"\\s*@\\s*.*$", "", value)
+    value = re.sub(r"\([^)]*\)", " ", value)
+    value = re.sub(r"\b(cpu|processor)\b", " ", value)
+    value = re.sub(r"\s*@\s*.*$", "", value)
     return re.sub(r"[^a-z0-9]+", "", value)
 
 
@@ -165,7 +165,7 @@ def get_cpu_tdp(cpu_model_name):
 
         print(f"📄 Страница процессора: {cpu_page_url}")
         match = re.search(
-            r"\\bTypical\\s+TDP\\s*:\\s*(\\d+(?:\\.\\d+)?)\\s*W\\b",
+            r"\bTypical\s+TDP\s*:\s*(\d+(?:\.\d+)?)\s*W\b",
             page_text,
             re.IGNORECASE,
         )
