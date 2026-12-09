@@ -226,7 +226,7 @@
       html += '<tr>' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
-        '<td>' + esc(w.car) + '</td>' +
+        '<td><span class="waybill-car-cell">' + (function(){var car=state.cars.find(function(x){return String(x.id)===String(w.carId);});var model=car&&state.models.find(function(x){return String(x.id)===String(car.modelId);});return model&&model.image?'<img src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">':'';})() + '<span>' + esc(w.car) + '</span></span></td>' +
         '<td>' + fmtNum(c.distance) + '</td>' +
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
