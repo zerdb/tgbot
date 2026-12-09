@@ -357,3 +357,18 @@ td.actions button { margin:1px 3px 1px 0; }
 .organization-fields label { display:flex; flex-direction:column; gap:5px; color:#405d76; font-size:13px; font-weight:700; }
 .organization-fields input { width:100%; }
 @media(max-width:650px){ .organization-fields { grid-template-columns:1fr; } }
+
+
+/* Печать путевых листов по выбранному водителю */
+.driver-waybill-builder { border-top:3px solid #d69a4d; }
+.driver-waybill-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0; }
+.driver-waybill-controls label { display:flex; flex-direction:column; gap:5px; color:#405d76; font-weight:700; font-size:13px; }
+.driver-waybill-controls select, .driver-waybill-controls input { width:100%; }
+.driver-waybill-car-title { margin:12px 0 7px; color:#405d76; font-weight:700; }
+.driver-waybill-cars { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:13px; }
+.driver-waybill-car { display:flex; align-items:center; gap:8px; min-width:190px; padding:9px 12px; background:#f7fafc; border:1px solid #dce5ed; border-radius:7px; cursor:pointer; }
+.driver-waybill-car input { width:18px; height:18px; }
+.driver-waybill-car span { display:flex; flex-direction:column; gap:2px; }
+.driver-waybill-car small { color:#718596; font-size:11px; }
+@media(max-width:750px){.driver-waybill-controls{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){.driver-waybill-controls{grid-template-columns:1fr;}}
