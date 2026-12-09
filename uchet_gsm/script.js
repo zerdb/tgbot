@@ -17,30 +17,6 @@
     reportPeriod: 'month'
   };
 
-  var THEME_KEY = 'uchet_gsm_theme';
-  var THEME_COLORS = ["#e53935","#d81b60","#8e24aa","#5e35b1","#3949ab","#1e88e5","#039be5","#00acc1","#00897b","#43a047","#7cb342","#c0ca33","#fdd835","#ffb300","#fb8c00","#f4511e","#6d4c41","#757575","#546e7a","#263238","#ef5350","#ec407a","#ab47bc","#7e57c2","#5c6bc0","#42a5f5","#26c6da","#26a69a","#66bb6a","#9ccc65","#d4e157","#ffee58","#ffca28","#ffa726","#ff7043","#8d6e63"];
-  function applyTheme(choice) {
-    var isStandard = choice === 'standard' || !/^#[0-9a-f]{6}$/i.test(String(choice));
-    var color = isStandard ? '' : String(choice).toLowerCase();
-    document.body.setAttribute('data-theme', isStandard ? 'standard' : 'clear');
-    if (color) document.body.style.setProperty('--chosen-accent', color);
-    else document.body.style.removeProperty('--chosen-accent');
-    try { localStorage.setItem(THEME_KEY, isStandard ? 'standard' : color); } catch (e) {}
-    document.querySelectorAll('[data-color-choice]').forEach(function (button) {
-      var selected = button.getAttribute('data-color-choice') === (isStandard ? 'standard' : color);
-      button.classList.toggle('selected', selected);
-      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-    });
-    var current = document.getElementById('theme-current');
-    if (current) current.textContent = isStandard ? 'Используется исходное оформление.' : 'Цвет оформления выбран.';
-  }
-  function loadTheme() {
-    var saved = 'standard';
-    try { saved = localStorage.getItem(THEME_KEY) || 'standard'; } catch (e) {}
-    if (saved === 'clear') saved = '#27815e';
-    applyTheme(saved);
-  }
-
   function $(id) { return document.getElementById(id); }
 
   function esc(s) {
@@ -202,7 +178,6 @@
     if (name === 'repairs') renderRepairs();
     if (name === 'report') renderReport();
     if (name === 'dicts') renderDicts();
-    if (name === 'settings') applyTheme(document.body.getAttribute('data-theme'));
     if (name === 'add') refreshFormSelects();
     window.scrollTo(0, 0);
   }
@@ -977,10 +952,6 @@
 
   // ==== привязка событий ====
   function bindEvents() {
-    document.querySelectorAll('[data-color-choice]').forEach(function (button) {
-      button.addEventListener('click', function () { applyTheme(button.getAttribute('data-color-choice')); });
-    });
-
     document.querySelectorAll('.tab-btn').forEach(function (b) {
       b.addEventListener('click', function () { switchTab(b.dataset.tab); });
     });
@@ -1100,7 +1071,6 @@
   }
 
   // ==== старт ====
-  loadTheme();
   loadFromStorage();
   refreshFormSelects();
   bindEvents();
