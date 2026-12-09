@@ -102,7 +102,7 @@ def get_cpu_tdp(cpu_model_name):
     """Ищет TDP процессора в списке PassMark Power Performance."""
     def normalize(value):
         value = value.lower().replace("(r)", "").replace("(tm)", "")
-        value = re.sub(r"\\s*@\\s*.*$", "", value)
+        value = re.sub(r"\s*@\s*.*$", "", value)
         return re.sub(r"[^a-z0-9]+", "", value)
 
     target = normalize(cpu_model_name)
@@ -130,7 +130,7 @@ def get_cpu_tdp(cpu_model_name):
                 continue
 
             details = details_tag.get("onclick", "")
-            values = re.split(r"\\s*,\\s*", details[2:-2]) if len(details) > 4 else []
+            values = re.split(r"\s*,\s*", details[2:-2]) if len(details) > 4 else []
             if len(values) > 7:
                 tdp_text = values[7].strip().strip("\\'\\\"")
                 try:
