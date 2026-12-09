@@ -565,7 +565,57 @@
 
   // ==== справочники ====
 
+  // ==== Печать пустых путевых листов по водителю и автомобилям ====
+  function renderDriverWaybillBuilder() {
+    var driverSelect = $('blank-waybill-driver'), carsBox = $('blank-waybill-cars');
+    if (!driverSelect || !carsBox) return;
+    var selectedDriver = driverSelect.value;
+    driverSelect.innerHTML = '<option value="">— выберите водителя —</option>' + state.drivers.map(function(d) {
+      return '<option value="' + d.id + '">' + esc(d.name) + '</option>';
+    }).join('');
+    driverSelect.value = selectedDriver;
+    var selectedCars = Array.prototype.slice.call(carsBox.querySelectorAll('input:checked')).map(function(x){return String(x.value);});
+    carsBox.innerHTML = state.cars.length ? state.cars.map(function(c) {
+      var model = state.models.find(function(m){return String(m.id)===String(c.modelId);});
+      return '<label class="driver-waybill-car"><input type="checkbox" value="' + c.id + '"' + (selectedCars.indexOf(String(c.id))>=0?' checked':'') + '><span><b>' + esc(c.name) + '</b><small>' + esc(model ? model.name : 'Модель не указана') + '</small></span></label>';
+    }).join('') : '<span>Сначала добавьте автомобили в справочник.</span>';
+  }
+
+  function printDriverWaybills() {
+    var driverId = $('blank-waybill-driver').value;
+    var driver = state.drivers.find(function(d){return String(d.id)===String(driverId);});
+    var carIds = Array.prototype.slice.call($('blank-waybill-cars').querySelectorAll('input:checked')).map(function(x){return String(x.value);});
+    var cars = state.cars.filter(function(c){return carIds.indexOf(String(c.id))>=0;});
+    var number = $('blank-waybill-number').value.trim(), from = $('blank-waybill-from').value, to = $('blank-waybill-to').value;
+    if (!driver) { showToast('Выберите водителя', true); return; }
+    if (!cars.length) { showToast('Отметьте хотя бы один автомобиль', true); return; }
+    if (from && to && from > to) { showToast('Дата начала срока действия позже даты окончания', true); return; }
+    function dateRu(value) { if (!value) return '____.__.2026'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+    function sheet(car, index) {
+      var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
+      return '<section class="waybill-sheet">' +
+        '<h1>Путевой лист № ' + esc(number || '________') + ' <span>от «____» __________ 2026 г.</span></h1>' +
+        '<div class="validity">Срок действия: с ' + dateRu(from) + ' по ' + dateRu(to) + '</div>' +
+        '<table class="head-grid"><tr><td colspan="2"><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td colspan="2"><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td colspan="2"><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: __________________<br>Номер водительского удостоверения: __________________</td></tr></table>' +
+        '<table class="trip-table"><colgroup><col style="width:9%"><col style="width:9%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:27%"><col style="width:8%"><col style="width:8%"><col style="width:8%"></colgroup>' +
+        '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
+        '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
+        '<tr class="column-numbers"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td></td></tr>' +
+        '<tr class="writing-area"><td></td><td></td><td></td><td></td><td></td><td class="route-cell">ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111</td><td></td><td></td><td></td></tr></table>' +
+        '<table class="fuel-table"><tr><th colspan="7">Движение горючего, л</th></tr><tr><th>Марка горючего</th><th>Получено</th><th>Остаток при выезде</th><th>Остаток при возвращении</th><th>Расход фактический</th><th>Расход по норме</th><th>Экономия (+) / перерасход (-)</th></tr><tr><td>Газ / бензин</td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>' +
+        '<div class="signatures"><div>М.П.</div><div>Сдал водитель<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div><div>Проверил бухгалтер<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div></div></section>';
+    }
+    var sheets=cars.map(sheet).join('');
+    var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевые листы — ' + esc(driver.name) + '</title><style>' +
+      '@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font:8.5px Arial,sans-serif}.waybill-sheet{width:194mm;min-height:280mm;page-break-after:always}.waybill-sheet:last-child{page-break-after:auto}h1{text-align:center;font-size:13px;margin:0 0 2mm}.validity{text-align:center;font-size:9px;margin-bottom:3mm}table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:2mm}td,th{border:1px solid #222;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:600}.head-grid td{height:20mm;line-height:1.35}.trip-table th{height:13mm;font-size:7.5px}.trip-table td{text-align:center}.column-numbers td{height:5mm}.writing-area td{height:142mm}.route-cell{vertical-align:top;padding-top:3mm}.fuel-table th{font-size:7.5px;height:9mm}.fuel-table td{height:10mm}.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;margin-top:8mm;align-items:end}.signatures div{min-height:13mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:7px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px}}' +
+      '</style></head><body>' + sheets + '<script>window.onload=function(){window.print();};<\/script></body></html>';
+    var frame=document.createElement('iframe');frame.style.position='fixed';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
+    var win=frame.contentWindow;win.document.open();win.document.write(doc);win.document.close();
+    setTimeout(function(){try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1500);}},300);
+  }
+
   function renderDicts() {
+    renderDriverWaybillBuilder();
     if ($('dict-org-name')) $('dict-org-name').value = state.organization.name || '';
     if ($('dict-org-director')) $('dict-org-director').value = state.organization.director || '';
     if ($('dict-org-chief')) $('dict-org-chief').value = state.organization.chief || '';
@@ -1035,6 +1085,7 @@
     $('btn-dict-car-add').addEventListener('click', addCarFromDict);
     $('btn-dict-model-add').addEventListener('click', addModelFromDict);
     $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
+    $('btn-print-driver-waybills').addEventListener('click', printDriverWaybills);
     $('btn-org-save').addEventListener('click', function () {
       state.organization = {
         name: $('dict-org-name').value.trim(),
