@@ -128,7 +128,10 @@ def get_intel_tdp(cpu_model_name, session):
     """Ищет точную модель на официальном Intel.com и читает её ARK-спецификацию."""
     # Intel.com search выдаёт ссылки на официальные страницы SKU.
     search_url = "https://www.intel.com/content/www/us/en/search.html"
-    params = {"q": cpu_model_name, "ws": "products"}
+    search_name = cpu_model_name.replace("(R)", "").replace("(TM)", "")
+    search_name = re.sub(r"\bCPU\b", "", search_name, flags=re.IGNORECASE)
+    search_name = re.sub(r"\s*@\s*.*$", "", search_name).strip()
+    params = {"q": search_name, "ws": "products"}
     response = session.get(search_url, params=params, timeout=20)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
@@ -162,8 +165,10 @@ def get_intel_tdp(cpu_model_name, session):
 def get_amd_tdp(cpu_model_name, session):
     """Запрашивает точную модель через официальный AMD Product Specifications."""
     url = "https://www.amd.com/en/products/specifications/processors.html"
-    clean_name = re.sub(r"\b\d+[- ]core\b", "", cpu_model_name, flags=re.IGNORECASE)
-    clean_name = re.sub(r"\bprocessor\b", "", clean_name, flags=re.IGNORECASE).strip()
+    clean_name = cpu_model_name.replace("(R)", "").replace("(TM)", "")
+    clean_name = re.sub(r"\b\d+[- ]core\b", "", clean_name, flags=re.IGNORECASE)
+    clean_name = re.sub(r"\b(processor|cpu|with radeon graphics)\b", "", clean_name, flags=re.IGNORECASE)
+    clean_name = re.sub(r"\s*@\s*.*$", "", clean_name).strip()
     response = session.get(url, params={"product-0": clean_name}, timeout=25)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
