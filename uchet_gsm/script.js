@@ -443,7 +443,7 @@
     editor.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
-  function waybillWarnings(carId, date, odoStart, odoEnd) {
+  function waybillWarnings(carId, date, odoStart, odoEnd, fuelStart, fuelIssued, fuelEnd, fuelNorm) {
     var sameCar = state.waybills.filter(function(w) {
       return String(w.carId) === String(carId) && String(w.id) !== String(state.editingId);
     });
@@ -465,6 +465,16 @@
         }
       }
     });
+    var distance = odoEnd - odoStart;
+    var fuelFact = fuelStart + fuelIssued - fuelEnd;
+    var fuelNormTotal = distance * fuelNorm / 100;
+    var fuelDiff = fuelFact - fuelNormTotal;
+    if (distance > 0 && fuelNormTotal > 0 &&
+        Math.abs(fuelDiff) > 2 && Math.abs(fuelDiff) / fuelNormTotal > 0.2) {
+      var direction = fuelDiff > 0 ? 'выше' : 'ниже';
+      warnings.push('Расход газа ' + fmtNum(fuelFact) + ' л, по норме ' + fmtNum(fuelNormTotal) +
+        ' л: отклонение ' + fmtNum(Math.abs(fuelDiff)) + ' л (' + direction + ' нормы более чем на 20%). Проверьте показания и остатки топлива.');
+    }
     return warnings.filter(function(v,i,a){return a.indexOf(v)===i;});
   }
 
@@ -504,8 +514,11 @@
     }
     if (!ok) return;
 
+    var fuelNorm = parseNum($('f-fuelNorm').value);
+    if (isNaN(fuelNorm)) fuelNorm = 10;
+
     if (!skipWarnings) {
-      var warnings = waybillWarnings(carId, date, odoStart, odoEnd);
+      var warnings = waybillWarnings(carId, date, odoStart, odoEnd, fuelStart, fuelIssued, fuelEnd, fuelNorm);
       if (warnings.length) {
         showConfirm('Проверьте путевой лист', warnings.join('\n\n') + '\n\nВсё равно сохранить запись?', 'Сохранить всё равно', function(){ saveForm(true); });
         return;
@@ -514,9 +527,6 @@
 
     var car = state.cars.find(function (c) { return String(c.id) === String(carId); });
     var driver = state.drivers.find(function (d) { return String(d.id) === String(driverId); });
-
-    var fuelNorm = parseNum($('f-fuelNorm').value);
-    if (isNaN(fuelNorm)) fuelNorm = 10;
 
     var rec = {
       id: state.editingId != null ? state.editingId : nextId(),
