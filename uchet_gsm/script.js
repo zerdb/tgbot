@@ -602,7 +602,7 @@
         '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
         '<tr class="column-numbers"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td></td></tr>' +
         '<tr class="writing-area"><td></td><td></td><td></td><td></td><td></td><td class="route-cell">ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111</td><td></td><td></td><td></td></tr></table>' +
-        '<table class="fuel-table"><tr><th colspan="7">Движение горючего, л</th></tr><tr><th>Марка горючего</th><th>Получено</th><th>Остаток при выезде</th><th>Остаток при возвращении</th><th>Расход фактический</th><th>Расход по норме</th><th>Экономия (+) / перерасход (-)</th></tr><tr><td>Газ / бензин</td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>' +
+        '<table class="fuel-table"><tr><th colspan="7">Движение горючего, л</th></tr><tr><th>Марка горючего</th><th>Получено</th><th>Остаток при выезде</th><th>Остаток при возвращении</th><th>Расход фактический</th><th>Расход по норме</th><th>Экономия (+) / перерасход (-)</th></tr><tr><td>Бензин</td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>Газ</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>' +
         '<div class="signatures"><div>М.П.</div><div>Сдал водитель<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div><div>Проверил бухгалтер<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div></div></section>';
     }
     var sheets=cars.map(sheet).join('');
