@@ -735,6 +735,31 @@
     $('repair-detail-overlay').classList.add('show');
   }
 
+  function personShortName(fullName, caseName) {
+    var parts = String(fullName || '').trim().split(/\\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    var surname = parts[0];
+    var lower = surname.toLowerCase();
+    var inflected = surname;
+    if (caseName === 'dative') {
+      if (/(ов|ев|ёв|ин|ын)$/i.test(lower)) inflected = surname + 'у';
+      else if (/(ский|цкий)$/i.test(lower)) inflected = surname.slice(0, -2) + 'ому';
+      else if (/[бвгджзйклмнпрстфхцчшщ]$/i.test(lower)) inflected = surname + 'у';
+      else if (/ия$/i.test(lower)) inflected = surname.slice(0, -1) + 'и';
+      else if (/а$/i.test(lower)) inflected = surname.slice(0, -1) + 'е';
+      else if (/я$/i.test(lower)) inflected = surname.slice(0, -1) + 'е';
+    } else if (caseName === 'genitive') {
+      if (/(ов|ев|ёв|ин|ын)$/i.test(lower)) inflected = surname + 'а';
+      else if (/(ский|цкий)$/i.test(lower)) inflected = surname.slice(0, -2) + 'ого';
+      else if (/[бвгджзйклмнпрстфхцчшщ]$/i.test(lower)) inflected = surname + 'а';
+      else if (/ия$/i.test(lower)) inflected = surname.slice(0, -1) + 'и';
+      else if (/а$/i.test(lower)) inflected = surname.slice(0, -1) + 'ы';
+      else if (/я$/i.test(lower)) inflected = surname.slice(0, -1) + 'и';
+    }
+    var initials = parts.slice(1).map(function(part){return part.charAt(0).toUpperCase()+'.';}).join(' ');
+    return inflected + (initials ? ' ' + initials : '');
+  }
+
   function printRepair(id) {
     var r = state.repairs.find(function(x){return String(x.id)===String(id);});
     if (!r) return;
@@ -746,9 +771,11 @@
     }
     var org = state.organization || {};
     var organizationName = org.name || 'Наименование организации не указано в справочнике';
-    var director = org.director || 'ФИО генерального директора не указано';
-    var chief = org.chief || 'ФИО главного врача не указано';
+    var director = personShortName(org.director, 'dative') || 'ФИО генерального директора не указано';
+    var chief = personShortName(org.chief, 'nominative') || 'ФИО главного врача не указано';
     var driverName = driver && driver.name ? driver.name : 'Водитель не указан в справочнике';
+    var driverGenitive = personShortName(driverName, 'genitive') || driverName;
+    var driverShort = personShortName(driverName, 'nominative') || driverName;
     var total = repairTotal(r.items);
     var rows = (r.items||[]).map(function(x){
       return '<tr><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum(x.qty*x.price)+'</td></tr>';
@@ -756,22 +783,21 @@
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Служебная записка</title><style>'+
       '@page{size:A4;margin:15mm}body{font:12px Arial;color:#111;line-height:1.4}.sheet{max-width:180mm;margin:auto}'+
       '.org{text-align:center;font-size:15px;font-weight:bold;text-transform:uppercase;margin:0 0 18mm}'+
-      '.recipient{margin-left:auto;width:78%;line-height:1.55}.copy{margin:8mm 0 14mm 22%}h1{text-align:center;font-size:17px;margin:10mm 0}'+
+      '.recipient{margin-left:auto;width:78%;line-height:1.55}h1{text-align:center;font-size:17px;margin:10mm 0}'+
       'table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}'+
       '.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.signatures{display:flex;justify-content:space-between;gap:15mm;margin-top:22mm}'+
       '.signature{width:48%;text-align:left}.line{margin-top:15mm;border-top:1px solid #222;padding-top:4px;text-align:center}'+
       '</style></head><body><div class="sheet">'+
       '<p class="org">'+esc(organizationName)+'</p>'+
-      '<div class="recipient"><b>Кому:</b><br>Генеральному директору<br>'+esc(director)+'<br><br><b>От кого:</b><br>Водителя<br>'+esc(driverName)+'</div>'+
-      '<p class="copy"><b>Копия:</b> Главному врачу '+esc(chief)+'</p>'+
+      '<div class="recipient"><b>Кому:</b><br>Генеральному директору '+esc(organizationName)+'<br>'+esc(director)+'<br><br><b>От кого:</b><br>От водителя '+esc(driverGenitive)+'</div>'+
       '<h1>СЛУЖЕБНАЯ ЗАПИСКА<br>о необходимости ремонта автомобиля</h1>'+
       '<p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p>'+
       '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\\n/g,'<br>')+'</p>'+
       '<table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div><p>Примечание: '+esc(r.note||'—')+'</p>'+
-      '<div class="signatures"><div class="signature"><b>Составил:</b><br>Водитель '+esc(driverName)+'<div class="line">Подпись</div></div>'+
-      '<div class="signature"><b>Согласовано / утверждаю:</b><br>И. о. главного врача<br>'+esc(chief)+'<div class="line">Подпись</div></div></div>'+
-      '</div><script>window.onload=function(){window.print();};<\\/script></body></html>';
+      '<div class="signatures"><div class="signature">Водитель '+esc(driverShort)+'<div class="line">Подпись</div></div>'+
+      '<div class="signature">Главный врач<br>'+esc(chief)+'<div class="line">Подпись</div></div></div>'+
+      '</div></body></html>';
     var w = window.open('','_blank');
     if (!w) { showToast('Разрешите всплывающие окна для печати',true); return; }
     w.onload = function(){ w.print(); };
