@@ -786,7 +786,7 @@
       '.recipient{margin-left:auto;width:78%;line-height:1.55;text-align:right}h1{text-align:center;font-size:17px;margin:10mm 0}'+
       'table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}'+
       '.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.signatures{display:flex;justify-content:space-between;gap:15mm;margin-top:22mm}'+
-      '.signature{width:48%;text-align:left}.line{margin-top:15mm;border-top:1px solid #222;padding-top:4px;text-align:center}'+
+      '.signature{width:48%;text-align:left}.sign-row{display:flex;align-items:flex-end;gap:8px;margin-top:12mm}.line{display:inline-block;flex:0 0 42mm;border-top:1px solid #222;height:1px}'+
       '</style></head><body><div class="sheet">'+
 
       '<div class="recipient"><b>Кому:</b><br>Генеральному директору '+esc(organizationName)+'<br>'+esc(director)+'<br><br><b>От кого:</b><br>От водителя '+esc(driverGenitive)+'</div>'+
@@ -795,8 +795,8 @@
       '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\\n/g,'<br>')+'</p>'+
       '<table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div><p>Примечание: '+esc(r.note||'—')+'</p>'+
-      '<div class="signatures"><div class="signature">Водитель '+esc(driverShort)+'<div class="line">Подпись</div></div>'+
-      '<div class="signature">Главный врач<br>'+esc(chief)+'<div class="line">Подпись</div></div></div>'+
+      '<div class="signatures"><div class="signature">Водитель<div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div>'+
+      '<div class="signature">Главный врач<div class="sign-row"><span class="line"></span><span>'+esc(chief)+'</span></div></div></div>'+
       '</div></body></html>';
     var w = window.open('','_blank');
     if (!w) { showToast('Разрешите всплывающие окна для печати',true); return; }
