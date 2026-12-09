@@ -590,14 +590,14 @@
     if (!driver) { showToast('Выберите водителя', true); return; }
     if (!cars.length) { showToast('Отметьте хотя бы один автомобиль', true); return; }
     if (from && to && from > to) { showToast('Дата начала срока действия позже даты окончания', true); return; }
-    function dateRu(value) { if (!value) return '____.__.2026'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+    function dateRu(value) { if (!value) return '____.__.____'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
     function sheet(car, index) {
       var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
       return '<section class="waybill-sheet">' +
-        '<h1>Путевой лист № ' + esc(number || '________') + ' <span>от «____» __________ 2026 г.</span></h1>' +
+        '<h1>Путевой лист № ' + esc(number || '________') + ' <span>от «____» __________ 20____ г.</span></h1>' +
         '<div class="validity">Срок действия: с ' + dateRu(from) + ' по ' + dateRu(to) + '</div>' +
         '<table class="head-grid"><tr><td colspan="2"><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td colspan="2"><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td colspan="2"><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: __________________<br>Номер водительского удостоверения: __________________</td></tr></table>' +
-        '<table class="trip-table"><colgroup><col style="width:9%"><col style="width:9%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:27%"><col style="width:8%"><col style="width:8%"><col style="width:8%"></colgroup>' +
+        '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
         '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
         '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
         '<tr class="column-numbers"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td></td></tr>' +
