@@ -607,11 +607,18 @@
     }
     var sheets=cars.map(sheet).join('');
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевые листы — ' + esc(driver.name) + '</title><style>' +
-      '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font:8.5px Arial,sans-serif}.waybill-sheet{width:280mm;min-height:194mm;page-break-after:always}.waybill-sheet:last-child{page-break-after:auto}h1{text-align:center;font-size:13px;margin:0 0 2mm}.validity{text-align:center;font-size:9px;margin-bottom:3mm}table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:2mm}td,th{border:1px solid #222;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:600}.head-grid td{height:18mm;line-height:1.3}.trip-table th{height:13mm;font-size:7.5px}.trip-table td{text-align:center}.column-numbers td{height:5mm}.writing-area td{height:75mm}.route-cell{vertical-align:top;padding-top:3mm}.fuel-table th{font-size:7.5px;height:9mm}.fuel-table td{height:10mm}.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;margin-top:5mm;align-items:end}.signatures div{min-height:13mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:7px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:100%;margin:0}.waybill-sheet{width:100%;min-height:0}}' +
-      '</style></head><body>' + sheets + '<script>window.onload=function(){window.print();};<\/script></body></html>';
+      '@page{size:A4 landscape;margin:6mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:8px Arial,sans-serif}.waybill-sheet{width:285mm;min-height:0;page-break-after:always;break-after:page}.waybill-sheet:last-child{page-break-after:auto;break-after:auto}h1{text-align:center;font-size:12px;margin:0 0 1mm}.validity{text-align:center;font-size:8px;margin-bottom:2mm}table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:1mm}td,th{border:1px solid #222;padding:1px 2px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:600}.head-grid td{height:14mm;line-height:1.15}.trip-table th{height:9mm;font-size:6.8px;line-height:1.1}.trip-table td{text-align:center}.column-numbers td{height:4mm}.writing-area td{height:48mm}.route-cell{vertical-align:top;padding-top:2mm}.fuel-table th{font-size:6.5px;height:6mm;line-height:1.1}.fuel-table td{height:6mm}.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6mm;margin-top:2mm;align-items:end}.signatures div{min-height:10mm}.signatures span{display:block;margin-top:2mm}.signatures small{display:block;text-align:center;font-size:6px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0}}' +
+      '</style></head><body>' + sheets + '</body></html>';
     var frame=document.createElement('iframe');frame.style.position='fixed';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
-    var win=frame.contentWindow;win.document.open();win.document.write(doc);win.document.close();
-    setTimeout(function(){try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1500);}},300);
+    var win=frame.contentWindow, printed=false;
+    frame.onload=function(){
+      if(printed)return;
+      printed=true;
+      try{win.focus();win.print();}
+      finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},2000);}
+    };
+    win.document.open();win.document.write(doc);win.document.close();
+    setTimeout(function(){if(!printed && frame.parentNode){printed=true;try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},2000);}}},1200);
   }
 
   function renderDicts() {
