@@ -17,24 +17,7 @@ def get_real_hardware_info():
     info["cpu_cores"] = psutil.cpu_count(logical=False) or 0
     info["cpu_threads"] = psutil.cpu_count(logical=True) or 0
 
-    # MaxPower из системной информации о процессоре (Вт); если ОС не сообщает — оставляем неизвестным.
-    info["cpu_max_power_w"] = None
-    if platform.system() == "Windows":
-        try:
-            power_cmd = "(Get-CimInstance Win32_Processor | Measure-Object -Property MaxPower -Maximum).Maximum"
-            power_result = subprocess.run(
-                ["powershell", "-NoProfile", "-Command", power_cmd],
-                capture_output=True,
-                text=True,
-                timeout=10,
-                check=False,
-            )
-            if power_result.returncode == 0:
-                power_value = power_result.stdout.strip()
-                if power_value.isdigit() and int(power_value) > 0:
-                    info["cpu_max_power_w"] = int(power_value)
-        except (subprocess.SubprocessError, OSError):
-            pass
+    info["cpu_tdp_w"] = None
 
     mem = psutil.virtual_memory()
     info["ram_total_gb"] = round(mem.total / (1024 ** 3), 1)
@@ -115,6 +98,53 @@ def get_passmark_score(cpu_model_name):
         return None
 
 
+def get_cpu_tdp(cpu_model_name):
+    """Ищет TDP процессора в списке PassMark Power Performance."""
+    def normalize(value):
+        value = value.lower().replace("(r)", "").replace("(tm)", "")
+        value = re.sub(r"\\s*@\\s*.*$", "", value)
+        return re.sub(r"[^a-z0-9]+", "", value)
+
+    target = normalize(cpu_model_name)
+    url = "https://www.cpubenchmark.net/power_performance.html"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    }
+
+    try:
+        response = requests.get(url, headers=headers, timeout=15)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+        cpu_list = soup.find("div", id="allcpu")
+        if not cpu_list:
+            return None
+
+        for item in cpu_list.find_all("li"):
+            name_tag = item.find("span", class_="prdname")
+            details_tag = item.find("span", class_="more_details")
+            if not name_tag or not details_tag:
+                continue
+
+            candidate = normalize(name_tag.get_text(" ", strip=True))
+            if candidate != target and not (candidate in target or target in candidate):
+                continue
+
+            details = details_tag.get("onclick", "")
+            values = re.split(r"\\s*,\\s*", details[2:-2]) if len(details) > 4 else []
+            if len(values) > 7:
+                tdp_text = values[7].strip().strip("\\'\\\"")
+                try:
+                    tdp = float(tdp_text)
+                    if tdp > 0:
+                        return int(tdp) if tdp.is_integer() else tdp
+                except ValueError:
+                    pass
+        return None
+    except requests.RequestException as error:
+        print(f"Не удалось получить TDP с PassMark: {error}")
+        return None
+
+
 def calculate_index(info, passmark_score):
     """Вычисляет индекс и красиво выводит результаты в консоль."""
 
@@ -129,10 +159,10 @@ def calculate_index(info, passmark_score):
     print("\n🧩  ПРОЦЕССОР")
     print(f"    Модель:       {info['cpu_model']}")
     print(f"    Ядра / потоки: {info['cpu_cores']} / {info['cpu_threads']}")
-    if info.get("cpu_max_power_w"):
-        print(f"    ⚡ Мощность:    до {info['cpu_max_power_w']} Вт (по данным системы)")
+    if info.get("cpu_tdp_w"):
+        print(f"    ⚡ TDP:         {info['cpu_tdp_w']} Вт (PassMark)")
     else:
-        print("    ⚡ Мощность:    нет данных от системы")
+        print("    ⚡ TDP:         нет данных в базе PassMark")
 
     print("\n🧠  ОПЕРАТИВНАЯ ПАМЯТЬ")
     print(f"    Объём:        {info['ram_total_gb']} ГБ")
@@ -195,4 +225,5 @@ def calculate_index(info, passmark_score):
 if __name__ == "__main__":
     hardware = get_real_hardware_info()
     score = get_passmark_score(hardware["cpu_model"])
+    hardware["cpu_tdp_w"] = get_cpu_tdp(hardware["cpu_model"])
     calculate_index(hardware, score)
