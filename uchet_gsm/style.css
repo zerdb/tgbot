@@ -438,3 +438,60 @@ body[data-theme="clear"] .theme-choice-state { color:#216c55; }
   body[data-theme="clear"] main { padding:12px 9px 28px; }
   body[data-theme="clear"] .card { padding:12px; }
 }
+
+
+/* Компактный переключатель оформления */
+.theme-switcher { display:flex; flex-wrap:wrap; gap:9px; margin:15px 0; }
+.theme-switcher .theme-option {
+  min-height:36px; padding:7px 14px; border:1px solid #cbd9e5;
+  border-radius:7px; background:#edf4f9; color:#315f82; font-weight:700;
+}
+.theme-switcher .theme-option-standard { background:#477fa8; color:#fff; border-color:#477fa8; }
+.theme-switcher .theme-option-clear { background:#27815e; color:#fff; border-color:#27815e; }
+.theme-switcher .theme-option.selected { outline:3px solid rgba(40,70,65,.2); outline-offset:2px; filter:saturate(1.15); }
+.theme-switcher .theme-option:not(.selected) { opacity:.78; }
+.theme-current { color:var(--muted); font-size:13px; }
+
+/* Палитра отдельных действий в альтернативном стиле */
+body[data-theme="clear"] .tab-btn:nth-child(1) { --tab-color:#2878b8; }
+body[data-theme="clear"] .tab-btn:nth-child(2) { --tab-color:#a66b2b; }
+body[data-theme="clear"] .tab-btn:nth-child(3) { --tab-color:#7555a5; }
+body[data-theme="clear"] .tab-btn:nth-child(4) { --tab-color:#27815e; }
+body[data-theme="clear"] .tab-btn:nth-child(5) { --tab-color:#168b91; }
+body[data-theme="clear"] .tab-btn:nth-child(6) { --tab-color:#65758b; }
+body[data-theme="clear"] .tab-btn {
+  color:var(--tab-color); background:#fff; border-color:color-mix(in srgb, var(--tab-color) 35%, white);
+}
+body[data-theme="clear"] .tab-btn.active {
+  color:#fff; background:var(--tab-color); border-color:var(--tab-color);
+}
+body[data-theme="clear"] button { min-height:36px; padding:7px 12px; border-radius:7px; font-size:14px; }
+body[data-theme="clear"] .btn-primary { color:#fff; background:#2878b8; border-color:#21699f; }
+body[data-theme="clear"] .btn-success,
+body[data-theme="clear"] .list-add-button { color:#fff !important; background:#27815e !important; border-color:#206d50 !important; }
+body[data-theme="clear"] .btn-danger { color:#fff; background:#bd4d55; border-color:#a83e46; }
+body[data-theme="clear"] #btn-print-list,
+body[data-theme="clear"] #btn-print-report { color:#fff; background:#7555a5; border-color:#64458f; }
+body[data-theme="clear"] #btn-export,
+body[data-theme="clear"] #btn-backup-export { color:#fff; background:#168b91; border-color:#11777c; }
+body[data-theme="clear"] #btn-clear-filters,
+body[data-theme="clear"] #btn-cancel,
+body[data-theme="clear"] #btn-repair-cancel,
+body[data-theme="clear"] #btn-backup-import { color:#46566b; background:#e9eef4; border-color:#cbd5e0; }
+body[data-theme="clear"] #btn-add-driver { color:#fff; background:#c07835; border-color:#a9652c; }
+body[data-theme="clear"] #btn-add-car { color:#fff; background:#b34f83; border-color:#9c3e70; }
+body[data-theme="clear"] #btn-dict-model-add { color:#fff; background:#2878b8; border-color:#21699f; }
+body[data-theme="clear"] #btn-dict-car-add { color:#fff; background:#27815e; border-color:#206d50; }
+body[data-theme="clear"] #btn-dict-driver-add { color:#fff; background:#c07835; border-color:#a9652c; }
+body[data-theme="clear"] .period-btn { color:#526273; background:#edf1f5; border-color:#d3dce5; }
+body[data-theme="clear"] .period-btn[data-period="today"] { color:#fff; background:#168b91; border-color:#11777c; }
+body[data-theme="clear"] .period-btn[data-period="week"] { color:#fff; background:#2878b8; border-color:#21699f; }
+body[data-theme="clear"] .period-btn[data-period="month"] { color:#fff; background:#7555a5; border-color:#64458f; }
+body[data-theme="clear"] .period-btn[data-period="all"] { color:#fff; background:#65758b; border-color:#536276; }
+body[data-theme="clear"] .period-btn.active { outline:3px solid rgba(30,60,55,.2); outline-offset:2px; filter:brightness(.92); }
+body[data-theme="clear"] button:hover { filter:brightness(.94); }
+body[data-theme="clear"] .theme-switcher .theme-option { min-height:36px; padding:7px 14px; }
+@media(max-width:650px) {
+  body[data-theme="clear"] .tab-btn { min-height:36px; padding:6px 9px; font-size:12px; }
+  body[data-theme="clear"] button { min-height:34px; padding:6px 9px; font-size:13px; }
+}
