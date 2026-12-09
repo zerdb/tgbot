@@ -97,21 +97,34 @@ def get_passmark_score(cpu_model_name):
 
 
 def calculate_index(info, passmark_score):
-    """Вычисляет итоговый индекс производительности."""
-    print("\n--- Результаты ---")
-    print(
-        f"Процессор: {info['cpu_model']} "
-        f"({info['cpu_cores']} ядер / {info['cpu_threads']} потоков)"
-    )
-    print(f"Память: {info['ram_total_gb']} ГБ")
-    print(f"Диск: {info['disk_type']}")
+    """Вычисляет индекс и красиво выводит результаты в консоль."""
+
+    def score_bar(value, width=20):
+        filled = round(max(0, min(100, value)) / 100 * width)
+        return "█" * filled + "░" * (width - filled)
+
+    print("\n" + "═" * 48)
+    print("             🖥️  ИНДЕКС ПРОИЗВОДИТЕЛЬНОСТИ ПК")
+    print("═" * 48)
+
+    print("\n🧩  ПРОЦЕССОР")
+    print(f"    Модель:       {info['cpu_model']}")
+    print(f"    Ядра / потоки: {info['cpu_cores']} / {info['cpu_threads']}")
+
+    print("\n🧠  ОПЕРАТИВНАЯ ПАМЯТЬ")
+    print(f"    Объём:        {info['ram_total_gb']} ГБ")
+
+    print("\n💾  НАКОПИТЕЛЬ")
+    print(f"    Тип диска:    {info['disk_type']}")
 
     if passmark_score:
-        print(f"PassMark CPU Mark: {passmark_score}")
+        print(f"\n🏁  PassMark CPU Mark: {passmark_score:,}".replace(",", " "))
         cpu_score = min(100, round((passmark_score / 50000) * 100))
+        cpu_source = "PassMark"
     else:
-        print("PassMark рейтинг не найден. Используем приблизительную оценку.")
+        print("\n⚠️  PassMark не ответил — оценка CPU приблизительная")
         cpu_score = min(100, info["cpu_cores"] * 5)
+        cpu_source = "по числу физических ядер"
 
     ram_gb = info["ram_total_gb"]
     if ram_gb >= 32:
@@ -135,11 +148,26 @@ def calculate_index(info, passmark_score):
 
     total = round(cpu_score * 0.4 + ram_score * 0.3 + disk_score * 0.3)
 
-    print(f"\nОценка CPU (из 100): {cpu_score}")
-    print(f"Оценка RAM (из 100): {ram_score}")
-    print(f"Оценка диска (из 100): {disk_score}")
-    print(f"ИТОГОВЫЙ ИНДЕКС: {total}/100")
+    print("\n" + "─" * 48)
+    print("📊  ОЦЕНКА КОМПЛЕКТУЮЩИХ")
+    print("─" * 48)
+    print(f"⚙️  CPU   {score_bar(cpu_score)}  {cpu_score:>3}/100")
+    print(f"🧠  RAM   {score_bar(ram_score)}  {ram_score:>3}/100")
+    print(f"💽  Диск  {score_bar(disk_score)}  {disk_score:>3}/100")
+    print(f"\nℹ️  Оценка CPU: {cpu_source}")
 
+    print("\n" + "═" * 48)
+    print(f"🏆  ИТОГОВЫЙ ИНДЕКС:  {total:>3}/100")
+    if total >= 80:
+        verdict = "🚀 Отличная производительность"
+    elif total >= 60:
+        verdict = "👍 Хорошая производительность"
+    elif total >= 40:
+        verdict = "👌 Средняя производительность"
+    else:
+        verdict = "🐢 Базовая производительность"
+    print(f"    {verdict}")
+    print("═" * 48 + "\n")
 
 if __name__ == "__main__":
     hardware = get_real_hardware_info()
