@@ -372,3 +372,12 @@ td.actions button { margin:1px 3px 1px 0; }
 .driver-waybill-car small { color:#718596; font-size:11px; }
 @media(max-width:750px){.driver-waybill-controls{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:480px){.driver-waybill-controls{grid-template-columns:1fr;}}
+
+
+/* Поля карточки водителя */
+.driver-entry-form{display:grid;grid-template-columns:1.4fr .8fr 1.2fr auto;gap:8px;align-items:center}
+.driver-entry-form input{min-width:0;width:100%}
+.driver-dict-item{align-items:center}
+.driver-dict-meta{display:block;color:#718596;font-size:12px;margin-top:3px}
+@media(max-width:850px){.driver-entry-form{grid-template-columns:1fr 1fr}.driver-entry-form button{grid-column:1/-1}}
+@media(max-width:520px){.driver-entry-form{grid-template-columns:1fr}}
