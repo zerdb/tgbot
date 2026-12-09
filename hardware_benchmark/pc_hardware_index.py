@@ -98,67 +98,124 @@ def get_passmark_score(cpu_model_name):
         return None
 
 
-# Проверенные значения TDP для моделей, которые не удалось найти в базе PassMark.
-# Источник для Intel Core i5-7400: Intel ARK, Product ID 97147 — 65 W.
-CPU_TDP_FALLBACK = {
-    "i5-7400": 65,
-}
+def normalize_cpu_name(value):
+    """Нормализует название CPU для точного сопоставления с каталогами производителей."""
+    value = value.lower().replace("(r)", "").replace("(tm)", "")
+    value = re.sub(r"\([^)]*\)", " ", value)
+    value = re.sub(r"\b(cpu|processor|with radeon graphics)\b", " ", value)
+    value = re.sub(r"\s*@\s*.*$", "", value)
+    return re.sub(r"[^a-z0-9]+", "", value)
+
+
+def extract_tdp_from_product_page(html):
+    """Извлекает TDP / Processor Base Power со страницы спецификаций Intel."""
+    soup = BeautifulSoup(html, "html.parser")
+    text = soup.get_text(" ", strip=True)
+    patterns = (
+        r"\bTDP\b\s*[:|]?\s*(\d+(?:\.\d+)?)\s*W\b",
+        r"\bProcessor Base Power\b\s*[:|]?\s*(\d+(?:\.\d+)?)\s*W\b",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            value = float(match.group(1))
+            return int(value) if value.is_integer() else value
+    return None
+
+
+def get_intel_tdp(cpu_model_name, session):
+    """Ищет точную модель на официальном Intel.com и читает её ARK-спецификацию."""
+    # Intel.com search выдаёт ссылки на официальные страницы SKU.
+    search_url = "https://www.intel.com/content/www/us/en/search.html"
+    params = {"q": cpu_model_name, "ws": "products"}
+    response = session.get(search_url, params=params, timeout=20)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    target = normalize_cpu_name(cpu_model_name)
+    product_urls = []
+    for link in soup.find_all("a", href=True):
+        href = link["href"]
+        label = link.get_text(" ", strip=True)
+        if "/products/sku/" not in href and "/ark/products/" not in href:
+            continue
+        if target and target not in normalize_cpu_name(label):
+            continue
+        product_urls.append(requests.compat.urljoin(response.url, href))
+
+    # Некоторые страницы поиска возвращают ссылки без текста — проверяем
+    # только найденные официальные SKU, а совпадение подтверждаем на самой странице.
+    for product_url in dict.fromkeys(product_urls):
+        product_response = session.get(product_url, timeout=20)
+        product_response.raise_for_status()
+        product_soup = BeautifulSoup(product_response.text, "html.parser")
+        page_name = product_soup.title.get_text(" ", strip=True) if product_soup.title else ""
+        if target and target not in normalize_cpu_name(page_name):
+            continue
+        tdp = extract_tdp_from_product_page(product_response.text)
+        if tdp is not None:
+            return tdp
+    return None
+
+
+def get_amd_tdp(cpu_model_name, session):
+    """Ищет точную модель в официальной таблице AMD Processor Specifications."""
+    url = "https://www.amd.com/en/products/specifications/processors.html"
+    response = session.get(url, timeout=25)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    target = normalize_cpu_name(cpu_model_name)
+    for table in soup.find_all("table"):
+        rows = table.find_all("tr")
+        if not rows:
+            continue
+
+        headers = [cell.get_text(" ", strip=True).lower() for cell in rows[0].find_all(["th", "td"])]
+        name_index = next((i for i, h in enumerate(headers) if h == "name"), None)
+        tdp_index = next((i for i, h in enumerate(headers) if "default tdp" in h), None)
+        if name_index is None or tdp_index is None:
+            continue
+
+        for row in rows[1:]:
+            cells = row.find_all(["td", "th"])
+            if max(name_index, tdp_index) >= len(cells):
+                continue
+            product_name = cells[name_index].get_text(" ", strip=True)
+            candidate = normalize_cpu_name(product_name)
+            if candidate != target:
+                continue
+
+            tdp_text = cells[tdp_index].get_text(" ", strip=True)
+            match = re.search(r"(\d+(?:\.\d+)?)\s*W\b", tdp_text, re.IGNORECASE)
+            if match:
+                value = float(match.group(1))
+                return int(value) if value.is_integer() else value
+    return None
 
 
 def get_cpu_tdp(cpu_model_name):
-    """Ищет TDP процессора в списке PassMark Power Performance."""
-    def normalize(value):
-        value = value.lower().replace("(r)", "").replace("(tm)", "")
-        value = re.sub(r"\s*@\s*.*$", "", value)
-        return re.sub(r"[^a-z0-9]+", "", value)
-
-    target = normalize(cpu_model_name)
-
-    # Если модель есть в локальном списке проверенных характеристик, используем её.
-    model_match = re.search(r"\\b(i[3579]-\\d{4,5}[a-z]{0,2})\\b", cpu_model_name, re.IGNORECASE)
-    if model_match:
-        known_tdp = CPU_TDP_FALLBACK.get(model_match.group(1).lower())
-        if known_tdp:
-            return known_tdp
-
-    url = "https://www.cpubenchmark.net/power_performance.html"
+    """Определяет производителя и получает TDP только из официального каталога."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
     }
-
     try:
-        response = requests.get(url, headers=headers, timeout=15)
-        response.raise_for_status()
-        soup = BeautifulSoup(response.text, "html.parser")
-        cpu_list = soup.find("div", id="allcpu")
-        if not cpu_list:
-            return None
-
-        for item in cpu_list.find_all("li"):
-            name_tag = item.find("span", class_="prdname")
-            details_tag = item.find("span", class_="more_details")
-            if not name_tag or not details_tag:
-                continue
-
-            candidate = normalize(name_tag.get_text(" ", strip=True))
-            if candidate != target and not (candidate in target or target in candidate):
-                continue
-
-            details = details_tag.get("onclick", "")
-            values = re.split(r"\s*,\s*", details[2:-2]) if len(details) > 4 else []
-            if len(values) > 7:
-                tdp_text = values[7].strip().strip("\\'\\\"")
-                try:
-                    tdp = float(tdp_text)
-                    if tdp > 0:
-                        return int(tdp) if tdp.is_integer() else tdp
-                except ValueError:
-                    pass
-        return None
+        with requests.Session() as session:
+            session.headers.update(headers)
+            model = cpu_model_name.lower()
+            if "intel" in model:
+                print("🔎 Ищу TDP в официальном каталоге Intel ARK...")
+                value = get_intel_tdp(cpu_model_name, session)
+                return (value, "Intel ARK") if value is not None else (None, None)
+            if "amd" in model or "ryzen" in model or "athlon" in model or "epyc" in model:
+                print("🔎 Ищу TDP в официальном каталоге AMD...")
+                value = get_amd_tdp(cpu_model_name, session)
+                return (value, "AMD") if value is not None else (None, None)
+            print("⚠️ Производитель CPU не распознан — TDP не запрашивался")
+            return None, None
     except requests.RequestException as error:
-        print(f"Не удалось получить TDP с PassMark: {error}")
-        return None
-
+        print(f"⚠️ Не удалось получить TDP с сайта производителя: {error}")
+        return None, None
 
 def calculate_index(info, passmark_score):
     """Вычисляет индекс и красиво выводит результаты в консоль."""
@@ -175,9 +232,9 @@ def calculate_index(info, passmark_score):
     print(f"    Модель:       {info['cpu_model']}")
     print(f"    Ядра / потоки: {info['cpu_cores']} / {info['cpu_threads']}")
     if info.get("cpu_tdp_w"):
-        print(f"    ⚡ TDP:         {info['cpu_tdp_w']} Вт (PassMark)")
+        print(f"    ⚡ TDP:         {info['cpu_tdp_w']} Вт ({info.get('cpu_tdp_source', 'официальный сайт')})")
     else:
-        print("    ⚡ TDP:         нет данных в базе PassMark")
+        print("    ⚡ TDP:         не найден на официальном сайте производителя")
 
     print("\n🧠  ОПЕРАТИВНАЯ ПАМЯТЬ")
     print(f"    Объём:        {info['ram_total_gb']} ГБ")
@@ -240,5 +297,5 @@ def calculate_index(info, passmark_score):
 if __name__ == "__main__":
     hardware = get_real_hardware_info()
     score = get_passmark_score(hardware["cpu_model"])
-    hardware["cpu_tdp_w"] = get_cpu_tdp(hardware["cpu_model"])
+    hardware["cpu_tdp_w"], hardware["cpu_tdp_source"] = get_cpu_tdp(hardware["cpu_model"])
     calculate_index(hardware, score)
