@@ -72,7 +72,7 @@ def get_passmark_cpu_data(cpu_model_name):
     target = normalize_cpu_name(cpu_model_name)
 
     try:
-        print("🔎 Ищу процессор в базе PassMark...")
+        print("🔎 Выполняю поиск модели в базе PassMark...", flush=True)
         lookup_url = base_url + "cpu_lookup.php?cpu=" + quote_plus(cpu_model_name)
         response = requests.get(lookup_url, headers=headers, timeout=20)
         response.raise_for_status()
@@ -231,6 +231,16 @@ def calculate_index(info, passmark_score):
     print("═" * 48 + "\n")
 
 if __name__ == "__main__":
+    print("\\n" + "═" * 48, flush=True)
+    print("       🖥️  АНАЛИЗ КОНФИГУРАЦИИ КОМПЬЮТЕРА", flush=True)
+    print("═" * 48, flush=True)
+    print("🔧 Сбор информации о процессоре, памяти и дисках...", flush=True)
+
     hardware = get_real_hardware_info()
+    print(f"✅ Оборудование обнаружено: {hardware['cpu_model']}", flush=True)
+
+    print("🌐 Поиск процессора и характеристик в базе PassMark...", flush=True)
     score, hardware["cpu_tdp_w"], hardware["cpu_tdp_source"] = get_passmark_cpu_data(hardware["cpu_model"])
+
+    print("📊 Подготовка итогового индекса...", flush=True)
     calculate_index(hardware, score)
