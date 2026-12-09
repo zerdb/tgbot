@@ -239,7 +239,7 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
 
     try:
-        print("\\n" + "═" * 48, flush=True)
+        print("\n" + "═" * 48, flush=True)
         print("       🖥️  АНАЛИЗ КОНФИГУРАЦИИ КОМПЬЮТЕРА", flush=True)
         print("═" * 48, flush=True)
         print("🔧 Сбор информации о процессоре, памяти и дисках...", flush=True)
@@ -253,10 +253,10 @@ if __name__ == "__main__":
         print("📊 Подготовка итогового индекса...", flush=True)
         calculate_index(hardware, score)
     except Exception as error:
-        print(f"\\n❌ Произошла ошибка: {error}", flush=True)
+        print(f"\n❌ Произошла ошибка: {error}", flush=True)
         raise
     finally:
         try:
-            input("\\nНажмите Enter, чтобы закрыть программу...")
+            input("\nНажмите Enter, чтобы закрыть программу...")
         except EOFError:
             pass
