@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261209-driver-waybill">
+<link rel="stylesheet" href="style.css?v=20261209-landscape-driver-fields">
 </head>
 <body>
 
@@ -221,8 +221,10 @@
     <div class="card">
       <h2 style="margin-top:0; color:#1565c0;">Водители</h2>
       <p style="color:#607d8b; margin-top:0;">Список ФИО водителей для выбора в путевом листе.</p>
-      <div class="dict-row-form">
-        <input type="text" id="dict-driver-input" placeholder="Например: Иванов Иван Иванович">
+      <div class="dict-row-form driver-entry-form">
+        <input type="text" id="dict-driver-input" placeholder="Фамилия Имя Отчество">
+        <input type="text" id="dict-driver-personnel" placeholder="Табельный номер">
+        <input type="text" id="dict-driver-license" placeholder="Номер водительского удостоверения">
         <button type="button" id="btn-dict-driver-add" class="btn-primary">Добавить водителя</button>
       </div>
       <ul class="dict-list" id="dict-drivers-list"></ul>
@@ -312,6 +314,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261209-driver-waybill"></script>
+<script src="script.js?v=20261209-landscape-driver-fields"></script>
 </body>
 </html>
