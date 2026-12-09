@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261209-palette2">
+<link rel="stylesheet" href="style.css?v=20261203-2">
 </head>
 <body>
 
@@ -15,7 +15,6 @@
     <button class="tab-btn" data-tab="repairs" type="button">Ремонт</button>
     <button class="tab-btn" data-tab="report" type="button">Отчёты</button>
     <button class="tab-btn" data-tab="dicts" type="button">Справочники</button>
-    <button class="tab-btn" data-tab="settings" type="button">Настройки</button>
     <button class="tab-btn" data-tab="help" type="button">Справка</button>
   </nav>
 </header>
@@ -219,55 +218,6 @@
 
 <section class="screen" id="screen-repairs"><div class="card no-print"><div class="repair-toolbar"><h2>Учёт ремонта автомобилей</h2><button id="btn-repair-new" class="btn-success" type="button">+ Новая служебная записка</button></div><div class="repair-filters"><input id="repair-search" type="search" placeholder="Поиск по автомобилю и неисправности"><select id="repair-filter-car"><option value="">Все автомобили</option></select><select id="repair-filter-status"><option value="">Все статусы</option><option value="required">Требуется ремонт</option><option value="progress">В ремонте</option><option value="done">Отремонтировано</option></select></div></div><div id="repair-editor" class="card" style="display:none;"><h2 id="repair-form-title">Новая служебная записка / ремонт</h2><div class="repair-form-grid"><label>Дата <input type="date" id="repair-date"></label><label>Автомобиль <select id="repair-car"></select></label><label>Статус <select id="repair-status"><option value="required">Требуется ремонт</option><option value="progress">В ремонте</option><option value="done">Отремонтировано</option></select></label></div><label class="repair-wide">Что неисправно / какой ремонт требуется<textarea id="repair-description" rows="2" placeholder="Опишите неисправность и необходимые работы"></textarea></label><h3>Запчасти и работы</h3><div class="table-wrap"><table class="repair-items-table"><thead><tr><th>Наименование</th><th>Кол-во</th><th>Цена за ед.</th><th>Сумма</th><th class="no-print"></th></tr></thead><tbody id="repair-items"></tbody></table></div><button id="btn-repair-add-item" type="button" class="btn-small">+ Добавить позицию</button><div class="repair-total">Итого: <strong id="repair-total">0,00</strong></div><label class="repair-wide">Примечание <textarea id="repair-note" rows="2"></textarea></label><div class="form-actions"><button id="btn-repair-save" class="btn-success" type="button">Сохранить запись</button><button id="btn-repair-cancel" type="button">Отмена</button></div></div><div class="card"><h3>История служебных записок и ремонтов</h3><div class="table-wrap"><table><thead><tr><th>Дата</th><th>Автомобиль</th><th>Неисправность / работы</th><th>Позиций</th><th>Итого</th><th>Статус</th><th class="no-print">Действия</th></tr></thead><tbody id="repairs-body"></tbody></table></div><div id="repairs-empty" class="empty-state" style="display:none;">Записей о ремонте пока нет.</div></div></section>
 
-  <!-- НАСТРОЙКИ -->
-  <section class="screen" id="screen-settings">
-    <div class="card settings-card">
-      <h2>Внешний вид приложения</h2>
-      <p class="settings-intro">Выберите оформление. Изменение влияет только на внешний вид — путевые листы, ремонты и остальные данные останутся без изменений.</p>
-      <p class="settings-intro">Нажмите на маленький квадратик — цвет кнопок и активных элементов изменится. Выбирайте тот, который больше нравится.</p>
-      <div class="color-palette" aria-label="Палитра цветов">
-        <button type="button" class="color-swatch color-swatch-reset" data-color-choice="standard" aria-label="Вернуть исходное оформление" title="Исходное оформление" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#e53935" style="--swatch:#e53935" aria-label="Выбрать цвет #e53935" title="#e53935" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#d81b60" style="--swatch:#d81b60" aria-label="Выбрать цвет #d81b60" title="#d81b60" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#8e24aa" style="--swatch:#8e24aa" aria-label="Выбрать цвет #8e24aa" title="#8e24aa" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#5e35b1" style="--swatch:#5e35b1" aria-label="Выбрать цвет #5e35b1" title="#5e35b1" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#3949ab" style="--swatch:#3949ab" aria-label="Выбрать цвет #3949ab" title="#3949ab" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#1e88e5" style="--swatch:#1e88e5" aria-label="Выбрать цвет #1e88e5" title="#1e88e5" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#039be5" style="--swatch:#039be5" aria-label="Выбрать цвет #039be5" title="#039be5" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#00acc1" style="--swatch:#00acc1" aria-label="Выбрать цвет #00acc1" title="#00acc1" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#00897b" style="--swatch:#00897b" aria-label="Выбрать цвет #00897b" title="#00897b" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#43a047" style="--swatch:#43a047" aria-label="Выбрать цвет #43a047" title="#43a047" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#7cb342" style="--swatch:#7cb342" aria-label="Выбрать цвет #7cb342" title="#7cb342" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#c0ca33" style="--swatch:#c0ca33" aria-label="Выбрать цвет #c0ca33" title="#c0ca33" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#fdd835" style="--swatch:#fdd835" aria-label="Выбрать цвет #fdd835" title="#fdd835" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ffb300" style="--swatch:#ffb300" aria-label="Выбрать цвет #ffb300" title="#ffb300" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#fb8c00" style="--swatch:#fb8c00" aria-label="Выбрать цвет #fb8c00" title="#fb8c00" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#f4511e" style="--swatch:#f4511e" aria-label="Выбрать цвет #f4511e" title="#f4511e" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#6d4c41" style="--swatch:#6d4c41" aria-label="Выбрать цвет #6d4c41" title="#6d4c41" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#757575" style="--swatch:#757575" aria-label="Выбрать цвет #757575" title="#757575" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#546e7a" style="--swatch:#546e7a" aria-label="Выбрать цвет #546e7a" title="#546e7a" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#263238" style="--swatch:#263238" aria-label="Выбрать цвет #263238" title="#263238" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ef5350" style="--swatch:#ef5350" aria-label="Выбрать цвет #ef5350" title="#ef5350" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ec407a" style="--swatch:#ec407a" aria-label="Выбрать цвет #ec407a" title="#ec407a" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ab47bc" style="--swatch:#ab47bc" aria-label="Выбрать цвет #ab47bc" title="#ab47bc" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#7e57c2" style="--swatch:#7e57c2" aria-label="Выбрать цвет #7e57c2" title="#7e57c2" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#5c6bc0" style="--swatch:#5c6bc0" aria-label="Выбрать цвет #5c6bc0" title="#5c6bc0" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#42a5f5" style="--swatch:#42a5f5" aria-label="Выбрать цвет #42a5f5" title="#42a5f5" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#26c6da" style="--swatch:#26c6da" aria-label="Выбрать цвет #26c6da" title="#26c6da" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#26a69a" style="--swatch:#26a69a" aria-label="Выбрать цвет #26a69a" title="#26a69a" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#66bb6a" style="--swatch:#66bb6a" aria-label="Выбрать цвет #66bb6a" title="#66bb6a" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#9ccc65" style="--swatch:#9ccc65" aria-label="Выбрать цвет #9ccc65" title="#9ccc65" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#d4e157" style="--swatch:#d4e157" aria-label="Выбрать цвет #d4e157" title="#d4e157" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ffee58" style="--swatch:#ffee58" aria-label="Выбрать цвет #ffee58" title="#ffee58" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ffca28" style="--swatch:#ffca28" aria-label="Выбрать цвет #ffca28" title="#ffca28" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ffa726" style="--swatch:#ffa726" aria-label="Выбрать цвет #ffa726" title="#ffa726" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#ff7043" style="--swatch:#ff7043" aria-label="Выбрать цвет #ff7043" title="#ff7043" aria-pressed="false"></button>
-        <button type="button" class="color-swatch" data-color-choice="#8d6e63" style="--swatch:#8d6e63" aria-label="Выбрать цвет #8d6e63" title="#8d6e63" aria-pressed="false"></button>
-      </div>
-      <p class="theme-current" id="theme-current" role="status" aria-live="polite">Выберите цвет оформления.</p>
-    </div>
-  </section>
-
   <!-- СПРАВКА -->
   <section class="screen" id="screen-help">
     <div class="card">
@@ -349,6 +299,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261209-palette2"></script>
+<script src="script.js?v=20261203-2"></script>
 </body>
 </html>
