@@ -231,7 +231,7 @@ def calculate_index(info, passmark_score):
     print("═" * 48 + "\n")
 
 if __name__ == "__main__":
-    print("\\n" + "═" * 48, flush=True)
+    print("\n" + "═" * 48, flush=True)
     print("       🖥️  АНАЛИЗ КОНФИГУРАЦИИ КОМПЬЮТЕРА", flush=True)
     print("═" * 48, flush=True)
     print("🔧 Сбор информации о процессоре, памяти и дисках...", flush=True)
