@@ -235,16 +235,28 @@ def calculate_index(info, passmark_score):
     print("═" * 48 + "\n")
 
 if __name__ == "__main__":
-    print("\n" + "═" * 48, flush=True)
-    print("       🖥️  АНАЛИЗ КОНФИГУРАЦИИ КОМПЬЮТЕРА", flush=True)
-    print("═" * 48, flush=True)
-    print("🔧 Сбор информации о процессоре, памяти и дисках...", flush=True)
+    import multiprocessing
+    multiprocessing.freeze_support()
 
-    hardware = get_real_hardware_info()
-    print(f"✅ Оборудование обнаружено: {hardware['cpu_model']}", flush=True)
+    try:
+        print("\\n" + "═" * 48, flush=True)
+        print("       🖥️  АНАЛИЗ КОНФИГУРАЦИИ КОМПЬЮТЕРА", flush=True)
+        print("═" * 48, flush=True)
+        print("🔧 Сбор информации о процессоре, памяти и дисках...", flush=True)
 
-    print("🌐 Поиск процессора и характеристик в базе PassMark...", flush=True)
-    score, hardware["cpu_tdp_w"], hardware["cpu_tdp_source"] = get_passmark_cpu_data(hardware["cpu_model"])
+        hardware = get_real_hardware_info()
+        print(f"✅ Оборудование обнаружено: {hardware['cpu_model']}", flush=True)
 
-    print("📊 Подготовка итогового индекса...", flush=True)
-    calculate_index(hardware, score)
+        print("🌐 Поиск процессора и характеристик в базе PassMark...", flush=True)
+        score, hardware["cpu_tdp_w"], hardware["cpu_tdp_source"] = get_passmark_cpu_data(hardware["cpu_model"])
+
+        print("📊 Подготовка итогового индекса...", flush=True)
+        calculate_index(hardware, score)
+    except Exception as error:
+        print(f"\\n❌ Произошла ошибка: {error}", flush=True)
+        raise
+    finally:
+        try:
+            input("\\nНажмите Enter, чтобы закрыть программу...")
+        except EOFError:
+            pass
