@@ -774,6 +774,7 @@
       '</div><script>window.onload=function(){window.print();};<\\/script></body></html>';
     var w = window.open('','_blank');
     if (!w) { showToast('Разрешите всплывающие окна для печати',true); return; }
+    w.onload = function(){ w.print(); };
     w.document.write(doc);
     w.document.close();
   }
