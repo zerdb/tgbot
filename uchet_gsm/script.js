@@ -175,6 +175,7 @@
       s.classList.toggle('active', s.id === 'screen-' + name);
     });
     if (name === 'list') renderList();
+    if (name === 'waybill-print') renderDriverWaybillBuilder();
     if (name === 'repairs') renderRepairs();
     if (name === 'report') renderReport();
     if (name === 'dicts') renderDicts();
