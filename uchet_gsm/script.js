@@ -781,7 +781,7 @@
     }).join('');
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Служебная записка</title><style>'+
       '@page{size:A4;margin:15mm}body{font:12px Arial;color:#111;line-height:1.4}.sheet{max-width:180mm;margin:auto}'+
-      '.org-header{text-align:center;font-size:10px;line-height:1.35;margin:0 0 7mm}.org-header strong{font-size:12px}.org-header hr{border:0;border-top:1px solid #222;margin:5px 0 0}'+
+      '.org-header{text-align:center;font-size:11px;line-height:1.4;margin:0 0 7mm}.org-header strong{font-size:13px}.org-header hr{border:0;border-top:1px solid #222;margin:6px 0 0}'+
       '.recipient{margin-left:auto;width:78%;line-height:1.55;text-align:right}h1{text-align:center;font-size:17px;margin:10mm 0}'+
       'table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}'+
       '.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.signatures{margin-top:22mm}'+
@@ -794,7 +794,7 @@
       '<p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p>'+
       '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\\n/g,'<br>')+'</p>'+
       '<table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-      '<div class="total">ИТОГО: '+fmtNum(total)+'</div><p>Примечание: '+esc(r.note||'—')+'</p>'+
+      '<div class="total">ИТОГО: '+fmtNum(total)+'</div>'+
       '<div class="signatures"><div class="signature">Водитель<br><div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
       '</div></body></html>';
     var w = window.open('','_blank');
