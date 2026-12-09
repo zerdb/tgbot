@@ -232,6 +232,5 @@ def calculate_index(info, passmark_score):
 
 if __name__ == "__main__":
     hardware = get_real_hardware_info()
-    score = get_passmark_score(hardware["cpu_model"])
-    hardware["cpu_tdp_w"], hardware["cpu_tdp_source"] = get_cpu_tdp(hardware["cpu_model"])
+    score, hardware["cpu_tdp_w"], hardware["cpu_tdp_source"] = get_passmark_cpu_data(hardware["cpu_model"])
     calculate_index(hardware, score)
