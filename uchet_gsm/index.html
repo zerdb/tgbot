@@ -224,17 +224,9 @@
     <div class="card settings-card">
       <h2>Внешний вид приложения</h2>
       <p class="settings-intro">Выберите оформление. Изменение влияет только на внешний вид — путевые листы, ремонты и остальные данные останутся без изменений.</p>
-      <div class="theme-options">
-        <button type="button" class="theme-option" data-theme-choice="standard" aria-pressed="false">
-          <span class="theme-preview theme-preview-standard" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
-          <span class="theme-option-copy"><strong>Стандартный стиль</strong><small>Текущий голубой интерфейс. Оставлен как основной вариант.</small></span>
-          <span class="theme-choice-state">Выбрать</span>
-        </button>
-        <button type="button" class="theme-option" data-theme-choice="clear" aria-pressed="false">
-          <span class="theme-preview theme-preview-clear" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
-          <span class="theme-option-copy"><strong>Понятный и наглядный</strong><small>Более крупные элементы, спокойные цвета, заметные разделы и кнопки.</small></span>
-          <span class="theme-choice-state">Установить стиль</span>
-        </button>
+      <div class="theme-options theme-switcher">
+        <button type="button" class="theme-option theme-option-standard" data-theme-choice="standard" aria-pressed="false">Голубой стандарт</button>
+        <button type="button" class="theme-option theme-option-clear" data-theme-choice="clear" aria-pressed="false">Разноцветные кнопки</button>
       </div>
       <p class="theme-current" id="theme-current" role="status" aria-live="polite">Сейчас используется стандартный стиль.</p>
     </div>
