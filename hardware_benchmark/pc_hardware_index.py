@@ -103,6 +103,7 @@ def normalize_cpu_name(value):
     value = value.lower().replace("(r)", "").replace("(tm)", "")
     value = re.sub(r"\([^)]*\)", " ", value)
     value = re.sub(r"\b(cpu|processor|with radeon graphics)\b", " ", value)
+    value = re.sub(r"\b\d+[- ]core\b", " ", value)
     value = re.sub(r"\s*@\s*.*$", "", value)
     return re.sub(r"[^a-z0-9]+", "", value)
 
@@ -159,40 +160,54 @@ def get_intel_tdp(cpu_model_name, session):
 
 
 def get_amd_tdp(cpu_model_name, session):
-    """Ищет точную модель в официальной таблице AMD Processor Specifications."""
+    """Запрашивает точную модель через официальный AMD Product Specifications."""
     url = "https://www.amd.com/en/products/specifications/processors.html"
-    response = session.get(url, timeout=25)
+    clean_name = re.sub(r"\b\d+[- ]core\b", "", cpu_model_name, flags=re.IGNORECASE)
+    clean_name = re.sub(r"\bprocessor\b", "", clean_name, flags=re.IGNORECASE).strip()
+    response = session.get(url, params={"product-0": clean_name}, timeout=25)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
-
     target = normalize_cpu_name(cpu_model_name)
+
+    # В режиме сравнения AMD выводит название и Default TDP отдельными строками.
+    for table in soup.find_all("table"):
+        selected_name = None
+        for row in table.find_all("tr"):
+            cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"])]
+            if len(cells) < 2:
+                continue
+            label = cells[0].strip().lower()
+            if label == "name":
+                selected_name = cells[1]
+            elif label == "default tdp" and selected_name:
+                if normalize_cpu_name(selected_name) != target:
+                    continue
+                match = re.search(r"(\d+(?:\.\d+)?)\s*W\b", cells[1], re.IGNORECASE)
+                if match:
+                    value = float(match.group(1))
+                    return int(value) if value.is_integer() else value
+
+    # Резервный разбор каталога в виде обычной таблицы.
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
         if not rows:
             continue
-
         headers = [cell.get_text(" ", strip=True).lower() for cell in rows[0].find_all(["th", "td"])]
         name_index = next((i for i, h in enumerate(headers) if h == "name"), None)
         tdp_index = next((i for i, h in enumerate(headers) if "default tdp" in h), None)
         if name_index is None or tdp_index is None:
             continue
-
         for row in rows[1:]:
             cells = row.find_all(["td", "th"])
             if max(name_index, tdp_index) >= len(cells):
                 continue
-            product_name = cells[name_index].get_text(" ", strip=True)
-            candidate = normalize_cpu_name(product_name)
-            if candidate != target:
+            if normalize_cpu_name(cells[name_index].get_text(" ", strip=True)) != target:
                 continue
-
-            tdp_text = cells[tdp_index].get_text(" ", strip=True)
-            match = re.search(r"(\d+(?:\.\d+)?)\s*W\b", tdp_text, re.IGNORECASE)
+            match = re.search(r"(\d+(?:\.\d+)?)\s*W\b", cells[tdp_index].get_text(" ", strip=True), re.IGNORECASE)
             if match:
                 value = float(match.group(1))
                 return int(value) if value.is_integer() else value
     return None
-
 
 def get_cpu_tdp(cpu_model_name):
     """Определяет производителя и получает TDP только из официального каталога."""
