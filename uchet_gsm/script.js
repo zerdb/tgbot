@@ -17,6 +17,27 @@
     reportPeriod: 'month'
   };
 
+  var THEME_KEY = 'uchet_gsm_theme';
+  function applyTheme(theme) {
+    theme = theme === 'clear' ? 'clear' : 'standard';
+    document.body.setAttribute('data-theme', theme);
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
+      var selected = button.getAttribute('data-theme-choice') === theme;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      var state = button.querySelector('.theme-choice-state');
+      if (state) state.textContent = selected ? 'Используется сейчас' : (theme === 'standard' && button.getAttribute('data-theme-choice') === 'clear' ? 'Установить стиль' : 'Выбрать');
+    });
+    var current = document.getElementById('theme-current');
+    if (current) current.textContent = theme === 'clear' ? 'Сейчас используется стиль «Понятный и наглядный».' : 'Сейчас используется стандартный стиль.';
+  }
+  function loadTheme() {
+    var theme = 'standard';
+    try { theme = localStorage.getItem(THEME_KEY) || 'standard'; } catch (e) {}
+    applyTheme(theme);
+  }
+
   function $(id) { return document.getElementById(id); }
 
   function esc(s) {
@@ -168,6 +189,10 @@
 
   // ==== tabs ====
   function switchTab(name) {
+    document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
+      button.addEventListener('click', function () { applyTheme(button.getAttribute('data-theme-choice')); });
+    });
+
     document.querySelectorAll('.tab-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.tab === name);
     });
@@ -178,6 +203,7 @@
     if (name === 'repairs') renderRepairs();
     if (name === 'report') renderReport();
     if (name === 'dicts') renderDicts();
+    if (name === 'settings') applyTheme(document.body.getAttribute('data-theme'));
     if (name === 'add') refreshFormSelects();
     window.scrollTo(0, 0);
   }
@@ -1071,6 +1097,7 @@
   }
 
   // ==== старт ====
+  loadTheme();
   loadFromStorage();
   refreshFormSelects();
   bindEvents();
