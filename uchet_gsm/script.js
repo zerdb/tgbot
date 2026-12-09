@@ -596,7 +596,7 @@
       return '<section class="waybill-sheet">' +
         '<h1>Путевой лист № ' + esc(number || '________') + ' <span>от «____» __________ 20____ г.</span></h1>' +
         '<div class="validity">Срок действия: с ' + dateRu(from) + ' по ' + dateRu(to) + '</div>' +
-        '<table class="head-grid"><tr><td colspan="2"><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td colspan="2"><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td colspan="2"><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: __________________<br>Номер водительского удостоверения: __________________</td></tr></table>' +
+        '<table class="head-grid"><tr><td colspan="2"><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td colspan="2"><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td colspan="2"><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: ' + esc(driver.personnelNumber || '__________________') + '<br>Номер водительского удостоверения: ' + esc(driver.licenseNumber || '__________________') + '</td></tr></table>' +
         '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
         '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
         '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
@@ -607,7 +607,7 @@
     }
     var sheets=cars.map(sheet).join('');
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевые листы — ' + esc(driver.name) + '</title><style>' +
-      '@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font:8.5px Arial,sans-serif}.waybill-sheet{width:194mm;min-height:280mm;page-break-after:always}.waybill-sheet:last-child{page-break-after:auto}h1{text-align:center;font-size:13px;margin:0 0 2mm}.validity{text-align:center;font-size:9px;margin-bottom:3mm}table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:2mm}td,th{border:1px solid #222;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:600}.head-grid td{height:20mm;line-height:1.35}.trip-table th{height:13mm;font-size:7.5px}.trip-table td{text-align:center}.column-numbers td{height:5mm}.writing-area td{height:142mm}.route-cell{vertical-align:top;padding-top:3mm}.fuel-table th{font-size:7.5px;height:9mm}.fuel-table td{height:10mm}.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;margin-top:8mm;align-items:end}.signatures div{min-height:13mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:7px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px}}' +
+      '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font:8.5px Arial,sans-serif}.waybill-sheet{width:280mm;min-height:194mm;page-break-after:always}.waybill-sheet:last-child{page-break-after:auto}h1{text-align:center;font-size:13px;margin:0 0 2mm}.validity{text-align:center;font-size:9px;margin-bottom:3mm}table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:2mm}td,th{border:1px solid #222;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:600}.head-grid td{height:18mm;line-height:1.3}.trip-table th{height:13mm;font-size:7.5px}.trip-table td{text-align:center}.column-numbers td{height:5mm}.writing-area td{height:75mm}.route-cell{vertical-align:top;padding-top:3mm}.fuel-table th{font-size:7.5px;height:9mm}.fuel-table td{height:10mm}.signatures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;margin-top:5mm;align-items:end}.signatures div{min-height:13mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:7px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:100%;margin:0}.waybill-sheet{width:100%;min-height:0}}' +
       '</style></head><body>' + sheets + '<script>window.onload=function(){window.print();};<\/script></body></html>';
     var frame=document.createElement('iframe');frame.style.position='fixed';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
     var win=frame.contentWindow;win.document.open();win.document.write(doc);win.document.close();
@@ -652,7 +652,8 @@
       drvUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного водителя. Добавьте первого выше.</li>';
     } else {
       drvUl.innerHTML = state.drivers.map(function (d) {
-        return '<li><span>' + esc(d.name) + '</span>' +
+        return '<li class="driver-dict-item"><span><b>' + esc(d.name) + '</b><small class="driver-dict-meta">Табельный №: ' + esc(d.personnelNumber || '—') + ' · В/у: ' + esc(d.licenseNumber || '—') + '</small></span>' +
+          '<button class="btn-small" type="button" data-edit-drv="' + d.id + '">Изменить</button> ' +
           '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
       }).join('');
     }
@@ -690,6 +691,18 @@
       });
     });
 
+    drvUl.querySelectorAll('button[data-edit-drv]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var d = state.drivers.find(function (x) { return String(x.id) === String(btn.dataset.editDrv); });
+        if (!d) return;
+        var name = prompt('ФИО водителя:', d.name || ''); if (name === null) return;
+        var personnel = prompt('Табельный номер:', d.personnelNumber || ''); if (personnel === null) return;
+        var license = prompt('Номер водительского удостоверения:', d.licenseNumber || ''); if (license === null) return;
+        if (!name.trim()) { showToast('ФИО не может быть пустым', true); return; }
+        d.name = name.trim(); d.personnelNumber = personnel.trim(); d.licenseNumber = license.trim();
+        saveToStorage(); renderDicts(); refreshFormSelects(); showToast('Данные водителя обновлены');
+      });
+    });
     drvUl.querySelectorAll('button[data-del-drv]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = parseInt(btn.dataset.delDrv, 10);
@@ -734,13 +747,15 @@
 
   function addDriverFromDict() {
     var name = $('dict-driver-input').value.trim();
+    var personnelNumber = $('dict-driver-personnel').value.trim();
+    var licenseNumber = $('dict-driver-license').value.trim();
     if (!name) { showToast('Введите ФИО водителя', true); return; }
-    state.drivers.push({ id: Date.now(), name: name });
+    state.drivers.push({ id: Date.now(), name: name, personnelNumber: personnelNumber, licenseNumber: licenseNumber });
     saveToStorage();
     $('dict-driver-input').value = '';
-    renderDicts();
-    refreshFormSelects();
-    showToast('Водитель добавлен');
+    $('dict-driver-personnel').value = '';
+    $('dict-driver-license').value = '';
+    renderDicts(); refreshFormSelects(); showToast('Водитель добавлен');
   }
 
   function quickAddCar() {
@@ -765,7 +780,9 @@
     name = name.trim();
     if (!name) return;
     var id = Date.now();
-    state.drivers.push({ id: id, name: name });
+    var personnelNumber = prompt('Табельный номер водителя:', '') || '';
+    var licenseNumber = prompt('Номер водительского удостоверения:', '') || '';
+    state.drivers.push({ id: id, name: name, personnelNumber: personnelNumber.trim(), licenseNumber: licenseNumber.trim() });
     saveToStorage();
     refreshFormSelects();
     $('f-driver').value = String(id);
