@@ -971,7 +971,6 @@
   clearForm();
   renderList();
   renderDicts();
-  renderFleet();
 
   // если нет данных — создадим примеры справочников, чтобы сразу было понятнее
   if (state.cars.length === 0 && state.drivers.length === 0 && state.waybills.length === 0) {
