@@ -577,8 +577,21 @@
     var selectedCars = Array.prototype.slice.call(carsBox.querySelectorAll('input:checked')).map(function(x){return String(x.value);});
     carsBox.innerHTML = state.cars.length ? state.cars.map(function(c) {
       var model = state.models.find(function(m){return String(m.id)===String(c.modelId);});
-      return '<label class="driver-waybill-car"><input type="checkbox" value="' + c.id + '"' + (selectedCars.indexOf(String(c.id))>=0?' checked':'') + '><span><b>' + esc(c.name) + '</b><small>' + esc(model ? model.name : 'Модель не указана') + '</small></span></label>';
+      var assigned = selectedDriver && String(c.driverId) === String(selectedDriver);
+      var checked = selectedCars.length ? selectedCars.indexOf(String(c.id)) >= 0 : !!assigned;
+      var image = model && model.image
+        ? '<img class="driver-waybill-car-image" src="' + esc(model.image) + '" alt="">'
+        : '<span class="driver-waybill-car-image driver-waybill-car-placeholder" aria-hidden="true">🚘</span>';
+      return '<label class="driver-waybill-car">' + image + '<input type="checkbox" value="' + c.id + '"' + (checked ? ' checked' : '') + '><span><b>' + esc(c.name) + '</b><small>' + esc(model ? model.name : 'Модель не указана') + (assigned ? ' · закреплённый автомобиль' : '') + '</small></span></label>';
     }).join('') : '<span>Сначала добавьте автомобили в справочник.</span>';
+
+    driverSelect.onchange = function() {
+      var id = this.value;
+      carsBox.querySelectorAll('input[type="checkbox"]').forEach(function(input) {
+        var car = state.cars.find(function(c){return String(c.id) === String(input.value);});
+        input.checked = !!(id && car && String(car.driverId) === String(id));
+      });
+    };
   }
 
   function printDriverWaybills() {
