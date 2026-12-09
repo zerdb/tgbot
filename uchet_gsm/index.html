@@ -224,11 +224,47 @@
     <div class="card settings-card">
       <h2>Внешний вид приложения</h2>
       <p class="settings-intro">Выберите оформление. Изменение влияет только на внешний вид — путевые листы, ремонты и остальные данные останутся без изменений.</p>
-      <div class="theme-options theme-switcher">
-        <button type="button" class="theme-option theme-option-standard" data-theme-choice="standard" aria-pressed="false">Голубой стандарт</button>
-        <button type="button" class="theme-option theme-option-clear" data-theme-choice="clear" aria-pressed="false">Разноцветные кнопки</button>
+      <p class="settings-intro">Нажмите на маленький квадратик — цвет кнопок и активных элементов изменится. Выбирайте тот, который больше нравится.</p>
+      <div class="color-palette" aria-label="Палитра цветов">
+        <button type="button" class="color-swatch color-swatch-reset" data-color-choice="standard" aria-label="Вернуть исходное оформление" title="Исходное оформление" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#e53935" style="--swatch:#e53935" aria-label="Выбрать цвет #e53935" title="#e53935" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#d81b60" style="--swatch:#d81b60" aria-label="Выбрать цвет #d81b60" title="#d81b60" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#8e24aa" style="--swatch:#8e24aa" aria-label="Выбрать цвет #8e24aa" title="#8e24aa" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#5e35b1" style="--swatch:#5e35b1" aria-label="Выбрать цвет #5e35b1" title="#5e35b1" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#3949ab" style="--swatch:#3949ab" aria-label="Выбрать цвет #3949ab" title="#3949ab" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#1e88e5" style="--swatch:#1e88e5" aria-label="Выбрать цвет #1e88e5" title="#1e88e5" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#039be5" style="--swatch:#039be5" aria-label="Выбрать цвет #039be5" title="#039be5" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#00acc1" style="--swatch:#00acc1" aria-label="Выбрать цвет #00acc1" title="#00acc1" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#00897b" style="--swatch:#00897b" aria-label="Выбрать цвет #00897b" title="#00897b" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#43a047" style="--swatch:#43a047" aria-label="Выбрать цвет #43a047" title="#43a047" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#7cb342" style="--swatch:#7cb342" aria-label="Выбрать цвет #7cb342" title="#7cb342" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#c0ca33" style="--swatch:#c0ca33" aria-label="Выбрать цвет #c0ca33" title="#c0ca33" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#fdd835" style="--swatch:#fdd835" aria-label="Выбрать цвет #fdd835" title="#fdd835" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ffb300" style="--swatch:#ffb300" aria-label="Выбрать цвет #ffb300" title="#ffb300" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#fb8c00" style="--swatch:#fb8c00" aria-label="Выбрать цвет #fb8c00" title="#fb8c00" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#f4511e" style="--swatch:#f4511e" aria-label="Выбрать цвет #f4511e" title="#f4511e" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#6d4c41" style="--swatch:#6d4c41" aria-label="Выбрать цвет #6d4c41" title="#6d4c41" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#757575" style="--swatch:#757575" aria-label="Выбрать цвет #757575" title="#757575" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#546e7a" style="--swatch:#546e7a" aria-label="Выбрать цвет #546e7a" title="#546e7a" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#263238" style="--swatch:#263238" aria-label="Выбрать цвет #263238" title="#263238" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ef5350" style="--swatch:#ef5350" aria-label="Выбрать цвет #ef5350" title="#ef5350" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ec407a" style="--swatch:#ec407a" aria-label="Выбрать цвет #ec407a" title="#ec407a" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ab47bc" style="--swatch:#ab47bc" aria-label="Выбрать цвет #ab47bc" title="#ab47bc" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#7e57c2" style="--swatch:#7e57c2" aria-label="Выбрать цвет #7e57c2" title="#7e57c2" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#5c6bc0" style="--swatch:#5c6bc0" aria-label="Выбрать цвет #5c6bc0" title="#5c6bc0" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#42a5f5" style="--swatch:#42a5f5" aria-label="Выбрать цвет #42a5f5" title="#42a5f5" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#26c6da" style="--swatch:#26c6da" aria-label="Выбрать цвет #26c6da" title="#26c6da" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#26a69a" style="--swatch:#26a69a" aria-label="Выбрать цвет #26a69a" title="#26a69a" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#66bb6a" style="--swatch:#66bb6a" aria-label="Выбрать цвет #66bb6a" title="#66bb6a" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#9ccc65" style="--swatch:#9ccc65" aria-label="Выбрать цвет #9ccc65" title="#9ccc65" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#d4e157" style="--swatch:#d4e157" aria-label="Выбрать цвет #d4e157" title="#d4e157" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ffee58" style="--swatch:#ffee58" aria-label="Выбрать цвет #ffee58" title="#ffee58" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ffca28" style="--swatch:#ffca28" aria-label="Выбрать цвет #ffca28" title="#ffca28" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ffa726" style="--swatch:#ffa726" aria-label="Выбрать цвет #ffa726" title="#ffa726" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#ff7043" style="--swatch:#ff7043" aria-label="Выбрать цвет #ff7043" title="#ff7043" aria-pressed="false"></button>
+        <button type="button" class="color-swatch" data-color-choice="#8d6e63" style="--swatch:#8d6e63" aria-label="Выбрать цвет #8d6e63" title="#8d6e63" aria-pressed="false"></button>
       </div>
-      <p class="theme-current" id="theme-current" role="status" aria-live="polite">Сейчас используется стандартный стиль.</p>
+      <p class="theme-current" id="theme-current" role="status" aria-live="polite">Выберите цвет оформления.</p>
     </div>
   </section>
 
