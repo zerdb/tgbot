@@ -179,6 +179,17 @@
 
   <!-- СПРАВОЧНИКИ -->
   <section class="screen" id="screen-dicts">
+    <div class="card organization-dict">
+      <h2 style="margin-top:0;">Реквизиты организации для служебных записок</h2>
+      <p>Эти сведения автоматически подставляются в шапку и подписи служебной записки.</p>
+      <div class="organization-fields">
+        <label>Наименование организации<input type="text" id="dict-org-name" placeholder="Полное наименование организации"></label>
+        <label>Генеральный директор<input type="text" id="dict-org-director" placeholder="Фамилия Имя Отчество"></label>
+        <label>Главный врач<input type="text" id="dict-org-chief" placeholder="Фамилия Имя Отчество"></label>
+      </div>
+      <button type="button" id="btn-org-save" class="btn-success">Сохранить реквизиты</button>
+    </div>
+
     <div class="card">
       <h2 style="margin-top:0; color:#1565c0;">Модели автомобилей и нормы газа</h2>
       <p style="color:#607d8b; margin-top:0;">Добавьте модель и норму один раз — все автомобили этой модели будут использовать её.</p>
