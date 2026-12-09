@@ -349,3 +349,11 @@ td.actions button { margin:1px 3px 1px 0; }
   border-left:5px solid #d69a4d !important;
   box-shadow:0 1px 3px rgba(130,85,35,.08);
 }
+
+
+/* Реквизиты организации для служебных записок */
+.organization-dict { border-top:3px solid #d69a4d; }
+.organization-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0; }
+.organization-fields label { display:flex; flex-direction:column; gap:5px; color:#405d76; font-size:13px; font-weight:700; }
+.organization-fields input { width:100%; }
+@media(max-width:650px){ .organization-fields { grid-template-columns:1fr; } }
