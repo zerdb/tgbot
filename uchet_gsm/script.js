@@ -18,24 +18,27 @@
   };
 
   var THEME_KEY = 'uchet_gsm_theme';
-  function applyTheme(theme) {
-    theme = theme === 'clear' ? 'clear' : 'standard';
-    document.body.setAttribute('data-theme', theme);
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
-    document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
-      var selected = button.getAttribute('data-theme-choice') === theme;
+  var THEME_COLORS = ["#e53935","#d81b60","#8e24aa","#5e35b1","#3949ab","#1e88e5","#039be5","#00acc1","#00897b","#43a047","#7cb342","#c0ca33","#fdd835","#ffb300","#fb8c00","#f4511e","#6d4c41","#757575","#546e7a","#263238","#ef5350","#ec407a","#ab47bc","#7e57c2","#5c6bc0","#42a5f5","#26c6da","#26a69a","#66bb6a","#9ccc65","#d4e157","#ffee58","#ffca28","#ffa726","#ff7043","#8d6e63"];
+  function applyTheme(choice) {
+    var isStandard = choice === 'standard' || !/^#[0-9a-f]{6}$/i.test(String(choice));
+    var color = isStandard ? '' : String(choice).toLowerCase();
+    document.body.setAttribute('data-theme', isStandard ? 'standard' : 'clear');
+    if (color) document.body.style.setProperty('--chosen-accent', color);
+    else document.body.style.removeProperty('--chosen-accent');
+    try { localStorage.setItem(THEME_KEY, isStandard ? 'standard' : color); } catch (e) {}
+    document.querySelectorAll('[data-color-choice]').forEach(function (button) {
+      var selected = button.getAttribute('data-color-choice') === (isStandard ? 'standard' : color);
       button.classList.toggle('selected', selected);
       button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-      var state = button.querySelector('.theme-choice-state');
-      if (state) state.textContent = selected ? 'Используется сейчас' : (theme === 'standard' && button.getAttribute('data-theme-choice') === 'clear' ? 'Установить стиль' : 'Выбрать');
     });
     var current = document.getElementById('theme-current');
-    if (current) current.textContent = theme === 'clear' ? 'Сейчас используется стиль «Понятный и наглядный».' : 'Сейчас используется стандартный стиль.';
+    if (current) current.textContent = isStandard ? 'Используется исходное оформление.' : 'Цвет оформления выбран.';
   }
   function loadTheme() {
-    var theme = 'standard';
-    try { theme = localStorage.getItem(THEME_KEY) || 'standard'; } catch (e) {}
-    applyTheme(theme);
+    var saved = 'standard';
+    try { saved = localStorage.getItem(THEME_KEY) || 'standard'; } catch (e) {}
+    if (saved === 'clear') saved = '#27815e';
+    applyTheme(saved);
   }
 
   function $(id) { return document.getElementById(id); }
@@ -189,10 +192,6 @@
 
   // ==== tabs ====
   function switchTab(name) {
-    document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
-      button.addEventListener('click', function () { applyTheme(button.getAttribute('data-theme-choice')); });
-    });
-
     document.querySelectorAll('.tab-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.tab === name);
     });
@@ -978,6 +977,10 @@
 
   // ==== привязка событий ====
   function bindEvents() {
+    document.querySelectorAll('[data-color-choice]').forEach(function (button) {
+      button.addEventListener('click', function () { applyTheme(button.getAttribute('data-color-choice')); });
+    });
+
     document.querySelectorAll('.tab-btn').forEach(function (b) {
       b.addEventListener('click', function () { switchTab(b.dataset.tab); });
     });
