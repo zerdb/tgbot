@@ -357,3 +357,84 @@ td.actions button { margin:1px 3px 1px 0; }
 .organization-fields label { display:flex; flex-direction:column; gap:5px; color:#405d76; font-size:13px; font-weight:700; }
 .organization-fields input { width:100%; }
 @media(max-width:650px){ .organization-fields { grid-template-columns:1fr; } }
+
+
+/* Альтернативное оформление «Понятный и наглядный».
+   Стандартный стиль остаётся неизменным и используется по умолчанию. */
+body[data-theme="clear"] {
+  --blue:#286c68; --blue-dark:#1d5653; --blue-soft:#e6f2ef; --blue-line:#c8dfd9;
+  --ink:#263d3b; --muted:#607875; --border:#d4e2de; --surface:#fff; --surface-soft:#f4f8f6;
+  --green:#27815e; --red:#b94f4f;
+  background:#f1f5f3; color:#263d3b; font-size:15px;
+}
+body[data-theme="clear"] .app-header {
+  padding:18px 24px 14px; background:#fff; border-bottom:3px solid #d5e8e2;
+  box-shadow:0 3px 12px rgba(32,75,67,.08);
+}
+body[data-theme="clear"] .app-header h1 { color:#245d58; font-size:25px; }
+body[data-theme="clear"] .tabs { gap:8px; }
+body[data-theme="clear"] .tab-btn {
+  min-height:42px; padding:8px 17px; color:#315d58; background:#edf4f1;
+  border:1px solid #d5e4df; border-radius:9px; font-size:15px; font-weight:700;
+}
+body[data-theme="clear"] .tab-btn:hover { background:#deeee8; }
+body[data-theme="clear"] .tab-btn.active {
+  color:#fff; background:#286c68; border-color:#286c68; box-shadow:0 2px 5px rgba(40,108,104,.2);
+}
+body[data-theme="clear"] main { padding:20px 24px 40px; }
+body[data-theme="clear"] .card {
+  margin-bottom:18px; padding:19px; border:1px solid #d7e4df;
+  border-radius:13px; box-shadow:0 3px 12px rgba(40,75,65,.055);
+}
+body[data-theme="clear"] .card > h2,
+body[data-theme="clear"] .card > h3 {
+  padding:11px 14px; color:#245d58; background:#eaf4f0;
+  border:1px solid #d1e5dc; border-left:5px solid #4f9a82;
+  border-radius:8px; font-size:18px;
+}
+body[data-theme="clear"] button {
+  min-height:40px; padding:8px 14px; color:#31534f; background:#edf4f1;
+  border:1px solid #cbded7; border-radius:8px; font-weight:600;
+}
+body[data-theme="clear"] button:hover { background:#deeee7; border-color:#9fc7b8; }
+body[data-theme="clear"] .btn-primary { color:#fff; background:#286c68; border-color:#286c68; }
+body[data-theme="clear"] .btn-primary:hover { color:#fff; background:#1d5653; }
+body[data-theme="clear"] .btn-success,
+body[data-theme="clear"] .list-add-button { color:#fff !important; background:#27815e !important; border-color:#216d50 !important; }
+body[data-theme="clear"] .btn-success:hover,
+body[data-theme="clear"] .list-add-button:hover { background:#206d50 !important; }
+body[data-theme="clear"] .btn-danger { color:#fff; background:#b94f4f; border-color:#a74343; }
+body[data-theme="clear"] input,
+body[data-theme="clear"] select,
+body[data-theme="clear"] textarea {
+  min-height:40px; padding:8px 11px; border:1px solid #bdcec8; border-radius:8px; font-size:15px;
+}
+body[data-theme="clear"] .field {
+  padding:11px; margin-bottom:12px; background:#f7faf8; border:1px solid #dce8e3; border-radius:9px;
+}
+body[data-theme="clear"] .field label { color:#315c55; font-size:14px; }
+body[data-theme="clear"] .field .hint { color:#607d75; font-size:12px; }
+body[data-theme="clear"] table { font-size:14px; }
+body[data-theme="clear"] th,
+body[data-theme="clear"] td { padding:10px 11px; border-color:#dbe6e1; }
+body[data-theme="clear"] thead th { color:#245d58; background:#e5f1ec; }
+body[data-theme="clear"] tbody tr:nth-child(even) td { background:#f5f9f6; }
+body[data-theme="clear"] tbody tr:hover td { background:#eaf4ef; }
+body[data-theme="clear"] .filters { padding:13px; background:#edf4f1; border-color:#d5e4de; border-radius:10px; }
+body[data-theme="clear"] .empty-state { background:#f7faf8; border-color:#c8dbd2; border-radius:11px; }
+body[data-theme="clear"] .calc-block { background:#eaf4ef; border-color:#cfe3d8; border-left-color:#4f9a82; border-radius:9px; }
+body[data-theme="clear"] .calc-block h3 { color:#245d58; }
+body[data-theme="clear"] .repair-toolbar,
+body[data-theme="clear"] .repair-filters { gap:10px; }
+body[data-theme="clear"] .btn-small { min-height:34px; padding:6px 10px; font-size:13px; }
+body[data-theme="clear"] .theme-option { color:#263d3b; background:#fff; }
+body[data-theme="clear"] .theme-option:hover { background:#f2f8f5; }
+body[data-theme="clear"] .theme-option.selected { background:#edf7f2; border-color:#398b70; }
+body[data-theme="clear"] .theme-choice-state { color:#216c55; }
+@media(max-width:650px) {
+  body[data-theme="clear"] .app-header { padding:13px 12px 11px; }
+  body[data-theme="clear"] .app-header h1 { font-size:21px; }
+  body[data-theme="clear"] .tab-btn { min-height:40px; padding:7px 10px; font-size:13px; }
+  body[data-theme="clear"] main { padding:12px 9px 28px; }
+  body[data-theme="clear"] .card { padding:12px; }
+}
