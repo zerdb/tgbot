@@ -174,7 +174,6 @@
     });
     if (name === 'list') renderList();
     if (name === 'repairs') renderRepairs();
-    if (name === 'fleet') renderFleet();
     if (name === 'report') renderReport();
     if (name === 'dicts') renderDicts();
     if (name === 'add') refreshFormSelects();
@@ -733,53 +732,6 @@
 
   function printRepair(id){var r=state.repairs.find(function(x){return String(x.id)===String(id);});if(!r)return;var total=repairTotal(r.items),rows=(r.items||[]).map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum(x.qty*x.price)+'</td></tr>';}).join(''),doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Служебная записка</title><style>@page{size:A4;margin:15mm}body{font:12px Arial;color:#111}.sheet{max-width:180mm;margin:auto}h1{text-align:center;font-size:18px;margin:12mm 0 8mm}table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.sign{display:flex;justify-content:space-between;margin-top:22mm}.line{border-top:1px solid #222;width:42%;text-align:center;padding-top:5px}</style></head><body><div class="sheet"><p>Кому: ______________________________</p><p>От кого: ____________________________</p><h1>СЛУЖЕБНАЯ ЗАПИСКА<br>о необходимости ремонта автомобиля</h1><p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p><p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':<br><br>'+esc(r.description).replace(/\n/g,'<br>')+'</p><table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">ИТОГО: '+fmtNum(total)+'</div><p>Примечание: '+esc(r.note||'—')+'</p><div class="sign"><div class="line">Составил</div><div class="line">Согласовано / утверждаю</div></div></div><script>window.onload=function(){window.print();};<\/script></body></html>';var w=window.open('','_blank');if(!w){showToast('Разрешите всплывающие окна для печати',true);return;}w.document.write(doc);w.document.close();}
 
-  // ==== автопарк, карточки и стоимость содержания ====
-  var activeVehicleCardId = null;
-  function carStats(car){
-    var rows=state.waybills.filter(function(w){return String(w.carId)===String(car.id);});
-    var distance=0,gasLitres=0;
-    rows.forEach(function(w){var c=calc(w);distance+=Math.max(0,c.distance);gasLitres+=Math.max(0,c.fuelFact);});
-    var petrolMap=petrolByWaybill(rows),petrolLitres=Object.keys(petrolMap).reduce(function(sum,id){return sum+petrolMap[id];},0);
-    var currentOdo=rows.reduce(function(max,w){return Math.max(max,Number(w.odoEnd)||0);},0);
-    return {distance:distance,gasLitres:gasLitres,petrolLitres:petrolLitres,currentOdo:currentOdo};
-  }
-  function serviceState(car,stats){
-    var warnings=[],dueOdo=car.serviceDueOdo==null||car.serviceDueOdo===''?null:Number(car.serviceDueOdo),remaining=dueOdo==null?null:dueOdo-stats.currentOdo;
-    if(remaining!==null){if(remaining<=0)warnings.push('ТО просрочено по пробегу на '+fmtNum(Math.abs(remaining),0)+' км');else if(remaining<=500)warnings.push('До ТО осталось '+fmtNum(remaining,0)+' км');}
-    if(car.serviceDueDate){var today=new Date(todayISO()+'T00:00:00'),due=new Date(car.serviceDueDate+'T00:00:00'),days=Math.ceil((due-today)/86400000);if(days<0)warnings.push('ТО просрочено на '+Math.abs(days)+' дн.');else if(days<=30)warnings.push('ТО по дате через '+days+' дн.');}
-    return {warnings:warnings};
-  }
-  function renderFleet(){
-    if(!$('fleet-cards'))return;
-    $('fleet-empty').style.display=state.cars.length?'none':'block';
-    $('fleet-cards').innerHTML=state.cars.map(function(car){
-      var st=carStats(car),service=serviceState(car,st),model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
-      var alert=service.warnings.length?'<div class="fleet-alert">'+service.warnings.map(esc).join('<br>')+'</div>':'<div class="fleet-ok">Напоминаний о ТО нет</div>';
-      return '<article class="fleet-card"><div class="fleet-card-head"><div><h3>'+esc(car.name)+'</h3><span>'+esc(model?model.name:'Модель не указана')+'</span></div><b class="fleet-odo">'+fmtNum(st.currentOdo,0)+' км</b></div>'+alert+
-       '<div class="fleet-mini-stats"><div><small>Пробег по путевым</small><b>'+fmtNum(st.distance,0)+' км</b></div></div>'+
-       '<button type="button" class="btn-primary" data-open-vehicle="'+car.id+'">Открыть карточку</button></article>';
-    }).join('');
-    $('fleet-cards').querySelectorAll('[data-open-vehicle]').forEach(function(btn){btn.addEventListener('click',function(){openVehicleCard(btn.dataset.openVehicle);});});
-  }
-  function openVehicleCard(id){
-    var car=state.cars.find(function(c){return String(c.id)===String(id);});if(!car)return;
-    activeVehicleCardId=car.id;var st=carStats(car),service=serviceState(car,st);
-    $('vehicle-card-title').textContent='Карточка: '+car.name;
-    $('vehicle-card-stats').innerHTML='<div class="vehicle-stat"><small>Текущий одометр</small><b>'+fmtNum(st.currentOdo,0)+' км</b></div><div class="vehicle-stat"><small>Пробег по путевым</small><b>'+fmtNum(st.distance,0)+' км</b></div><div class="vehicle-stat"><small>Расход газа</small><b>'+fmtNum(st.gasLitres)+' л</b></div><div class="vehicle-stat"><small>Бензин</small><b>'+fmtNum(st.petrolLitres)+' л</b></div>';
-    $('vc-vin').value=car.vin||'';$('vc-year').value=car.year||'';$('vc-due-odo').value=car.serviceDueOdo==null?'':car.serviceDueOdo;$('vc-due-date').value=car.serviceDueDate||'';
-    $('vehicle-card-stats').insertAdjacentHTML('beforeend','<div class="vehicle-service-note '+(service.warnings.length?'is-warning':'')+'">'+esc(service.warnings.length?service.warnings.join(' • '):'Срок ТО не приближается или дата/пробег не заданы')+'</div>');
-    $('vehicle-card-overlay').classList.add('show');
-  }
-  function closeVehicleCard(){$('vehicle-card-overlay').classList.remove('show');activeVehicleCardId=null;}
-  function saveVehicleCard(){
-    var car=state.cars.find(function(c){return String(c.id)===String(activeVehicleCardId);});if(!car)return;
-    var year=$('vc-year').value.trim(),dueOdo=$('vc-due-odo').value.trim();
-    if(year&&(Number(year)<1900||Number(year)>2100)){showToast('Проверьте год выпуска',true);return;}
-    if([dueOdo].some(function(v){return v!==''&&(!isFinite(Number(v))||Number(v)<0);})){showToast('Пробег ТО не может быть отрицательным',true);return;}
-    car.vin=$('vc-vin').value.trim();car.year=year?Number(year):null;car.serviceDueOdo=dueOdo?Number(dueOdo):null;car.serviceDueDate=$('vc-due-date').value||'';
-    saveToStorage();closeVehicleCard();renderFleet();showToast('Карточка автомобиля сохранена');
-  }
-
   // ==== отчёт ====
   function getReportRange() {
     var from = '', to = '';
@@ -927,12 +879,8 @@
     $('repair-filter-car').addEventListener('change',function(){renderRepairs();if(this.value)showRepairCarDetails(this.value);});
     $('repair-detail-close').addEventListener('click',closeRepairDetails);
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRepairDetails();closeVehicleCard();}});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRepairDetails();});
     $('btn-backup-export').addEventListener('click',exportBackup);
-    $('vehicle-card-close').addEventListener('click',closeVehicleCard);
-    $('vehicle-card-close-bottom').addEventListener('click',closeVehicleCard);
-    $('vehicle-card-save').addEventListener('click',saveVehicleCard);
-    $('vehicle-card-overlay').addEventListener('click',function(e){if(e.target===this)closeVehicleCard();});
     $('btn-backup-import').addEventListener('click',function(){$('backup-file').click();});
     $('backup-file').addEventListener('change',importBackup);
     $('btn-clear-filters').addEventListener('click', function () {
