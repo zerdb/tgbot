@@ -17,6 +17,25 @@ def get_real_hardware_info():
     info["cpu_cores"] = psutil.cpu_count(logical=False) or 0
     info["cpu_threads"] = psutil.cpu_count(logical=True) or 0
 
+    # MaxPower из системной информации о процессоре (Вт); если ОС не сообщает — оставляем неизвестным.
+    info["cpu_max_power_w"] = None
+    if platform.system() == "Windows":
+        try:
+            power_cmd = "(Get-CimInstance Win32_Processor | Measure-Object -Property MaxPower -Maximum).Maximum"
+            power_result = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", power_cmd],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            if power_result.returncode == 0:
+                power_value = power_result.stdout.strip()
+                if power_value.isdigit() and int(power_value) > 0:
+                    info["cpu_max_power_w"] = int(power_value)
+        except (subprocess.SubprocessError, OSError):
+            pass
+
     mem = psutil.virtual_memory()
     info["ram_total_gb"] = round(mem.total / (1024 ** 3), 1)
 
@@ -110,6 +129,10 @@ def calculate_index(info, passmark_score):
     print("\n🧩  ПРОЦЕССОР")
     print(f"    Модель:       {info['cpu_model']}")
     print(f"    Ядра / потоки: {info['cpu_cores']} / {info['cpu_threads']}")
+    if info.get("cpu_max_power_w"):
+        print(f"    ⚡ Мощность:    до {info['cpu_max_power_w']} Вт (по данным системы)")
+    else:
+        print("    ⚡ Мощность:    нет данных от системы")
 
     print("\n🧠  ОПЕРАТИВНАЯ ПАМЯТЬ")
     print(f"    Объём:        {info['ram_total_gb']} ГБ")
