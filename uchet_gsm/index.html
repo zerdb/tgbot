@@ -190,6 +190,19 @@
       <button type="button" id="btn-org-save" class="btn-success">Сохранить реквизиты</button>
     </div>
 
+    <div class="card driver-waybill-builder">
+      <h2 style="margin-top:0;">Печать путевых листов по водителю</h2>
+      <p>Выберите водителя и один или несколько автомобилей. Для каждой машины будет сформирован отдельный бланк по образцу организации.</p>
+      <div class="driver-waybill-controls">
+        <label>Водитель<select id="blank-waybill-driver"><option value="">— выберите водителя —</option></select></label>
+        <label>Номер путевого листа<input id="blank-waybill-number" type="text" placeholder="Например, 001"></label>
+        <label>Срок действия с<input id="blank-waybill-from" type="date"></label>
+        <label>по<input id="blank-waybill-to" type="date"></label>
+      </div>
+      <div class="driver-waybill-car-title">Автомобили для печати</div>
+      <div id="blank-waybill-cars" class="driver-waybill-cars"></div>
+      <button type="button" id="btn-print-driver-waybills" class="btn-success">Печать выбранных путевых листов</button>
+    </div>
     <div class="card">
       <h2 style="margin-top:0; color:#1565c0;">Модели автомобилей и нормы газа</h2>
       <p style="color:#607d8b; margin-top:0;">Добавьте модель и норму один раз — все автомобили этой модели будут использовать её.</p>
