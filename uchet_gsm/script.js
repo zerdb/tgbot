@@ -797,11 +797,24 @@
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div>'+
       '<div class="signatures"><div class="signature">Водитель<br><div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
       '</div></body></html>';
-    var w = window.open('','_blank');
-    if (!w) { showToast('Разрешите всплывающие окна для печати',true); return; }
-    w.onload = function(){ w.print(); };
+    var frame = document.createElement('iframe');
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    frame.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(frame);
+    var w = frame.contentWindow;
+    w.document.open();
     w.document.write(doc);
     w.document.close();
+    frame.onload = function() {
+      w.focus();
+      w.print();
+      setTimeout(function(){ if (frame.parentNode) frame.parentNode.removeChild(frame); }, 1000);
+    };
   }
 
   // ==== отчёт ====
