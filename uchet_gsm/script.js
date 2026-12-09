@@ -785,17 +785,17 @@
       '.recipient{margin-left:auto;width:78%;line-height:1.55;text-align:right}h1{text-align:center;font-size:17px;margin:10mm 0}'+
       'table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}'+
       '.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.signatures{margin-top:22mm}'+
-      '.signature{width:100%;text-align:left}.sign-row{display:flex;align-items:flex-end;gap:8px;margin-top:12mm}.line{display:inline-block;flex:0 0 42mm;border-top:1px solid #222;height:1px}'+
+      '.signature{width:100%;text-align:left}.sign-row{display:flex;align-items:baseline;gap:8px;margin-top:5mm}.line{display:inline-block;flex:0 0 42mm;border-bottom:1px solid #222;height:0}'+
       '</style></head><body><div class="sheet">'+
 
       '<div class="org-header"><strong>ООО «Единая клинико-диагностическая лаборатория»</strong><br>ИНН/КПП: 0571006247/054301001<br>Адрес: 368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, 111<br>Эл. почта: ekdllab@mail.ru<hr></div>'+
-      '<div class="recipient"><b>Кому:</b><br>Генеральному директору '+esc(organizationName)+'<br>'+esc(director)+'<br><br><b>От кого:</b><br>От водителя '+esc(driverGenitive)+'</div>'+
+      '<div class="recipient">Генеральному директору '+esc(organizationName)+'<br>'+esc(director)+'<br><br>От водителя '+esc(driverGenitive)+'</div>'+
       '<h1>СЛУЖЕБНАЯ ЗАПИСКА<br>о необходимости ремонта автомобиля</h1>'+
       '<p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p>'+
       '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\\n/g,'<br>')+'</p>'+
       '<table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div><p>Примечание: '+esc(r.note||'—')+'</p>'+
-      '<div class="signatures"><div class="signature">Водитель<div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
+      '<div class="signatures"><div class="signature">Водитель<br><div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
       '</div></body></html>';
     var w = window.open('','_blank');
     if (!w) { showToast('Разрешите всплывающие окна для печати',true); return; }
