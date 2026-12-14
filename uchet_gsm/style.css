@@ -435,3 +435,10 @@ td.actions button { margin:1px 3px 1px 0; }
 #dict-drivers-list .driver-dict-item > button { flex:0 0 auto; }
 @media(max-width:850px) { #dict-drivers-list .driver-dict-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:520px) { #dict-drivers-list .driver-dict-item { align-items:stretch; flex-direction:column; gap:7px; } #dict-drivers-list .driver-dict-fields { grid-template-columns:1fr; flex-basis:auto; } #dict-drivers-list .driver-dict-item > button { align-self:flex-end; } }
+
+
+/* Сетка справочников: два самостоятельных блока в каждой строке */
+#screen-dicts.active { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:15px; }
+#screen-dicts.active > .card { min-width:0; width:100%; margin:0; }
+#screen-dicts .dict-list { max-width:100%; }
+@media(max-width:850px) { #screen-dicts.active { grid-template-columns:1fr; } }
