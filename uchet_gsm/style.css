@@ -425,3 +425,13 @@ td.actions button { margin:1px 3px 1px 0; }
   .tab-btn { gap:5px; padding:6px 9px; min-height:35px; }
   .tab-btn .tab-icon { font-size:15px; }
 }
+
+
+/* Компактное inline-редактирование карточек водителей */
+#dict-drivers-list .driver-dict-item { display:flex; align-items:center; gap:12px; }
+#dict-drivers-list .driver-dict-fields { display:grid; grid-template-columns:minmax(210px,1.35fr) minmax(125px,.75fr) minmax(190px,1.1fr); align-items:end; gap:8px; flex:1 1 560px; min-width:0; }
+#dict-drivers-list .driver-dict-fields label { display:flex; flex-direction:column; gap:4px; min-width:0; color:#718596; font-size:11px; font-weight:600; }
+#dict-drivers-list .driver-dict-fields input { width:100%; min-width:0; min-height:32px; padding:5px 8px; font-size:13px; }
+#dict-drivers-list .driver-dict-item > button { flex:0 0 auto; }
+@media(max-width:850px) { #dict-drivers-list .driver-dict-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { #dict-drivers-list .driver-dict-item { align-items:stretch; flex-direction:column; gap:7px; } #dict-drivers-list .driver-dict-fields { grid-template-columns:1fr; flex-basis:auto; } #dict-drivers-list .driver-dict-item > button { align-self:flex-end; } }
