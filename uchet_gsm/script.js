@@ -1289,7 +1289,6 @@
 
   // ==== старт ====
   loadFromStorage();
-  if (!loadFromStorage() && sandboxMode) createSandboxData();
   bindEvents();
   updateModeUI();
   refreshFormSelects();
