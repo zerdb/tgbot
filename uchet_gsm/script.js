@@ -673,8 +673,12 @@
       drvUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного водителя. Добавьте первого выше.</li>';
     } else {
       drvUl.innerHTML = state.drivers.map(function (d) {
-        return '<li class="driver-dict-item"><span><b>' + esc(d.name) + '</b><small class="driver-dict-meta">Табельный №: ' + esc(d.personnelNumber || '—') + ' · В/у: ' + esc(d.licenseNumber || '—') + '</small></span>' +
-          '<button class="btn-small" type="button" data-edit-drv="' + d.id + '">Изменить</button> ' +
+        return '<li class="driver-dict-item">' +
+          '<div class="driver-dict-fields">' +
+            '<label><span>ФИО</span><input type="text" data-driver-field="name" data-driver-id="' + d.id + '" value="' + esc(d.name) + '" aria-label="ФИО водителя"></label>' +
+            '<label><span>Табельный №</span><input type="text" data-driver-field="personnelNumber" data-driver-id="' + d.id + '" value="' + esc(d.personnelNumber || '') + '" placeholder="Не указан" aria-label="Табельный номер"></label>' +
+            '<label><span>Водительское удостоверение</span><input type="text" data-driver-field="licenseNumber" data-driver-id="' + d.id + '" value="' + esc(d.licenseNumber || '') + '" placeholder="Не указано" aria-label="Номер водительского удостоверения"></label>' +
+          '</div>' +
           '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
       }).join('');
     }
@@ -712,16 +716,22 @@
       });
     });
 
-    drvUl.querySelectorAll('button[data-edit-drv]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var d = state.drivers.find(function (x) { return String(x.id) === String(btn.dataset.editDrv); });
+    drvUl.querySelectorAll('input[data-driver-field]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var d = state.drivers.find(function (x) { return String(x.id) === String(input.dataset.driverId); });
         if (!d) return;
-        var name = prompt('ФИО водителя:', d.name || ''); if (name === null) return;
-        var personnel = prompt('Табельный номер:', d.personnelNumber || ''); if (personnel === null) return;
-        var license = prompt('Номер водительского удостоверения:', d.licenseNumber || ''); if (license === null) return;
-        if (!name.trim()) { showToast('ФИО не может быть пустым', true); return; }
-        d.name = name.trim(); d.personnelNumber = personnel.trim(); d.licenseNumber = license.trim();
-        saveToStorage(); renderDicts(); refreshFormSelects(); showToast('Данные водителя обновлены');
+        var field = input.dataset.driverField;
+        var value = input.value.trim();
+        if (field === 'name' && !value) {
+          input.value = d.name || '';
+          showToast('ФИО не может быть пустым', true);
+          return;
+        }
+        d[field] = value;
+        saveToStorage();
+        refreshFormSelects();
+        renderDicts();
+        showToast('Данные водителя сохранены');
       });
     });
     drvUl.querySelectorAll('button[data-del-drv]').forEach(function (btn) {
