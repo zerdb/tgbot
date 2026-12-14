@@ -3,6 +3,9 @@
   'use strict';
 
   var STORAGE_KEY = 'waybills_v2';
+  var SANDBOX_STORAGE_KEY = 'waybills_sandbox_v1';
+  var ACTIVE_STORAGE_KEY = STORAGE_KEY;
+  var sandboxMode = false;
 
   var state = {
     waybills: [],
@@ -75,9 +78,15 @@
 
   // ==== storage ====
   function loadFromStorage() {
+    state.waybills = [];
+    state.repairs = [];
+    state.cars = [];
+    state.models = [];
+    state.drivers = [];
+    state.organization = { name: '', director: '', chief: '' };
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      var raw = localStorage.getItem(ACTIVE_STORAGE_KEY);
+      if (!raw) return false;
       var p = JSON.parse(raw);
       state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
       state.repairs = Array.isArray(p.repairs) ? p.repairs.filter(function(r){return r && typeof r === 'object';}) : [];
@@ -86,13 +95,121 @@
       state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:Date.now()+state.models.length,name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
       state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
       state.organization = p.organization && typeof p.organization === 'object' ? {name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||''} : {name:'',director:'',chief:''};
+      return true;
     } catch (e) {
       console.error('Ошибка загрузки:', e);
+      showToast('Не удалось прочитать выбранную базу данных', true);
+      return false;
     }
+  }
+
+  function sandboxDate(offset) {
+    var d = new Date();
+    d.setDate(d.getDate() - offset);
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  function createSandboxData() {
+    var names = ['Александр Петров','Сергей Иванов','Михаил Соколов','Андрей Волков','Дмитрий Орлов','Николай Кузнецов','Илья Морозов','Павел Смирнов','Роман Попов','Виктор Лебедев'];
+    var models = [
+      {id:101,name:'LADA Largus',norm:10.2},{id:102,name:'ГАЗель NEXT',norm:14.5},
+      {id:103,name:'УАЗ Патриот',norm:13.8},{id:104,name:'Renault Logan',norm:8.1},
+      {id:105,name:'Toyota Corolla',norm:8.7},{id:106,name:'Volkswagen Polo',norm:8.4},
+      {id:107,name:'Ford Transit',norm:12.9}
+    ];
+    var cars = [
+      {id:201,name:'А123АА 05',modelId:101,driverId:301},{id:202,name:'В456ВВ 05',modelId:102,driverId:302},
+      {id:203,name:'С789СС 05',modelId:103,driverId:303},{id:204,name:'М321ММ 05',modelId:104,driverId:304},
+      {id:205,name:'О654ОО 05',modelId:105,driverId:305},{id:206,name:'Т987ТТ 05',modelId:106,driverId:306},
+      {id:207,name:'Е147КХ 05',modelId:107,driverId:307}
+    ];
+    state.models = models;
+    state.cars = cars;
+    state.drivers = names.map(function(name,i){return {id:301+i,name:name,personnelNumber:'Т-'+String(100+i),licenseNumber:'05 '+String(100000+i)};});
+    state.organization = {name:'ООО «Демо-Транс»',director:'Алексей Викторович Миронов',chief:''};
+    state.waybills = [];
+    var wid = 1;
+    cars.forEach(function(car,ci){
+      var model = models[ci], balance = 34 + ci * 2;
+      for(var j=0;j<12;j++){
+        var distance = 42 + ((j*17+ci*11)%105);
+        var issued = (j*3+ci*2)%17;
+        var consumed = distance * model.norm / 100 * (0.91 + ((j+ci)%5)*0.045);
+        var end = Math.max(2, balance + issued - consumed);
+        var startOdo = 18400 + ci*12600 + j*distance + j*23;
+        state.waybills.push({
+          id:wid++,date:sandboxDate(165-j*13-ci),carId:car.id,car:car.name,
+          driverId:car.driverId,driver:state.drivers[ci].name,
+          odoStart:startOdo,odoEnd:startOdo+distance,fuelStart:Number(balance.toFixed(1)),
+          fuelIssued:issued,fuelEnd:Number(end.toFixed(1)),fuelNorm:model.norm,
+          route:['Буйнакск — Махачкала — Буйнакск','Доставка документов по подразделениям','Обслуживание объектов организации','Буйнакск — Кизилюрт — Буйнакск'][((j+ci)%4)],
+          note:j%4===0?'Плановая поездка':''
+        });
+        balance=end;
+      }
+    });
+    state.waybills.sort(function(a,b){return a.date.localeCompare(b.date)||a.id-b.id;});
+    var descriptions=['Замена масла и фильтров','Проверка тормозной системы','Ремонт ходовой части','Замена аккумулятора','Диагностика системы охлаждения','Замена ремня генератора','Ремонт электрооборудования','Замена тормозных колодок'];
+    var parts=['Моторное масло','Масляный фильтр','Воздушный фильтр','Тормозные колодки','Комплект крепежа','Аккумулятор','Ремень генератора','Антифриз'];
+    state.repairs = [];
+    for(var k=0;k<18;k++){
+      var c=cars[(k*3+1)%cars.length], d=state.drivers[(k*3+1)%state.drivers.length];
+      state.repairs.push({
+        id:501+k,date:sandboxDate((k*9+4)%170),carId:c.id,car:c.name,
+        description:descriptions[k%descriptions.length],
+        items:[{name:parts[k%parts.length],qty:1+(k%3),price:850+(k%6)*420},{name:'Работа по обслуживанию',qty:1,price:1200+(k%4)*350}],
+        status:['done','done','progress','required'][k%4],
+        note:k%3===0?'Плановое техническое обслуживание':''
+      });
+    }
+    saveToStorage();
+  }
+
+  function updateModeUI() {
+    var button = $('btn-mode-switch'), label = $('mode-label'), banner = $('sandbox-banner');
+    if (!button || !label || !banner) return;
+    button.textContent = sandboxMode ? 'Вернуться в обычный режим' : 'Войти в песочницу';
+    label.textContent = sandboxMode ? 'ПЕСОЧНИЦА · ТЕСТОВЫЕ ДАННЫЕ' : 'ОБЫЧНЫЙ РЕЖИМ · РАБОЧИЕ ДАННЫЕ';
+    banner.style.display = sandboxMode ? 'block' : 'none';
+    document.body.classList.toggle('sandbox-mode', sandboxMode);
+  }
+
+  function switchDataMode() {
+    var nextSandbox = !sandboxMode;
+    var message = nextSandbox
+      ? 'Откроется отдельная тестовая база с вымышленными данными. Рабочая база останется нетронутой.'
+      : 'Вы вернётесь к рабочей базе. Все изменения, сделанные в песочнице, останутся только в тестовой базе.';
+    showConfirm(nextSandbox ? 'Перейти в песочницу?' : 'Вернуться в обычный режим?', message, nextSandbox ? 'Открыть песочницу' : 'Вернуться', function(){
+      sandboxMode = nextSandbox;
+      ACTIVE_STORAGE_KEY = sandboxMode ? SANDBOX_STORAGE_KEY : STORAGE_KEY;
+      var existed = loadFromStorage();
+      if (sandboxMode && !existed && localStorage.getItem(SANDBOX_STORAGE_KEY) === null) createSandboxData();
+      state.editingId = null;
+      state.editingRepairId = null;
+      state.filters = {search:'',from:'',to:''};
+      state.reportPeriod = 'month';
+      $('filter-search').value = '';
+      $('filter-from').value = '';
+      $('filter-to').value = '';
+      $('screen-add').classList.remove('inline-editor-open');
+      $('screen-add').style.display = 'none';
+      $('repair-editor').style.display = 'none';
+      $('repair-search').value = '';
+      $('repair-filter-car').value = '';
+      $('repair-filter-status').value = '';
+      clearForm();
+      updateModeUI();
+      refreshFormSelects();
+      renderList();
+      renderRepairs();
+      renderDicts();
+      renderReport();
+      showToast(sandboxMode ? 'Песочница открыта. Рабочие данные не затронуты.' : 'Обычный режим восстановлен. Рабочие данные на месте.');
+    });
   }
   function saveToStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify({
         waybills: state.waybills, repairs: state.repairs, cars: state.cars, models: state.models, drivers: state.drivers, organization: state.organization
       }));
     } catch (e) {
@@ -1050,6 +1167,7 @@
 
   // ==== привязка событий ====
   function bindEvents() {
+    $('btn-mode-switch').addEventListener('click', switchDataMode);
     document.querySelectorAll('.tab-btn').forEach(function (b) {
       b.addEventListener('click', function () { switchTab(b.dataset.tab); });
     });
@@ -1171,8 +1289,10 @@
 
   // ==== старт ====
   loadFromStorage();
-  refreshFormSelects();
+  if (!loadFromStorage() && sandboxMode) createSandboxData();
   bindEvents();
+  updateModeUI();
+  refreshFormSelects();
   clearForm();
   renderList();
   renderDicts();
