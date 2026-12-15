@@ -6,6 +6,7 @@
   var IMPORT_REGION_KEY = 'uchet_gsm_import_regions_v1';
   var importRegions = loadImportRegions();
   var calibrationSrc = '';
+  var calibrationPreviewObjectUrl = '';
   var calibrationPointer = null;
   var activeRegionField = 'date';
   var importFieldDefs = [
@@ -989,8 +990,8 @@
   }
   async function prepareImportCalibration(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
-    if(!files.length){calibrationSrc='';renderCalibration();return;}
-    try{var pages=await importPages(files[0]);calibrationSrc=pages[0].src;renderCalibration();if(!importRegionsComplete())$('import-calibration-status').textContent='Разметьте области на первом листе. Сохранённая разметка применяется автоматически, если формат бланка тот же.';}
+    if(!files.length){if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();return;}
+    try{var pages=await importPages(files[0]);if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl=pages[0].objectUrl?pages[0].src:'';calibrationSrc=pages[0].src;renderCalibration();if(!importRegionsComplete())$('import-calibration-status').textContent='Разметьте области на первом листе. Сохранённая разметка применяется автоматически, если формат бланка тот же.';}
     catch(e){importStatus('Не удалось показать первый лист: '+e.message,false);}
   }
   function cropImportRegion(src,region){
@@ -1150,6 +1151,7 @@
   function clearImportFiles(){
     importRecords.forEach(function(r){if(r.objectUrl)URL.revokeObjectURL(r.src);});
     importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
+    if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();
   }
 
   // ==== отчёт ====
