@@ -4,18 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261214-sandbox">
+<link rel="stylesheet" href="style.css?v=20261209-colored-tabs">
 </head>
 <body>
 
 <header class="app-header no-print">
-  <div class="app-heading-row">
-    <h1>Учёт путевых листов и ГСМ</h1>
-    <div class="mode-controls">
-      <span id="mode-label" class="mode-label">ОБЫЧНЫЙ РЕЖИМ · РАБОЧИЕ ДАННЫЕ</span>
-      <button id="btn-mode-switch" type="button" class="mode-switch-btn">Войти в песочницу</button>
-    </div>
-  </div>
+  <h1>Учёт путевых листов и ГСМ</h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="list" type="button"><span class="tab-icon" aria-hidden="true">📋</span>Журнал</button>
     <button class="tab-btn" data-tab="waybill-print" type="button"><span class="tab-icon" aria-hidden="true">🖨️</span>Печать</button>
@@ -27,9 +21,6 @@
 </header>
 
 <main>
-  <div id="sandbox-banner" class="sandbox-banner no-print" style="display:none;">
-    <strong>Вы находитесь в песочнице.</strong> Здесь используются только вымышленные данные. Все изменения сохраняются отдельно и не затрагивают рабочую базу.
-  </div>
   <!-- СПИСОК -->
   <section class="screen active" id="screen-list">
     <div class="filters no-print">
@@ -330,6 +321,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261214-sandbox"></script>
+<script src="script.js?v=20261214-empty-add-fix"></script>
 </body>
 </html>
