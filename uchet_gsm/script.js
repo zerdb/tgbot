@@ -948,17 +948,24 @@
   }
   function guessOdometerAfterOwnerMarker(text){
     var raw=String(text||'');
-    // Маркер расположен перед строками с графами выезда/возвращения.
-    // Цифры адреса 111 входят в сам маркер и в поиск показаний не попадают.
+    // Маркер содержит адрес; его цифры не участвуют в поиске одометра.
     var marker=/ООО\s*[«"']?\s*ЕКДЛ[»"']?\s*[-—–]?\s*БУЙНАКСК\s*,?\s*УЛ\.?\s*ЛОМОНОСОВА\s*,?\s*111/i;
     var match=marker.exec(raw);
     if(!match)return {start:'',end:''};
     var tail=raw.slice(match.index+match[0].length);
-    // Берём только похожие на показания одометра числа, а не номера граф 7 и 8.
-    var values=(tail.match(/\d(?:[\s.,]?\d){3,6}/g)||[]).map(function(v){
-      return v.replace(/[\s.,]/g,'');
-    }).filter(function(v){return v.length>=4&&v.length<=7;});
-    return values.length>=2?{start:values[0],end:values[1]}:{start:'',end:''};
+    // OCR выдаёт каждое показание отдельной строкой. Не склеиваем соседние строки:
+    // разница пробега и номера граф 7/8 не должны попадать в поля одометра.
+    var values=[];
+    tail.split(/\r?\n/).forEach(function(line){
+      var cleaned=String(line||'').trim();
+      if(!cleaned)return;
+      var tokens=cleaned.match(/\d[\d\s.,]{2,}/g)||[];
+      tokens.forEach(function(token){
+        var value=token.replace(/[\s.,]/g,'');
+        if(value.length>=4&&value.length<=7&&values.length<2)values.push(value);
+      });
+    });
+    return values.length>=2?{start:values[0],end:values[1]}:{start:values[0]||'',end:''};
   }
   function importGuesses(text){
     var t=String(text||'').replace(/\s+/g,' '),d=t.match(/(?:от\s*)?([0-3]?\d)[.\-/]([01]?\d)[.\-/](20\d{2})/);
