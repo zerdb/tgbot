@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261215-region-editor">
+<link rel="stylesheet" href="style.css?v=20261215-region-dragfix">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -176,15 +176,8 @@
       <div id="import-calibration" class="import-calibration" style="display:none;">
         <h3>1. Настройте области на первом листе</h3>
         <p>Выберите поле, затем обведите его на образце мышью или пальцем. Готовые рамки можно перетаскивать за середину и растягивать за угол.</p>
+        <div id="import-region-buttons" class="import-region-buttons" aria-label="Поля для разметки"></div>
         <div class="import-calibration-toolbar">
-          <label>Настраиваемое поле
-            <select id="import-region-field">
-              <option value="date">Дата</option><option value="car">Автомобиль</option><option value="driver">Водитель</option>
-              <option value="odoStart">Одометр при выезде</option><option value="odoEnd">Одометр при возврате</option>
-              <option value="fuelStart">Остаток газа при выезде</option><option value="fuelIssued">Выдано газа</option>
-              <option value="fuelEnd">Остаток газа при возврате</option><option value="route">Маршрут / задание</option>
-            </select>
-          </label>
           <button type="button" id="btn-import-regions-save" class="btn-success">Сохранить разметку</button>
           <button type="button" id="btn-import-regions-reset">Сбросить области</button>
         </div>
@@ -363,6 +356,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261215-region-editor"></script>
+<script src="script.js?v=20261215-region-dragfix"></script>
 </body>
 </html>
