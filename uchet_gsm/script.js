@@ -978,11 +978,18 @@
     $('import-results').innerHTML=importRecords.map(function(r,i){
       var cars='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+esc(c.id)+'" '+(String(r.carId)===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>';}).join('');
       var drivers='<option value="">— выберите водителя —</option>'+state.drivers.map(function(d){return '<option value="'+esc(d.id)+'" '+(String(r.driverId)===String(d.id)?'selected':'')+'>'+esc(d.name)+'</option>';}).join('');
-      return '<article class="card import-page" data-import-index="'+i+'"><div><div class="import-record-head"><label><input type="checkbox" data-include checked> Импортировать</label><b>'+esc(r.label)+'</b></div><img class="import-preview-image" src="'+esc(r.src)+'" alt="Скан бланка"><p class="import-warning">Рукописные цифры OCR может распознать неверно — обязательно сверьте их с изображением.</p><details><summary>Распознанный текст</summary><textarea readonly>'+esc(r.text)+'</textarea></details></div><div><h3>Проверьте данные для журнала</h3><div class="import-fields">'+
+      return '<article class="card import-page" data-import-index="'+i+'"><div class="import-source"><div class="import-record-head"><label><input type="checkbox" data-include checked> Импортировать</label><b>'+esc(r.label)+'</b></div><button type="button" class="import-image-toggle" aria-label="Увеличить скан"><img class="import-preview-image" src="'+esc(r.src)+'" alt="Скан бланка"></button><p class="import-warning">Сверьте рукописные цифры с оригиналом.</p><details><summary>Распознанный текст</summary><textarea readonly>'+esc(r.text)+'</textarea></details></div><div class="import-data"><h3>Проверьте данные</h3><div class="import-fields">'+
       '<label>Дата<input type="date" data-field="date" value="'+esc(r.date)+'"></label><label>Автомобиль<select data-field="carId">'+cars+'</select></label><label>Водитель<select data-field="driverId">'+drivers+'</select></label>'+
       '<label>Одометр при выезде, км<input inputmode="decimal" data-field="odoStart" value="'+esc(r.odoStart)+'"></label><label>Одометр при возврате, км<input inputmode="decimal" data-field="odoEnd" value="'+esc(r.odoEnd)+'"></label>'+
       '<label>Остаток газа при выезде, л<input inputmode="decimal" data-field="fuelStart" value="'+esc(r.fuelStart)+'"></label><label>Выдано газа, л<input inputmode="decimal" data-field="fuelIssued" value="'+esc(r.fuelIssued)+'"></label><label>Остаток газа при возврате, л<input inputmode="decimal" data-field="fuelEnd" value="'+esc(r.fuelEnd)+'"></label><label class="wide">Маршрут / задание<input data-field="route" value="'+esc(r.route)+'"></label></div></div></article>';
     }).join('');
+    $('import-results').querySelectorAll('.import-image-toggle').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var card=btn.closest('.import-page');
+        var expanded=card.classList.toggle('image-expanded');
+        btn.setAttribute('aria-label',expanded?'Свернуть скан':'Увеличить скан');
+      });
+    });
     $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
   }
   async function localOcrHealth(){
