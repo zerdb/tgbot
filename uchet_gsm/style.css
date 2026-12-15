@@ -512,3 +512,21 @@ td.actions button { margin:1px 3px 1px 0; }
 .beta-badge{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:5px;background:#fff0d6;color:#8a5a00;font-size:9px;font-weight:800;letter-spacing:.04em;vertical-align:middle}
 .beta-badge-heading{font-size:10px}
 .beta-notice{margin:8px 0 14px;padding:9px 11px;border-left:3px solid #d99a32;background:#fff8eb;color:#76521b;border-radius:4px;font-size:13px;line-height:1.45}
+
+
+/* Настройка областей распознавания на первом листе */
+.import-calibration{margin:16px 0;padding:14px;border:1px solid #d8e0e5;border-radius:10px;background:#f8fafb}
+.import-calibration h3{margin:0 0 6px;font-size:16px}
+.import-calibration>p{margin:0 0 12px;font-size:13px;line-height:1.45;color:#52616b}
+.import-calibration-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-bottom:12px}
+.import-calibration-toolbar label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+.import-calibration-toolbar select{min-width:220px;padding:8px;border:1px solid #cbd5dc;border-radius:7px;background:#fff}
+.import-calibration-stage{position:relative;width:100%;max-width:980px;margin:0 auto;border:1px solid #cbd5dc;background:#e8edf0;line-height:0;touch-action:none;user-select:none;overflow:hidden}
+.import-calibration-stage img{display:block;width:100%;height:auto;pointer-events:none}
+.import-region-box{position:absolute;border:2px solid #e07a24;background:rgba(255,174,79,.19);box-sizing:border-box;cursor:move;touch-action:none}
+.import-region-box.is-active{border-color:#087fbd;background:rgba(30,144,210,.18);z-index:2}
+.import-region-box span{position:absolute;left:0;top:0;max-width:100%;padding:2px 5px;background:#e07a24;color:#fff;font-size:10px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.import-region-box.is-active span{background:#087fbd}
+.import-region-resize{position:absolute;right:-2px;bottom:-2px;width:15px;height:15px;background:#fff;border:2px solid #087fbd;border-radius:3px;cursor:nwse-resize}
+.import-calibration-status{margin-top:9px;font-size:12px;color:#52616b}
+@media(max-width:650px){.import-calibration{padding:9px}.import-calibration-toolbar{align-items:stretch}.import-calibration-toolbar label,.import-calibration-toolbar select{width:100%;box-sizing:border-box}.import-calibration-toolbar button{flex:1;font-size:12px}}
