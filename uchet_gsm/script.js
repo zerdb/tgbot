@@ -954,7 +954,11 @@
     panel.style.display=calibrationSrc?'block':'none';
     if(!calibrationSrc){$('btn-import-recognize').disabled=true;return;}
     if(img.src!==calibrationSrc)img.src=calibrationSrc;
-    var select=$('import-region-field');if(select&&select.value!==activeRegionField)select.value=activeRegionField;
+    var tray=$('import-region-buttons');
+    if(tray)tray.innerHTML=importFieldDefs.map(function(f){
+      var done=!!(importRegions[f.key]&&importRegions[f.key].w>0.005&&importRegions[f.key].h>0.005);
+      return '<button type="button" class="import-region-chip '+(done?'is-done':'')+(f.key===activeRegionField?' is-active':'')+'" draggable="true" data-region-field="'+f.key+'" title="Перетащите на скан, чтобы отметить область"><span class="import-region-grip">⠿</span><span>'+esc(f.label)+'</span><b>'+(done?'✓':'＋')+'</b></button>';
+    }).join('');
     stage.querySelectorAll('.import-region-box').forEach(function(n){n.remove();});
     importFieldDefs.forEach(function(f){
       var r=importRegions[f.key];if(!r)return;
@@ -963,12 +967,22 @@
       box.innerHTML='<span>'+esc(f.label)+'</span><i class="import-region-resize" data-resize="1"></i>';stage.appendChild(box);
     });
     var status=$('import-calibration-status');
-    if(status)status.textContent=importRegionsComplete()?'Все области заданы. Сохраните разметку — затем можно запускать распознавание.':'Выберите поле и нарисуйте прямоугольник на образце. Рамку можно двигать за середину и растягивать за угол.';
+    if(status)status.textContent=importRegionsComplete()?'Все области отмечены ✓. Сохраните разметку и запускайте распознавание.':'Перетащите кнопку нужного поля на скан. Появившуюся рамку можно двигать и растягивать за угол.';
     $('btn-import-recognize').disabled=!importRegionsComplete();
   }
-  function calibrationPoint(e){var rect=$('import-calibration-stage').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))};}
+  function calibrationPoint(e){var rect=$('import-calibration-image').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))};}
   function bindCalibrationEvents(){
     var stage=$('import-calibration-stage');if(!stage||stage.dataset.bound)return;stage.dataset.bound='1';
+    stage.addEventListener('dragover',function(e){e.preventDefault();});
+    stage.addEventListener('drop',function(e){
+      e.preventDefault();
+      var field=e.dataTransfer.getData('text/ocr-region-field')||activeRegionField;
+      if(!importFieldDefs.some(function(f){return f.key===field;}))return;
+      activeRegionField=field;
+      var p=calibrationPoint(e),w=.18,h=.055;
+      importRegions[field]={x:Math.max(0,Math.min(1-w,p.x-w/2)),y:Math.max(0,Math.min(1-h,p.y-h/2)),w:w,h:h};
+      renderCalibration();
+    });
     stage.addEventListener('pointerdown',function(e){
       var box=e.target.closest('.import-region-box'),field=box?box.dataset.regionField:activeRegionField;if(box)activeRegionField=field;
       var p=calibrationPoint(e),r=importRegions[field],resizing=!!(box&&e.target.closest('[data-resize]'));
@@ -977,6 +991,21 @@
       else{calibrationPointer={field:field,mode:'draw',start:p,origin:null};importRegions[field]={x:p.x,y:p.y,w:.01,h:.01};}
       stage.setPointerCapture(e.pointerId);renderCalibration();
     });
+    var tray=$('import-region-buttons');
+    if(tray&&!tray.dataset.bound){
+      tray.dataset.bound='1';
+      tray.addEventListener('dragstart',function(e){
+        var chip=e.target.closest('[data-region-field]');if(!chip)return;
+        activeRegionField=chip.dataset.regionField;
+        e.dataTransfer.setData('text/ocr-region-field',activeRegionField);
+        e.dataTransfer.effectAllowed='copy';
+        renderCalibration();
+      });
+      tray.addEventListener('click',function(e){
+        var chip=e.target.closest('[data-region-field]');if(!chip)return;
+        activeRegionField=chip.dataset.regionField;renderCalibration();
+      });
+    }
     stage.addEventListener('pointermove',function(e){
       if(!calibrationPointer)return;
       var p=calibrationPoint(e),d=calibrationPointer,dx=p.x-d.start.x,dy=p.y-d.start.y;
@@ -997,11 +1026,22 @@
   function cropImportRegion(src,region){
     return new Promise(function(resolve,reject){
       var img=new Image();img.onload=function(){
-        var x=Math.max(0,Math.floor(region.x*img.naturalWidth)),y=Math.max(0,Math.floor(region.y*img.naturalHeight));
-        var w=Math.max(1,Math.floor(region.w*img.naturalWidth)),h=Math.max(1,Math.floor(region.h*img.naturalHeight));
-        var canvas=document.createElement('canvas'),scale=Math.min(3,Math.max(1,Math.floor(900/Math.max(w,h))));
-        canvas.width=w*scale;canvas.height=h*scale;canvas.getContext('2d').drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL('image/jpeg',.94));
+        var padX=Math.round(img.naturalWidth*region.w*.10),padY=Math.round(img.naturalHeight*region.h*.22);
+        var x=Math.max(0,Math.floor(region.x*img.naturalWidth)-padX),y=Math.max(0,Math.floor(region.y*img.naturalHeight)-padY);
+        var right=Math.min(img.naturalWidth,Math.ceil((region.x+region.w)*img.naturalWidth)+padX);
+        var bottom=Math.min(img.naturalHeight,Math.ceil((region.y+region.h)*img.naturalHeight)+padY);
+        var w=Math.max(1,right-x),h=Math.max(1,bottom-y);
+        // Увеличиваем небольшие рукописные поля, чтобы детектор OCR видел символы.
+        var scale=Math.min(5,Math.max(2,Math.ceil(180/Math.max(1,h))));
+        var canvas=document.createElement('canvas');canvas.width=Math.max(1,w*scale);canvas.height=Math.max(1,h*scale);
+        var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+        ctx.drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);
+        // Лёгкое повышение контраста без жёсткой бинаризации рукописных штрихов.
+        var pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+        for(var i=0;i<data.length;i+=4){var gray=(data[i]*.299+data[i+1]*.587+data[i+2]*.114);gray=Math.max(0,Math.min(255,(gray-128)*1.28+128));data[i]=data[i+1]=data[i+2]=gray;}
+        ctx.putImageData(pixels,0,0);
+        resolve(canvas.toDataURL('image/png'));
       };img.onerror=reject;img.src=src;
     });
   }
@@ -1009,7 +1049,7 @@
     var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})});
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');return result.text||'';
   }
-  function firstRecognizedNumber(s){var m=String(s||'').replace(/,/g,'.').match(/\d[\d\s.]{1,8}/);return m?m[0].replace(/[\s.]/g,''):'';}
+  function firstRecognizedNumber(s){var m=String(s||'').replace(/,/g,'.').match(/\d[\d\s.]{2,9}/);return m?m[0].replace(/[\s.]/g,''):'';}
   function importGuessesFromRegions(values){
     var dm=String(values.date||'').match(/([0-3]?\d)[.\-/]([01]?\d)[.\-/](20\d{2})/);
     var carText=String(values.car||'').toLowerCase(),driverText=String(values.driver||'').toLowerCase();
@@ -1306,7 +1346,6 @@
     $('btn-backup-export').addEventListener('click',exportBackup);
     $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
     bindCalibrationEvents();
-    $('import-region-field').addEventListener('change',function(){activeRegionField=this.value;renderCalibration();});
     $('btn-import-regions-save').addEventListener('click',function(){if(!importRegionsComplete()){showToast('Нужно задать прямоугольник для каждого поля',true);return;}saveImportRegions();renderCalibration();showToast('Разметка полей сохранена на этом компьютере.');});
     $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};saveImportRegions();renderCalibration();});
     localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR пока не запущен. Инструкция — в папке local-ocr.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
