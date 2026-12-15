@@ -991,7 +991,7 @@
       if(!card.querySelector('[data-include]').checked)return;
       var v={};card.querySelectorAll('[data-field]').forEach(function(el){v[el.dataset.field]=el.value.trim();});
       var label=importRecords[Number(card.dataset.importIndex)].label;
-      if(!v.date||!v.carId||!v.driverId||!v.odoStart||!v.odoEnd){errors.push(label+': заполните дату, автомобиль, водителя и одометр.');return;}
+      if(!v.date||!v.carId||!v.driverId||!v.odoStart||!v.odoEnd||!v.fuelStart||!v.fuelEnd){errors.push(label+': заполните дату, автомобиль, водителя, одометр и остатки газа при выезде/возврате.');return;}
       var a=parseNum(v.odoStart),b=parseNum(v.odoEnd);
       if(!isFinite(a)||!isFinite(b)||b<a){errors.push(label+': проверьте показания одометра.');return;}
       var car=state.cars.find(function(x){return String(x.id)===String(v.carId);}),driver=state.drivers.find(function(x){return String(x.id)===String(v.driverId);});
