@@ -1009,7 +1009,8 @@
     importRecords.forEach(function(r){if(r.objectUrl)URL.revokeObjectURL(r.src);});
     importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
   }
-\n  // ==== отчёт ====
+
+  // ==== отчёт ====
   function getReportRange() {
     var from = '', to = '';
     var p = state.reportPeriod;
