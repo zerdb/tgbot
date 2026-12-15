@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+rapidocr
+onnxruntime
+huggingface_hub
+pillow
+numpy
