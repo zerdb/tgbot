@@ -927,7 +927,89 @@
     };
   }
 
-  // ==== отчёт ====
+
+  // ==== OCR-импорт путевых листов ====
+  var importRecords=[];
+  function importStatus(t){$('import-progress').textContent=t||'';}
+  async function importPages(file){
+    if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+      if(!window.pdfjsLib)throw new Error('Модуль PDF не загрузился. Проверьте подключение к интернету.');
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      var pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+      for(var n=1;n<=pdf.numPages;n++){
+        var page=await pdf.getPage(n),vp=page.getViewport({scale:1.7}),canvas=document.createElement('canvas');
+        canvas.width=vp.width;canvas.height=vp.height;
+        await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+        out.push({src:canvas.toDataURL('image/jpeg',.88),label:file.name+' — стр. '+n});
+      }
+      return out;
+    }
+    return [{src:URL.createObjectURL(file),label:file.name,objectUrl:true}];
+  }
+  function importGuesses(text){
+    var t=String(text||'').replace(/\s+/g,' '),d=t.match(/(?:от\s*)?([0-3]?\d)[.\-/]([01]?\d)[.\-/](20\d{2})/);
+    var car=state.cars.find(function(x){return x.name&&t.toLowerCase().indexOf(x.name.toLowerCase())>=0;});
+    var driver=state.drivers.find(function(x){return x.name&&t.toLowerCase().indexOf(x.name.toLowerCase())>=0;});
+    return {date:d?d[3]+'-'+String(d[2]).padStart(2,'0')+'-'+String(d[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',route:''};
+  }
+  function renderImportRecords(){
+    $('import-results').innerHTML=importRecords.map(function(r,i){
+      var cars='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+esc(c.id)+'" '+(String(r.carId)===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>';}).join('');
+      var drivers='<option value="">— выберите водителя —</option>'+state.drivers.map(function(d){return '<option value="'+esc(d.id)+'" '+(String(r.driverId)===String(d.id)?'selected':'')+'>'+esc(d.name)+'</option>';}).join('');
+      return '<article class="card import-page" data-import-index="'+i+'"><div><div class="import-record-head"><label><input type="checkbox" data-include checked> Импортировать</label><b>'+esc(r.label)+'</b></div><img class="import-preview-image" src="'+esc(r.src)+'" alt="Скан бланка"><p class="import-warning">Рукописные цифры OCR может распознать неверно — обязательно сверьте их с изображением.</p><details><summary>Распознанный текст</summary><textarea readonly>'+esc(r.text)+'</textarea></details></div><div><h3>Проверьте данные для журнала</h3><div class="import-fields">'+
+      '<label>Дата<input type="date" data-field="date" value="'+esc(r.date)+'"></label><label>Автомобиль<select data-field="carId">'+cars+'</select></label><label>Водитель<select data-field="driverId">'+drivers+'</select></label>'+
+      '<label>Одометр при выезде, км<input inputmode="decimal" data-field="odoStart" value="'+esc(r.odoStart)+'"></label><label>Одометр при возврате, км<input inputmode="decimal" data-field="odoEnd" value="'+esc(r.odoEnd)+'"></label>'+
+      '<label>Остаток газа при выезде, л<input inputmode="decimal" data-field="fuelStart" value="'+esc(r.fuelStart)+'"></label><label>Выдано газа, л<input inputmode="decimal" data-field="fuelIssued" value="'+esc(r.fuelIssued)+'"></label><label>Остаток газа при возврате, л<input inputmode="decimal" data-field="fuelEnd" value="'+esc(r.fuelEnd)+'"></label><label class="wide">Маршрут / задание<input data-field="route" value="'+esc(r.route)+'"></label></div></div></article>';
+    }).join('');
+    $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
+  }
+  async function recognizeImportFiles(){
+    var files=Array.prototype.slice.call($('import-files').files||[]);
+    if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
+    if(!window.Tesseract){showToast('Библиотека OCR не загрузилась. Проверьте интернет.',true);return;}
+    importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
+    var worker;
+    try{
+      importStatus('Загружаем русский языковой пакет OCR…');
+      worker=await Tesseract.createWorker('rus+eng',1,{logger:function(m){if(m.status==='recognizing text')importStatus('Распознавание: '+Math.round((m.progress||0)*100)+'%');}});
+      for(var i=0;i<files.length;i++){
+        importStatus('Обработка файла '+(i+1)+' из '+files.length+': '+files[i].name);
+        var pages=await importPages(files[i]);
+        for(var j=0;j<pages.length;j++){
+          var rec=await worker.recognize(pages[j].src),txt=rec.data.text||'';
+          importRecords.push(Object.assign({label:pages[j].label,src:pages[j].src,text:txt},importGuesses(txt)));
+          renderImportRecords();
+        }
+      }
+      importStatus('Готово: '+importRecords.length+' страниц. Проверьте данные и отметьте записи для импорта.');
+    }catch(e){console.error(e);importStatus('Ошибка распознавания: '+(e.message||e));showToast('Не удалось обработать файл',true);}
+    finally{if(worker)await worker.terminate();}
+  }
+  function commitImportRecords(){
+    var added=0,errors=[];
+    Array.prototype.slice.call($('import-results').querySelectorAll('[data-import-index]')).forEach(function(card){
+      if(!card.querySelector('[data-include]').checked)return;
+      var v={};card.querySelectorAll('[data-field]').forEach(function(el){v[el.dataset.field]=el.value.trim();});
+      var label=importRecords[Number(card.dataset.importIndex)].label;
+      if(!v.date||!v.carId||!v.driverId||!v.odoStart||!v.odoEnd){errors.push(label+': заполните дату, автомобиль, водителя и одометр.');return;}
+      var a=parseNum(v.odoStart),b=parseNum(v.odoEnd);
+      if(!isFinite(a)||!isFinite(b)||b<a){errors.push(label+': проверьте показания одометра.');return;}
+      var car=state.cars.find(function(x){return String(x.id)===String(v.carId);}),driver=state.drivers.find(function(x){return String(x.id)===String(v.driverId);});
+      if(!car||!driver){errors.push(label+': не найдены автомобиль или водитель.');return;}
+      if(state.waybills.some(function(w){return w.date===v.date&&String(w.carId)===String(car.id)&&Number(w.odoStart)===a&&Number(w.odoEnd)===b;})){errors.push(label+': такая запись уже есть в журнале.');return;}
+      var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
+      state.waybills.push({id:Date.now()+Math.floor(Math.random()*100000),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
+      added++;
+    });
+    if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
+    if(errors.length){importStatus('Не импортировано:\n'+errors.join('\n'));showToast('Часть записей требует исправления',true);}
+    else if(added){clearImportFiles();importStatus('Импорт завершён.');}
+  }
+  function clearImportFiles(){
+    importRecords.forEach(function(r){if(r.objectUrl)URL.revokeObjectURL(r.src);});
+    importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
+  }
+\n  // ==== отчёт ====
   function getReportRange() {
     var from = '', to = '';
     var p = state.reportPeriod;
@@ -1075,7 +1157,7 @@
     $('repair-detail-close').addEventListener('click',closeRepairDetails);
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRepairDetails();});
-    $('btn-backup-export').addEventListener('click',exportBackup);
+    $('btn-backup-export').addEventListener('click',exportBackup);\n    $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';});\n    $('btn-import-recognize').addEventListener('click',recognizeImportFiles);\n    $('btn-import-clear').addEventListener('click',clearImportFiles);\n    $('btn-import-commit').addEventListener('click',commitImportRecords);
     $('btn-backup-import').addEventListener('click',function(){$('backup-file').click();});
     $('backup-file').addEventListener('change',importBackup);
     $('btn-clear-filters').addEventListener('click', function () {
