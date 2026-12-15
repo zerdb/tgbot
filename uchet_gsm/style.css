@@ -52,19 +52,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow:0 2px 6px rgba(40,70,95,.05);
 }
 .app-header h1 { margin:0 0 11px; color:#315f82; font-size:23px; font-weight:700; }
-.app-heading-row { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:11px; }
-.app-heading-row h1 { margin:0; }
-.mode-controls { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:9px; }
-.mode-label { color:#526a7f; font-size:11px; font-weight:700; letter-spacing:.35px; }
-.mode-switch-btn { min-height:35px; padding:7px 13px; color:#315f82; background:#fff; border-color:#a9c4d9; font-weight:700; }
-.mode-switch-btn:hover { background:#f0f7fc; }
-.sandbox-mode .app-header { background:#fff1d9; border-bottom-color:#e8c98e; }
-.sandbox-mode .app-header h1 { color:#81571b; }
-.sandbox-mode .mode-label { color:#875d20; }
-.sandbox-mode .mode-switch-btn { color:#704b15; background:#fff8eb; border-color:#d8b574; }
-.sandbox-banner { margin:0 0 14px; padding:12px 15px; color:#704b15; background:#fff5e3; border:1px solid #e8c98e; border-left:5px solid #d5a34d; border-radius:7px; }
-.sandbox-banner strong { margin-right:4px; }
-
 .tabs { display:flex; flex-wrap:wrap; gap:6px; }
 .tab-btn {
   min-height:34px;
@@ -446,10 +433,7 @@ td.actions button { margin:1px 3px 1px 0; }
 #dict-drivers-list .driver-dict-fields label { display:flex; flex-direction:column; gap:4px; min-width:0; color:#718596; font-size:11px; font-weight:600; }
 #dict-drivers-list .driver-dict-fields input { width:100%; min-width:0; min-height:32px; padding:5px 8px; font-size:13px; }
 #dict-drivers-list .driver-dict-item > button { flex:0 0 auto; }
-@media(max-width:850px) {
-  .app-heading-row { align-items:flex-start; }
-  .mode-controls { justify-content:flex-start; }
- #dict-drivers-list .driver-dict-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:850px) { #dict-drivers-list .driver-dict-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:520px) { #dict-drivers-list .driver-dict-item { align-items:stretch; flex-direction:column; gap:7px; } #dict-drivers-list .driver-dict-fields { grid-template-columns:1fr; flex-basis:auto; } #dict-drivers-list .driver-dict-item > button { align-self:flex-end; } }
 
 
