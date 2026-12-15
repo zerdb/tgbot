@@ -930,7 +930,7 @@
 
   // ==== OCR-импорт путевых листов ====
   var importRecords=[];
-  function importStatus(t){$('import-progress').textContent=t||'';}
+  function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
   async function importPages(file){
     if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
       if(!window.pdfjsLib)throw new Error('Модуль PDF не загрузился. Проверьте подключение к интернету.');
@@ -985,16 +985,23 @@
   async function recognizeImportFiles(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
+    var button=$('btn-import-recognize');
     importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
+    button.disabled=true;button.textContent='Распознаём…';
     try{
-      importStatus('Проверяем локальный OCR на этом компьютере…');
+      importStatus('Подключаемся к локальному OCR…',true);
+      await new Promise(function(resolve){requestAnimationFrame(resolve);});
       var health=await localOcrHealth();
-      if(!health)throw new Error('Локальный OCR не запущен. Скачайте папку local-ocr из проекта, запустите start.bat и повторите распознавание.');
+      if(!health)throw new Error('Локальный OCR не запущен. Запустите start.bat и повторите распознавание.');
+      var totalPages=0,donePages=0;
       for(var i=0;i<files.length;i++){
-        importStatus('Подготовка файла '+(i+1)+' из '+files.length+': '+files[i].name);
+        importStatus('Подготовка файла '+(i+1)+' из '+files.length+': '+files[i].name,true);
+        await new Promise(function(resolve){requestAnimationFrame(resolve);});
         var pages=await importPages(files[i]);
+        totalPages+=pages.length;
         for(var j=0;j<pages.length;j++){
-          importStatus('Локальное распознавание: '+pages[j].label);
+          importStatus('Распознавание страницы '+(donePages+1)+' из '+totalPages+': '+pages[j].label+' — это может занять некоторое время.',true);
+          await new Promise(function(resolve){requestAnimationFrame(resolve);});
           var dataUrl=await imageToDataUrl(pages[j].src);
           var response=await fetch('http://127.0.0.1:8765/recognize',{
             method:'POST',
@@ -1005,11 +1012,14 @@
           if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
           var txt=result.text||'';
           importRecords.push(Object.assign({label:pages[j].label,src:pages[j].src,text:txt,ocrModel:'PP-OCRv6 Medium Cyrillic'},importGuesses(txt)));
+          donePages++;
           renderImportRecords();
+          importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
         }
       }
-      importStatus('Готово: '+importRecords.length+' страниц. Использована локальная модель PP-OCRv6. Проверьте данные и отметьте записи для импорта.');
-    }catch(e){console.error(e);importStatus('Ошибка: '+(e.message||e));showToast('Локальное распознавание не выполнено',true);}
+      importStatus('Готово: '+importRecords.length+' страниц. Использована локальная модель PP-OCRv6. Проверьте данные и отметьте записи для импорта.',false);
+    }catch(e){console.error(e);importStatus('Ошибка: '+(e.message||e),false);showToast('Локальное распознавание не выполнено',true);}
+    finally{button.disabled=false;button.textContent='Распознать сканы';}
   }
   function commitImportRecords(){
     var added=0,errors=[];
