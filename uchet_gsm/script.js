@@ -999,7 +999,6 @@
         activeRegionField=chip.dataset.regionField;
         e.dataTransfer.setData('text/ocr-region-field',activeRegionField);
         e.dataTransfer.effectAllowed='copy';
-        renderCalibration();
       });
       tray.addEventListener('click',function(e){
         var chip=e.target.closest('[data-region-field]');if(!chip)return;
