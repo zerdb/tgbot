@@ -1102,7 +1102,8 @@
   async function recognizeImportFiles(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
-    if(!importRegionsComplete()){showToast('Сначала задайте и сохраните области полей на первом листе',true);return;}
+    if(!importRegionsComplete()){showToast('Сначала задайте области полей на первом листе',true);return;}
+    saveImportRegions();
     var button=$('btn-import-recognize');importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
     button.disabled=true;button.textContent='Распознаём…';
     try{
