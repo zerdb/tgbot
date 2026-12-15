@@ -1048,13 +1048,35 @@
     var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})});
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');return result.text||'';
   }
-  function firstRecognizedNumber(s){var m=String(s||'').replace(/,/g,'.').match(/\d[\d\s.]{2,9}/);return m?m[0].replace(/[\s.]/g,''):'';}
+  function normalizeOcrText(value){
+    return String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е')
+      .replace(/[\\s\\u00a0]+/g,'').replace(/[.,;:№#()\\[\\]{}«»"'’`_\\-–—/\\\\]/g,'')
+      .replace(/[^a-zа-я0-9]/gi,'');
+  }
+  function matchOcrDictionaryValue(text,items){
+    var raw=normalizeOcrText(text);if(!raw)return null;
+    var best=null,bestScore=0;
+    (items||[]).forEach(function(item){
+      var name=normalizeOcrText(item.name||'');if(!name)return;
+      if(raw.indexOf(name)>=0||name.indexOf(raw)>=0){var score=Math.min(raw.length,name.length)/Math.max(raw.length,name.length);if(score>bestScore){best=item;bestScore=score;}return;}
+      var tokens=String(item.name||'').toLocaleLowerCase('ru').replace(/ё/g,'е').split(/[^a-zа-я0-9]+/i).filter(function(t){return t.length>=2;});
+      var hits=tokens.filter(function(t){return raw.indexOf(normalizeOcrText(t))>=0;}).length;
+      var score=tokens.length?hits/tokens.length:0;
+      if(score>bestScore&&score>=0.6){best=item;bestScore=score;}
+    });
+    return best;
+  }
+  function firstRecognizedNumber(s){
+    var raw=String(s||'').replace(/[Оо]/g,'0').replace(/[Зз]/g,'3').replace(/[Бб]/g,'6').replace(/[,.]/g,'.');
+    var matches=raw.match(/\\d+(?:[\\s.]\\d+)?/g)||[];
+    for(var i=0;i<matches.length;i++){var digits=matches[i].replace(/\\D/g,'');if(digits.length>=1&&digits.length<=7)return digits;}
+    return '';
+  }
   function importGuessesFromRegions(values){
-    var dm=String(values.date||'').match(/([0-3]?\d)[.\-/]([01]?\d)[.\-/](20\d{2})/);
-    var carText=String(values.car||'').toLowerCase(),driverText=String(values.driver||'').toLowerCase();
-    var car=state.cars.find(function(x){return x.name&&carText.indexOf(x.name.toLowerCase())>=0;});
-    var driver=state.drivers.find(function(x){return x.name&&driverText.indexOf(x.name.toLowerCase())>=0;});
-    return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').trim()};
+    var dm=String(values.date||'').match(/([0-3]?\\d)[.\\-/]([01]?\\d)[.\\-/](20\\d{2})/);
+    var car=matchOcrDictionaryValue(values.car,state.cars);
+    var driver=matchOcrDictionaryValue(values.driver,state.drivers);
+    return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\\s+/g,' ').trim()};
   }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
   async function importPages(file){
