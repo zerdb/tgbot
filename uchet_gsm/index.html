@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261215-import-beta">
+<link rel="stylesheet" href="style.css?v=20261215-region-editor">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -173,6 +173,24 @@
         <input id="import-files" type="file" accept="image/*,.pdf,application/pdf" multiple>
       </label>
       <div id="import-file-list" class="import-file-list">Файлы не выбраны.</div>
+      <div id="import-calibration" class="import-calibration" style="display:none;">
+        <h3>1. Настройте области на первом листе</h3>
+        <p>Выберите поле, затем обведите его на образце мышью или пальцем. Готовые рамки можно перетаскивать за середину и растягивать за угол.</p>
+        <div class="import-calibration-toolbar">
+          <label>Настраиваемое поле
+            <select id="import-region-field">
+              <option value="date">Дата</option><option value="car">Автомобиль</option><option value="driver">Водитель</option>
+              <option value="odoStart">Одометр при выезде</option><option value="odoEnd">Одометр при возврате</option>
+              <option value="fuelStart">Остаток газа при выезде</option><option value="fuelIssued">Выдано газа</option>
+              <option value="fuelEnd">Остаток газа при возврате</option><option value="route">Маршрут / задание</option>
+            </select>
+          </label>
+          <button type="button" id="btn-import-regions-save" class="btn-success">Сохранить разметку</button>
+          <button type="button" id="btn-import-regions-reset">Сбросить области</button>
+        </div>
+        <div id="import-calibration-stage" class="import-calibration-stage"><img id="import-calibration-image" alt="Первый лист для настройки областей"></div>
+        <div id="import-calibration-status" class="import-calibration-status" aria-live="polite"></div>
+      </div>
       <div id="import-local-status" class="import-local-status is-offline">Проверяем локальный OCR…</div>
       <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary">Распознать сканы</button><button type="button" id="btn-import-clear">Очистить</button></div>
       <div id="import-progress" class="import-progress" aria-live="polite"></div>
@@ -345,6 +363,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261215-import-compact"></script>
+<script src="script.js?v=20261215-region-editor"></script>
 </body>
 </html>
