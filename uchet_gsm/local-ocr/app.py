@@ -20,13 +20,20 @@ MODEL_REPO = "metrika-labs/PP-OCRv6_medium_rec_cyrillic_onnx"
 app = FastAPI(title="Uchet GSM Local OCR", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["https://gsm.ekdllab.ru"],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
 ocr_engine: RapidOCR | None = None
+
+
+@app.middleware("http")
+async def allow_local_browser_access(request, call_next):
+    response = await call_next(request)
+    response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
 
 
 class ImagePayload(BaseModel):
