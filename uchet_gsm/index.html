@@ -13,7 +13,7 @@
   <h1>Учёт путевых листов и ГСМ</h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="list" type="button"><span class="tab-icon" aria-hidden="true">📋</span>Журнал</button>
-    <button class="tab-btn" data-tab="import"><span class="tab-icon" aria-hidden="true">📥</span>Импорт</button>
+    <button class="tab-btn" data-tab="import"><span class="tab-icon" aria-hidden="true">📥</span>Импорт <span class="beta-badge">БЕТА</span></button>
     <button class="tab-btn" data-tab="waybill-print" type="button"><span class="tab-icon" aria-hidden="true">🖨️</span>Печать</button>
     <button class="tab-btn" data-tab="repairs" type="button"><span class="tab-icon" aria-hidden="true">🔧</span>Ремонт</button>
     <button class="tab-btn" data-tab="report" type="button"><span class="tab-icon" aria-hidden="true">📊</span>Отчёты</button>
@@ -166,7 +166,8 @@
   <!-- ИМПОРТ СКАНОВ -->
   <section class="screen" id="screen-import">
     <div class="card import-card">
-      <h2 style="margin-top:0;">Импорт путевых листов со сканов</h2>
+      <h2 style="margin-top:0;">Импорт путевых листов со сканов <span class="beta-badge beta-badge-heading">БЕТА-ФУНКЦИЯ</span></h2>
+      <p class="beta-notice">Функция находится в разработке. Распознавание может ошибаться — внимательно проверяйте все данные перед добавлением в журнал.</p>
       <p>Загрузите фотографии или PDF со сканами заполненных бланков. Распознавание поможет перенести текст, но рукописные цифры и записи обязательно проверьте перед добавлением в журнал.</p>
       <label class="import-upload">Выберите файлы (JPG, PNG, WEBP или PDF)
         <input id="import-files" type="file" accept="image/*,.pdf,application/pdf" multiple>
