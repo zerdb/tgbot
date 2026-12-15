@@ -20,7 +20,11 @@ MODEL_REPO = "metrika-labs/PP-OCRv6_medium_rec_cyrillic_onnx"
 app = FastAPI(title="Uchet GSM Local OCR", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://gsm.ekdllab.ru"],
+    allow_origins=[
+        "https://gsm.ekdllab.ru",
+        "http://localhost:63342",
+        "http://127.0.0.1:63342",
+    ],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
