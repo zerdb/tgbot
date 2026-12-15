@@ -506,3 +506,9 @@ td.actions button { margin:1px 3px 1px 0; }
   .import-page.image-expanded .import-image-toggle{width:100%;max-height:420px}
   .import-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Пометка экспериментальной функции импорта */
+.beta-badge{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:5px;background:#fff0d6;color:#8a5a00;font-size:9px;font-weight:800;letter-spacing:.04em;vertical-align:middle}
+.beta-badge-heading{font-size:10px}
+.beta-notice{margin:8px 0 14px;padding:9px 11px;border-left:3px solid #d99a32;background:#fff8eb;color:#76521b;border-radius:4px;font-size:13px;line-height:1.45}
