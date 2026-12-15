@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
 <link rel="stylesheet" href="style.css?v=20261209-colored-tabs">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 
@@ -12,6 +14,7 @@
   <h1>Учёт путевых листов и ГСМ</h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="list" type="button"><span class="tab-icon" aria-hidden="true">📋</span>Журнал</button>
+    <button class="tab-btn" data-tab="import"><span class="tab-icon" aria-hidden="true">📥</span>Импорт</button>
     <button class="tab-btn" data-tab="waybill-print" type="button"><span class="tab-icon" aria-hidden="true">🖨️</span>Печать</button>
     <button class="tab-btn" data-tab="repairs" type="button"><span class="tab-icon" aria-hidden="true">🔧</span>Ремонт</button>
     <button class="tab-btn" data-tab="report" type="button"><span class="tab-icon" aria-hidden="true">📊</span>Отчёты</button>
@@ -157,6 +160,26 @@
       <div class="driver-waybill-car-title">Автомобили для печати</div>
       <div id="blank-waybill-cars" class="driver-waybill-cars"></div>
       <button type="button" id="btn-print-driver-waybills" class="btn-success">Печать выбранных путевых листов</button>
+    </div>
+  </section>
+
+
+  <!-- ИМПОРТ СКАНОВ -->
+  <section class="screen" id="screen-import">
+    <div class="card import-card">
+      <h2 style="margin-top:0;">Импорт путевых листов со сканов</h2>
+      <p>Загрузите фотографии или PDF со сканами заполненных бланков. Распознавание поможет перенести текст, но рукописные цифры и записи обязательно проверьте перед добавлением в журнал.</p>
+      <label class="import-upload">Выберите файлы (JPG, PNG, WEBP или PDF)
+        <input id="import-files" type="file" accept="image/*,.pdf,application/pdf" multiple>
+      </label>
+      <div id="import-file-list" class="import-file-list">Файлы не выбраны.</div>
+      <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary">Распознать сканы</button><button type="button" id="btn-import-clear">Очистить</button></div>
+      <div id="import-progress" class="import-progress" aria-live="polite"></div>
+    </div>
+    <div id="import-results" class="import-results"></div>
+    <div id="import-confirm-wrap" class="card import-confirm" style="display:none;">
+      <p>Проверьте каждую карточку и исправьте сомнительные значения. В журнал попадут только отмеченные записи с заполненными обязательными полями.</p>
+      <button type="button" id="btn-import-commit" class="btn-success">Добавить отмеченные в журнал</button>
     </div>
   </section>
 
@@ -321,6 +344,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261214-empty-add-fix"></script>
+<script src="script.js?v=20261215-scan-import"></script>
 </body>
 </html>
