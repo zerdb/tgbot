@@ -88,15 +88,30 @@ def recognize(payload: ImagePayload) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=f"Не удалось прочитать изображение: {exc}")
 
     try:
-        result = get_engine()(pixels)
-        texts = list(getattr(result, "txts", []) or [])
-        scores = list(getattr(result, "scores", []) or [])
-        lines = [
-            {"text": str(text), "confidence": float(scores[i]) if i < len(scores) else None}
-            for i, text in enumerate(texts)
-        ]
+        engine = get_engine()
+
+        def run_ocr(arr):
+            result = engine(arr)
+            texts = list(getattr(result, "txts", []) or [])
+            scores = list(getattr(result, "scores", []) or [])
+            return [
+                {"text": str(text).strip(), "confidence": float(scores[i]) if i < len(scores) else None}
+                for i, text in enumerate(texts) if str(text).strip()
+            ]
+
+        # Повторяем распознавание на исходном, контрастном и бинаризованном вариантах.
+        from PIL import ImageEnhance, ImageOps
+        pil = Image.fromarray(pixels)
+        variants = [pixels]
+        gray = ImageOps.grayscale(pil)
+        contrast = ImageEnhance.Contrast(gray).enhance(1.8)
+        variants.append(np.asarray(contrast.convert("RGB")))
+        threshold = contrast.point(lambda value: 255 if value > 165 else 0)
+        variants.append(np.asarray(threshold.convert("RGB")))
+        candidates = [run_ocr(arr) for arr in variants]
+        lines = max(candidates, key=lambda batch: (sum(len(x["text"]) for x in batch), len(batch)))
         return {
-            "text": "\n".join(line["text"] for line in lines),
+            "text": "\\n".join(line["text"] for line in lines),
             "lines": lines,
             "model": MODEL_REPO,
         }
