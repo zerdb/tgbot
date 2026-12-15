@@ -1050,7 +1050,7 @@
   }
   function normalizeOcrText(value){
     return String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е')
-      .replace(/[\\s\\u00a0]+/g,'').replace(/[.,;:№#()\\[\\]{}«»"'’`_\\-–—/\\\\]/g,'')
+      .replace(/[\s\u00a0]+/g,'').replace(/[.,;:№#()\[\]{}«»"'’_\-–—/\\]/g,'')
       .replace(/[^a-zа-я0-9]/gi,'');
   }
   function matchOcrDictionaryValue(text,items){
@@ -1068,15 +1068,15 @@
   }
   function firstRecognizedNumber(s){
     var raw=String(s||'').replace(/[Оо]/g,'0').replace(/[Зз]/g,'3').replace(/[Бб]/g,'6').replace(/[,.]/g,'.');
-    var matches=raw.match(/\\d+(?:[\\s.]\\d+)?/g)||[];
-    for(var i=0;i<matches.length;i++){var digits=matches[i].replace(/\\D/g,'');if(digits.length>=1&&digits.length<=7)return digits;}
+    var matches=raw.match(/\d+(?:[\s.]\d+)?/g)||[];
+    for(var i=0;i<matches.length;i++){var digits=matches[i].replace(/\D/g,'');if(digits.length>=1&&digits.length<=7)return digits;}
     return '';
   }
   function importGuessesFromRegions(values){
-    var dm=String(values.date||'').match(/([0-3]?\\d)[.\\-/]([01]?\\d)[.\\-/](20\\d{2})/);
+    var dm=String(values.date||'').match(/([0-3]?\d)[.\/-]([01]?\d)[.\/-](20\d{2})/);
     var car=matchOcrDictionaryValue(values.car,state.cars);
     var driver=matchOcrDictionaryValue(values.driver,state.drivers);
-    return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\\s+/g,' ').trim()};
+    return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
   }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
   async function importPages(file){
