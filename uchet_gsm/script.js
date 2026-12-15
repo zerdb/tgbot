@@ -3,6 +3,17 @@
   'use strict';
 
   var STORAGE_KEY = 'waybills_v2';
+  var IMPORT_REGION_KEY = 'uchet_gsm_import_regions_v1';
+  var importRegions = loadImportRegions();
+  var calibrationSrc = '';
+  var calibrationPointer = null;
+  var activeRegionField = 'date';
+  var importFieldDefs = [
+    {key:'date',label:'Дата'}, {key:'car',label:'Автомобиль'}, {key:'driver',label:'Водитель'},
+    {key:'odoStart',label:'Одометр при выезде'}, {key:'odoEnd',label:'Одометр при возврате'},
+    {key:'fuelStart',label:'Остаток газа при выезде'}, {key:'fuelIssued',label:'Выдано газа'},
+    {key:'fuelEnd',label:'Остаток газа при возврате'}, {key:'route',label:'Маршрут / задание'}
+  ];
 
   var state = {
     waybills: [],
@@ -930,6 +941,81 @@
 
   // ==== OCR-импорт путевых листов ====
   var importRecords=[];
+
+  function loadImportRegions(){
+    try{return JSON.parse(localStorage.getItem(IMPORT_REGION_KEY)||'{}')||{};}catch(e){return {};}
+  }
+  function saveImportRegions(){localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));}
+  function importRegionsComplete(){return importFieldDefs.every(function(f){var r=importRegions[f.key];return r&&r.w>0.005&&r.h>0.005;});}
+  function renderCalibration(){
+    var panel=$('import-calibration'),stage=$('import-calibration-stage'),img=$('import-calibration-image');
+    if(!panel||!stage||!img)return;
+    panel.style.display=calibrationSrc?'block':'none';
+    if(!calibrationSrc){$('btn-import-recognize').disabled=true;return;}
+    if(img.src!==calibrationSrc)img.src=calibrationSrc;
+    var select=$('import-region-field');if(select&&select.value!==activeRegionField)select.value=activeRegionField;
+    stage.querySelectorAll('.import-region-box').forEach(function(n){n.remove();});
+    importFieldDefs.forEach(function(f){
+      var r=importRegions[f.key];if(!r)return;
+      var box=document.createElement('div');box.className='import-region-box'+(f.key===activeRegionField?' is-active':'');box.dataset.regionField=f.key;
+      box.style.left=(r.x*100)+'%';box.style.top=(r.y*100)+'%';box.style.width=(r.w*100)+'%';box.style.height=(r.h*100)+'%';
+      box.innerHTML='<span>'+esc(f.label)+'</span><i class="import-region-resize" data-resize="1"></i>';stage.appendChild(box);
+    });
+    var status=$('import-calibration-status');
+    if(status)status.textContent=importRegionsComplete()?'Все области заданы. Сохраните разметку — затем можно запускать распознавание.':'Выберите поле и нарисуйте прямоугольник на образце. Рамку можно двигать за середину и растягивать за угол.';
+    $('btn-import-recognize').disabled=!importRegionsComplete();
+  }
+  function calibrationPoint(e){var rect=$('import-calibration-stage').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))};}
+  function bindCalibrationEvents(){
+    var stage=$('import-calibration-stage');if(!stage||stage.dataset.bound)return;stage.dataset.bound='1';
+    stage.addEventListener('pointerdown',function(e){
+      var box=e.target.closest('.import-region-box'),field=box?box.dataset.regionField:activeRegionField;if(box)activeRegionField=field;
+      var p=calibrationPoint(e),r=importRegions[field],resizing=!!(box&&e.target.closest('[data-resize]'));
+      if(box&&!resizing)calibrationPointer={field:field,mode:'move',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
+      else if(box&&resizing)calibrationPointer={field:field,mode:'resize',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
+      else{calibrationPointer={field:field,mode:'draw',start:p,origin:null};importRegions[field]={x:p.x,y:p.y,w:.01,h:.01};}
+      stage.setPointerCapture(e.pointerId);renderCalibration();
+    });
+    stage.addEventListener('pointermove',function(e){
+      if(!calibrationPointer)return;
+      var p=calibrationPoint(e),d=calibrationPointer,dx=p.x-d.start.x,dy=p.y-d.start.y;
+      if(d.mode==='draw')importRegions[d.field]={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(dx),h:Math.abs(dy)};
+      else if(d.mode==='move')importRegions[d.field]={x:Math.max(0,Math.min(1-d.origin.w,d.origin.x+dx)),y:Math.max(0,Math.min(1-d.origin.h,d.origin.y+dy)),w:d.origin.w,h:d.origin.h};
+      else importRegions[d.field]={x:d.origin.x,y:d.origin.y,w:Math.max(.01,Math.min(1-d.origin.x,d.origin.w+dx)),h:Math.max(.01,Math.min(1-d.origin.y,d.origin.h+dy))};
+      renderCalibration();
+    });
+    function stop(){if(calibrationPointer){calibrationPointer=null;renderCalibration();}}
+    stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
+  }
+  async function prepareImportCalibration(){
+    var files=Array.prototype.slice.call($('import-files').files||[]);
+    if(!files.length){calibrationSrc='';renderCalibration();return;}
+    try{var pages=await importPages(files[0]);calibrationSrc=pages[0].src;renderCalibration();if(!importRegionsComplete())$('import-calibration-status').textContent='Разметьте области на первом листе. Сохранённая разметка применяется автоматически, если формат бланка тот же.';}
+    catch(e){importStatus('Не удалось показать первый лист: '+e.message,false);}
+  }
+  function cropImportRegion(src,region){
+    return new Promise(function(resolve,reject){
+      var img=new Image();img.onload=function(){
+        var x=Math.max(0,Math.floor(region.x*img.naturalWidth)),y=Math.max(0,Math.floor(region.y*img.naturalHeight));
+        var w=Math.max(1,Math.floor(region.w*img.naturalWidth)),h=Math.max(1,Math.floor(region.h*img.naturalHeight));
+        var canvas=document.createElement('canvas'),scale=Math.min(3,Math.max(1,Math.floor(900/Math.max(w,h))));
+        canvas.width=w*scale;canvas.height=h*scale;canvas.getContext('2d').drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',.94));
+      };img.onerror=reject;img.src=src;
+    });
+  }
+  async function recognizeImportCrop(dataUrl){
+    var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})});
+    var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');return result.text||'';
+  }
+  function firstRecognizedNumber(s){var m=String(s||'').replace(/,/g,'.').match(/\d[\d\s.]{1,8}/);return m?m[0].replace(/[\s.]/g,''):'';}
+  function importGuessesFromRegions(values){
+    var dm=String(values.date||'').match(/([0-3]?\d)[.\-/]([01]?\d)[.\-/](20\d{2})/);
+    var carText=String(values.car||'').toLowerCase(),driverText=String(values.driver||'').toLowerCase();
+    var car=state.cars.find(function(x){return x.name&&carText.indexOf(x.name.toLowerCase())>=0;});
+    var driver=state.drivers.find(function(x){return x.name&&driverText.indexOf(x.name.toLowerCase())>=0;});
+    return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').trim()};
+  }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
   async function importPages(file){
     if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
@@ -1011,44 +1097,35 @@
       reader.readAsDataURL(blob);
     });
   }
+
   async function recognizeImportFiles(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
-    var button=$('btn-import-recognize');
-    importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
+    if(!importRegionsComplete()){showToast('Сначала задайте и сохраните области полей на первом листе',true);return;}
+    var button=$('btn-import-recognize');importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
     button.disabled=true;button.textContent='Распознаём…';
     try{
-      importStatus('Подключаемся к локальному OCR…',true);
-      await new Promise(function(resolve){requestAnimationFrame(resolve);});
-      var health=await localOcrHealth();
-      if(!health)throw new Error('Локальный OCR не запущен. Запустите start.bat и повторите распознавание.');
+      importStatus('Подключаемся к локальному OCR…',true);await new Promise(function(resolve){requestAnimationFrame(resolve);});
+      if(!await localOcrHealth())throw new Error('Локальный OCR не запущен. Запустите start.bat и повторите распознавание.');
       var totalPages=0,donePages=0;
       for(var i=0;i<files.length;i++){
-        importStatus('Подготовка файла '+(i+1)+' из '+files.length+': '+files[i].name,true);
-        await new Promise(function(resolve){requestAnimationFrame(resolve);});
-        var pages=await importPages(files[i]);
-        totalPages+=pages.length;
+        importStatus('Подготовка файла '+(i+1)+' из '+files.length+': '+files[i].name,true);await new Promise(function(resolve){requestAnimationFrame(resolve);});
+        var pages=await importPages(files[i]);totalPages+=pages.length;
         for(var j=0;j<pages.length;j++){
-          importStatus('Распознавание страницы '+(donePages+1)+' из '+totalPages+': '+pages[j].label+' — это может занять некоторое время.',true);
-          await new Promise(function(resolve){requestAnimationFrame(resolve);});
-          var dataUrl=await imageToDataUrl(pages[j].src);
-          var response=await fetch('http://127.0.0.1:8765/recognize',{
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({image:dataUrl})
-          });
-          var result=await response.json();
-          if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
-          var txt=result.text||'';
-          importRecords.push(Object.assign({label:pages[j].label,src:pages[j].src,text:txt,ocrModel:'PP-OCRv6 Medium Cyrillic'},importGuesses(txt)));
-          donePages++;
-          renderImportRecords();
-          importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
+          var values={},pageLabel=pages[j].label;
+          for(var k=0;k<importFieldDefs.length;k++){
+            var field=importFieldDefs[k];importStatus('Страница '+(donePages+1)+' из '+totalPages+': распознаём поле «'+field.label+'»…',true);
+            await new Promise(function(resolve){requestAnimationFrame(resolve);});
+            values[field.key]=await recognizeImportCrop(await cropImportRegion(pages[j].src,importRegions[field.key]));
+          }
+          var fullText=importFieldDefs.map(function(f){return f.label+': '+(values[f.key]||'');}).join('\n');
+          importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic'},importGuessesFromRegions(values)));
+          donePages++;renderImportRecords();importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
         }
       }
-      importStatus('Готово: '+importRecords.length+' страниц. Использована локальная модель PP-OCRv6. Проверьте данные и отметьте записи для импорта.',false);
+      importStatus('Готово: '+importRecords.length+' страниц. Использованы заданные области полей и локальная модель PP-OCRv6. Проверьте данные перед импортом.',false);
     }catch(e){console.error(e);importStatus('Ошибка: '+(e.message||e),false);showToast('Локальное распознавание не выполнено',true);}
-    finally{button.disabled=false;button.textContent='Распознать сканы';}
+    finally{button.disabled=!importRegionsComplete();button.textContent='Распознать сканы';}
   }
   function commitImportRecords(){
     var added=0,errors=[];
@@ -1224,7 +1301,11 @@
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRepairDetails();});
     $('btn-backup-export').addEventListener('click',exportBackup);
-    $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';});
+    $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
+    bindCalibrationEvents();
+    $('import-region-field').addEventListener('change',function(){activeRegionField=this.value;renderCalibration();});
+    $('btn-import-regions-save').addEventListener('click',function(){if(!importRegionsComplete()){showToast('Нужно задать прямоугольник для каждого поля',true);return;}saveImportRegions();renderCalibration();showToast('Разметка полей сохранена на этом компьютере.');});
+    $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};saveImportRegions();renderCalibration();});
     localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR пока не запущен. Инструкция — в папке local-ocr.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
     $('btn-import-recognize').addEventListener('click',recognizeImportFiles);
     $('btn-import-clear').addEventListener('click',clearImportFiles);
