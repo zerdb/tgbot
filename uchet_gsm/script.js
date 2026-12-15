@@ -946,11 +946,26 @@
     }
     return [{src:URL.createObjectURL(file),label:file.name,objectUrl:true}];
   }
+  function guessOdometerAfterOwnerMarker(text){
+    var raw=String(text||'');
+    // Маркер расположен перед строками с графами выезда/возвращения.
+    // Цифры адреса 111 входят в сам маркер и в поиск показаний не попадают.
+    var marker=/ООО\\s*[«"']?\\s*ЕКДЛ[»"']?\\s*[-—–]?\\s*БУЙНАКСК\\s*,?\\s*УЛ\\.?\\s*ЛОМОНОСОВА\\s*,?\\s*111/i;
+    var match=marker.exec(raw);
+    if(!match)return {start:'',end:''};
+    var tail=raw.slice(match.index+match[0].length);
+    // Берём только похожие на показания одометра числа, а не номера граф 7 и 8.
+    var values=(tail.match(/\\d(?:[\\s.,]?\\d){3,6}/g)||[]).map(function(v){
+      return v.replace(/[\\s.,]/g,'');
+    }).filter(function(v){return v.length>=4&&v.length<=7;});
+    return values.length>=2?{start:values[0],end:values[1]}:{start:'',end:''};
+  }
   function importGuesses(text){
-    var t=String(text||'').replace(/\s+/g,' '),d=t.match(/(?:от\s*)?([0-3]?\d)[.\-/]([01]?\d)[.\-/](20\d{2})/);
+    var t=String(text||'').replace(/\\s+/g,' '),d=t.match(/(?:от\\s*)?([0-3]?\\d)[.\\-/]([01]?\\d)[.\\-/](20\\d{2})/);
     var car=state.cars.find(function(x){return x.name&&t.toLowerCase().indexOf(x.name.toLowerCase())>=0;});
     var driver=state.drivers.find(function(x){return x.name&&t.toLowerCase().indexOf(x.name.toLowerCase())>=0;});
-    return {date:d?d[3]+'-'+String(d[2]).padStart(2,'0')+'-'+String(d[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',route:''};
+    var odo=guessOdometerAfterOwnerMarker(text);
+    return {date:d?d[3]+'-'+String(d[2]).padStart(2,'0')+'-'+String(d[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:odo.start,odoEnd:odo.end,fuelStart:'',fuelIssued:'',fuelEnd:'',route:''};
   }
   function renderImportRecords(){
     $('import-results').innerHTML=importRecords.map(function(r,i){
