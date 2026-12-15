@@ -1158,7 +1158,11 @@
     $('repair-detail-close').addEventListener('click',closeRepairDetails);
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRepairDetails();});
-    $('btn-backup-export').addEventListener('click',exportBackup);\n    $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';});\n    $('btn-import-recognize').addEventListener('click',recognizeImportFiles);\n    $('btn-import-clear').addEventListener('click',clearImportFiles);\n    $('btn-import-commit').addEventListener('click',commitImportRecords);
+    $('btn-backup-export').addEventListener('click',exportBackup);
+    $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';});
+    $('btn-import-recognize').addEventListener('click',recognizeImportFiles);
+    $('btn-import-clear').addEventListener('click',clearImportFiles);
+    $('btn-import-commit').addEventListener('click',commitImportRecords);
     $('btn-backup-import').addEventListener('click',function(){$('backup-file').click();});
     $('backup-file').addEventListener('change',importBackup);
     $('btn-clear-filters').addEventListener('click', function () {
