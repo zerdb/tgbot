@@ -442,3 +442,25 @@ td.actions button { margin:1px 3px 1px 0; }
 #screen-dicts.active > .card { min-width:0; width:100%; margin:0; }
 #screen-dicts .dict-list { max-width:100%; }
 @media(max-width:850px) { #screen-dicts.active { grid-template-columns:1fr; } }
+
+
+/* Импорт сканов путевых листов */
+.import-card p,.import-confirm p{color:#546e7a;line-height:1.55}
+.import-upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;border:2px dashed #90a4ae;border-radius:10px;background:#f8fbfd;font-weight:600;cursor:pointer}
+.import-upload input{max-width:100%;font-weight:400}
+.import-file-list,.import-progress{margin-top:12px;color:#546e7a;font-size:14px;white-space:pre-line}
+.import-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.import-results{display:grid;gap:14px;margin-top:16px}
+.import-page{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(320px,1.2fr);gap:16px}
+.import-page h3{margin:0 0 10px}
+.import-page textarea{width:100%;min-height:130px;resize:vertical;font:13px/1.45 monospace}
+.import-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.import-fields label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#455a64}
+.import-fields input,.import-fields select{width:100%;min-width:0;padding:9px;border:1px solid #cfd8dc;border-radius:7px;font:inherit;color:#263238;background:#fff}
+.import-fields .wide{grid-column:1/-1}
+.import-preview-image{width:100%;max-height:420px;object-fit:contain;background:#eef2f4;border:1px solid #dce3e8;border-radius:8px}
+.import-record-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.import-record-head label{font-weight:600}
+.import-warning{font-size:12px;color:#ad6500;margin:6px 0}
+.import-page.is-error{border-left:4px solid #e0a13b}
+@media(max-width:760px){.import-page{grid-template-columns:1fr}.import-fields{grid-template-columns:1fr}}
