@@ -963,27 +963,53 @@
     }).join('');
     $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
   }
+  async function localOcrHealth(){
+    try{
+      var response=await fetch('http://127.0.0.1:8765/health',{method:'GET',cache:'no-store'});
+      if(!response.ok)return false;
+      var data=await response.json();
+      return !!data.ok;
+    }catch(e){return false;}
+  }
+  async function imageToDataUrl(src){
+    if(String(src).indexOf('data:')===0)return src;
+    var response=await fetch(src);
+    var blob=await response.blob();
+    return await new Promise(function(resolve,reject){
+      var reader=new FileReader();
+      reader.onload=function(){resolve(reader.result);};
+      reader.onerror=reject;
+      reader.readAsDataURL(blob);
+    });
+  }
   async function recognizeImportFiles(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
-    if(!window.Tesseract){showToast('Библиотека OCR не загрузилась. Проверьте интернет.',true);return;}
     importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
-    var worker;
     try{
-      importStatus('Загружаем русский языковой пакет OCR…');
-      worker=await Tesseract.createWorker('rus+eng',1,{logger:function(m){if(m.status==='recognizing text')importStatus('Распознавание: '+Math.round((m.progress||0)*100)+'%');}});
+      importStatus('Проверяем локальный OCR на этом компьютере…');
+      var health=await localOcrHealth();
+      if(!health)throw new Error('Локальный OCR не запущен. Скачайте папку local-ocr из проекта, запустите start.bat и повторите распознавание.');
       for(var i=0;i<files.length;i++){
-        importStatus('Обработка файла '+(i+1)+' из '+files.length+': '+files[i].name);
+        importStatus('Подготовка файла '+(i+1)+' из '+files.length+': '+files[i].name);
         var pages=await importPages(files[i]);
         for(var j=0;j<pages.length;j++){
-          var rec=await worker.recognize(pages[j].src),txt=rec.data.text||'';
-          importRecords.push(Object.assign({label:pages[j].label,src:pages[j].src,text:txt},importGuesses(txt)));
+          importStatus('Локальное распознавание: '+pages[j].label);
+          var dataUrl=await imageToDataUrl(pages[j].src);
+          var response=await fetch('http://127.0.0.1:8765/recognize',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({image:dataUrl})
+          });
+          var result=await response.json();
+          if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
+          var txt=result.text||'';
+          importRecords.push(Object.assign({label:pages[j].label,src:pages[j].src,text:txt,ocrModel:'PP-OCRv6 Medium Cyrillic'},importGuesses(txt)));
           renderImportRecords();
         }
       }
-      importStatus('Готово: '+importRecords.length+' страниц. Проверьте данные и отметьте записи для импорта.');
-    }catch(e){console.error(e);importStatus('Ошибка распознавания: '+(e.message||e));showToast('Не удалось обработать файл',true);}
-    finally{if(worker)await worker.terminate();}
+      importStatus('Готово: '+importRecords.length+' страниц. Использована локальная модель PP-OCRv6. Проверьте данные и отметьте записи для импорта.');
+    }catch(e){console.error(e);importStatus('Ошибка: '+(e.message||e));showToast('Локальное распознавание не выполнено',true);}
   }
   function commitImportRecords(){
     var added=0,errors=[];
@@ -1160,6 +1186,7 @@
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRepairDetails();});
     $('btn-backup-export').addEventListener('click',exportBackup);
     $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';});
+    localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR пока не запущен. Инструкция — в папке local-ocr.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
     $('btn-import-recognize').addEventListener('click',recognizeImportFiles);
     $('btn-import-clear').addEventListener('click',clearImportFiles);
     $('btn-import-commit').addEventListener('click',commitImportRecords);
