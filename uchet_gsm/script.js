@@ -32,6 +32,26 @@
 
   function $(id) { return document.getElementById(id); }
 
+  var lastGeneratedId = 0;
+  function nextEntityId() {
+    var maxExisting = 0;
+    [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){(list||[]).forEach(function(item){var n=Number(item&&item.id);if(isFinite(n)&&n>maxExisting)maxExisting=n;});});
+    lastGeneratedId = Math.max(lastGeneratedId + 1, Date.now(), maxExisting + 1);
+    return lastGeneratedId;
+  }
+  function modelForCar(car) { return car ? state.models.find(function(m){return String(m.id)===String(car.modelId);}) || null : null; }
+  function carThumbnailHtml(carId, className) {
+    var car=state.cars.find(function(c){return String(c.id)===String(carId);}),model=modelForCar(car);
+    return model&&model.image ? '<img class="'+(className||'')+'" src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">' : '';
+  }
+  function repairItemTotal(item) { var q=parseNum(item&&item.qty),p=parseNum(item&&item.price);return (isFinite(q)?q:0)*(isFinite(p)?p:0); }
+  function printHtmlInFrame(html) {
+    var frame=document.createElement('iframe'),printed=false;frame.style.position='fixed';frame.style.right='0';frame.style.bottom='0';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
+    var win=frame.contentWindow;
+    function runPrint(){if(printed)return;printed=true;try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1800);}}
+    frame.onload=runPrint;win.document.open();win.document.write(html);win.document.close();setTimeout(runPrint,1200);
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -99,21 +119,24 @@
       state.repairs = Array.isArray(p.repairs) ? p.repairs.filter(function(r){return r && typeof r === 'object';}) : [];
       state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
       state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
-      state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:Date.now()+state.models.length,name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
+      state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:nextEntityId(),name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
       state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
       state.organization = p.organization && typeof p.organization === 'object' ? {name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||''} : {name:'',director:'',chief:''};
     } catch (e) {
       console.error('Ошибка загрузки:', e);
     }
   }
+  var storageWarningShown = false;
   function saveToStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        waybills: state.waybills, repairs: state.repairs, cars: state.cars, models: state.models, drivers: state.drivers, organization: state.organization
-      }));
+      var payload=JSON.stringify({waybills:state.waybills,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
+      var approximateBytes=(STORAGE_KEY.length+payload.length)*2;
+      if(approximateBytes>=3.5*1024*1024&&!storageWarningShown){storageWarningShown=true;showToast('Данных накопилось много. Скачайте резервную копию: хранилище браузера ограничено.',true);}
+      else if(approximateBytes<3.2*1024*1024)storageWarningShown=false;
+      localStorage.setItem(STORAGE_KEY,payload);
     } catch (e) {
       console.error('Ошибка сохранения:', e);
-      showToast('Не удалось сохранить данные', true);
+      showToast(e&&e.name==='QuotaExceededError'?'Память браузера заполнена. Скачайте резервную копию и освободите место.':'Не удалось сохранить данные', true);
     }
   }
 
@@ -138,6 +161,14 @@
       if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
         showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
       }
+      var validDate=function(v){return typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!isNaN(Date.parse(v+'T00:00:00'));};
+      var validId=function(v){return v!==null&&v!==undefined&&String(v).trim()!=='';};
+      var badWaybill=p.waybills.some(function(w){return !validDate(w.date)||!isFinite(parseNum(w.odoStart))||!isFinite(parseNum(w.odoEnd));});
+      var badRepair=p.repairs.some(function(r){return !validDate(r.date)||!validId(r.carId)||(r.items!=null&&!Array.isArray(r.items))||(Array.isArray(r.items)&&r.items.some(function(x){return !x||typeof x!=='object'||typeof x.name!=='string'||!isFinite(parseNum(x.qty))||!isFinite(parseNum(x.price));}));});
+      var badCar=p.cars.some(function(c){return !validId(c.id)||typeof c.name!=='string'||!c.name.trim();});
+      var badModel=p.models.some(function(m){return !validId(m.id)||typeof m.name!=='string'||!m.name.trim();});
+      var badDriver=p.drivers.some(function(d){return !validId(d.id)||typeof d.name!=='string'||!d.name.trim();});
+      if(badWaybill||badRepair||badCar||badModel||badDriver){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
         state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||''}:{name:'',director:'',chief:''};
         state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
@@ -161,6 +192,7 @@
 
   function showConfirm(title, message, okLabel, onConfirm) {
     var overlay = $('modal-overlay');
+    if(overlay.classList.contains('show')){showToast('Сначала завершите открытое подтверждение.',true);return;}
     $('modal-title').textContent = title;
     $('modal-message').textContent = message;
     var okBtn = $('modal-ok');
@@ -187,20 +219,23 @@
   }
 
   // ==== tabs ====
+  var listEditorScrollY = null;
   function switchTab(name) {
+    var editor=$('screen-add');
+    if(name!=='list'&&editor&&editor.style.display!=='none'&&listEditorScrollY===null)listEditorScrollY=window.scrollY||0;
     document.querySelectorAll('.tab-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.tab === name);
     });
     document.querySelectorAll('.screen').forEach(function (s) {
       s.classList.toggle('active', s.id === 'screen-' + name);
     });
-    if (name === 'list') renderList();
+    if (name === 'list') { renderList(); if(listEditorScrollY!==null&&editor&&editor.style.display!=='none'){var restoreY=listEditorScrollY;listEditorScrollY=null;requestAnimationFrame(function(){window.scrollTo(0,restoreY);});} }
     if (name === 'waybill-print') renderDriverWaybillBuilder();
     if (name === 'repairs') renderRepairs();
     if (name === 'report') renderReport();
     if (name === 'dicts') renderDicts();
     if (name === 'add') refreshFormSelects();
-    window.scrollTo(0, 0);
+    if(name!=='list'||!editor||editor.style.display==='none')window.scrollTo(0, 0);
   }
 
   // ==== список ====
@@ -247,7 +282,7 @@
       html += '<tr>' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
-        '<td><span class="waybill-car-cell">' + (function(){var car=state.cars.find(function(x){return String(x.id)===String(w.carId);});var model=car&&state.models.find(function(x){return String(x.id)===String(car.modelId);});return model&&model.image?'<img src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">':'';})() + '<span>' + esc(w.car) + '</span></span></td>' +
+        '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
         '<td>' + fmtNum(c.distance) + '</td>' +
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
@@ -318,9 +353,7 @@
       '<div class="sign-grid"><div class="sign">Механик / лицо, выпустившее автомобиль</div><div class="sign">Лицо, принявшее автомобиль</div></div>' +
       '<div class="foot">Бланк сформирован программой учёта путевых листов. При необходимости дополните реквизиты организации и обязательные поля согласно принятому в организации порядку документооборота.</div>' +
       '</div><script>window.onload=function(){window.print();};<\/script></body></html>';
-    var win = window.open('', '_blank');
-    if (!win) { showToast('Разрешите всплывающие окна для печати', true); return; }
-    win.document.open(); win.document.write(docHtml); win.document.close();
+    printHtmlInFrame(docHtml);
   }
 
   function confirmDelete(id) {
@@ -546,7 +579,8 @@
     if (!ok) return;
 
     var fuelNorm = parseNum($('f-fuelNorm').value);
-    if (isNaN(fuelNorm)) fuelNorm = 10;
+    if (!isFinite(fuelNorm) || fuelNorm <= 0) { setError('f-fuelNorm','err-fuelNorm','Норма расхода должна быть числом больше нуля'); ok=false; }
+    if (!ok) return;
 
     if (!skipWarnings) {
       var warnings = waybillWarnings(carId, date, odoStart, odoEnd, fuelStart, fuelIssued, fuelEnd, fuelNorm);
@@ -590,9 +624,7 @@
     switchTab('list');
   }
 
-  function nextId() {
-    return state.waybills.reduce(function (m, w) { return Math.max(m, w.id || 0); }, 0) + 1;
-  }
+  function nextId() { return nextEntityId(); }
 
   // ==== справочники ====
 
@@ -653,16 +685,7 @@
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевые листы — ' + esc(driver.name) + '</title><style>' +
       '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;page-break-after:always;break-after:page}.waybill-sheet:last-child{page-break-after:auto;break-after:auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0}}' +
       '</style></head><body>' + sheets + '</body></html>';
-    var frame=document.createElement('iframe');frame.style.position='fixed';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
-    var win=frame.contentWindow, printed=false;
-    frame.onload=function(){
-      if(printed)return;
-      printed=true;
-      try{win.focus();win.print();}
-      finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},2000);}
-    };
-    win.document.open();win.document.write(doc);win.document.close();
-    setTimeout(function(){if(!printed && frame.parentNode){printed=true;try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},2000);}}},1200);
+    printHtmlInFrame(doc);
   }
 
   function renderDicts() {
@@ -786,7 +809,7 @@
     if(!name){showToast('Введите название модели',true);return;}
     if(!isNaN(norm)&&norm<0){showToast('Норма не может быть отрицательной',true);return;}
     if(state.models.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){showToast('Такая модель уже есть',true);return;}
-    state.models.push({id:Date.now(),name:name,norm:isNaN(norm)?null:norm});saveToStorage();
+    state.models.push({id:nextEntityId(),name:name,norm:isNaN(norm)?null:norm});saveToStorage();
     $('dict-model-input').value='';$('dict-model-norm').value='';renderDicts();showToast('Модель добавлена');
   }
 
@@ -796,7 +819,7 @@
     var modelId = $('dict-car-model').value;
     if (!modelId) { showToast('Сначала выберите модель', true); return; }
     var driverId = $('dict-car-driver').value;
-    state.cars.push({ id: Date.now(), name: name, modelId: parseInt(modelId,10), driverId: driverId ? parseInt(driverId, 10) : null });
+    state.cars.push({ id: nextEntityId(), name: name, modelId: parseInt(modelId,10), driverId: driverId ? parseInt(driverId, 10) : null });
     saveToStorage();
     $('dict-car-input').value = '';
     $('dict-car-model').value = '';
@@ -811,7 +834,7 @@
     var personnelNumber = $('dict-driver-personnel').value.trim();
     var licenseNumber = $('dict-driver-license').value.trim();
     if (!name) { showToast('Введите ФИО водителя', true); return; }
-    state.drivers.push({ id: Date.now(), name: name, personnelNumber: personnelNumber, licenseNumber: licenseNumber });
+    state.drivers.push({ id: nextEntityId(), name: name, personnelNumber: personnelNumber, licenseNumber: licenseNumber });
     saveToStorage();
     $('dict-driver-input').value = '';
     $('dict-driver-personnel').value = '';
@@ -826,8 +849,8 @@
     if (!name) return;
     var modelName = prompt('Модель автомобиля:'); if (!modelName) return; modelName=modelName.trim();
     var model = state.models.find(function(m){return m.name.toLowerCase()===modelName.toLowerCase();});
-    if (!model) { var normStr=prompt('Норма газа для модели, л на 100 км:','10'); var norm=parseNum(normStr); model={id:Date.now()+1,name:modelName,norm:isNaN(norm)?null:norm}; state.models.push(model); }
-    var id = Date.now(); var selectedDriverId = $('f-driver').value;
+    if (!model) { var normStr=prompt('Норма газа для модели, л на 100 км:','10'); var norm=parseNum(normStr); model={id:nextEntityId(),name:modelName,norm:isNaN(norm)?null:norm}; state.models.push(model); }
+    var id = nextEntityId(); var selectedDriverId = $('f-driver').value;
     state.cars.push({ id:id, name:name, modelId:model.id, driverId:selectedDriverId?parseInt(selectedDriverId,10):null });
     saveToStorage();
     refreshFormSelects();
@@ -840,7 +863,7 @@
     if (!name) return;
     name = name.trim();
     if (!name) return;
-    var id = Date.now();
+    var id = nextEntityId();
     var personnelNumber = prompt('Табельный номер водителя:', '') || '';
     var licenseNumber = prompt('Номер водительского удостоверения:', '') || '';
     state.drivers.push({ id: id, name: name, personnelNumber: personnelNumber.trim(), licenseNumber: licenseNumber.trim() });
@@ -851,13 +874,13 @@
   }
 
 
-  function repairTotal(items){return(items||[]).reduce(function(s,x){return s+(Number(x.qty)||0)*(Number(x.price)||0);},0);}
+  function repairTotal(items){return(items||[]).reduce(function(s,x){return s+repairItemTotal(x);},0);}
   function refreshRepairCarSelects(){ $('repair-car').innerHTML='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');var old=$('repair-filter-car').value;$('repair-filter-car').innerHTML='<option value="">Все автомобили</option>'+state.cars.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');$('repair-filter-car').value=old;}
   function addRepairItem(x){x=x||{name:'',qty:1,price:0};var tr=document.createElement('tr');tr.innerHTML='<td><input data-ri-name placeholder="Запчасть или работа" value="'+esc(x.name)+'"></td><td><input data-ri-qty type="number" min="0.01" step="any" value="'+esc(x.qty)+'"></td><td><input data-ri-price type="number" min="0" step="any" value="'+esc(x.price)+'"></td><td data-ri-sum>'+fmtNum(x.qty*x.price)+'</td><td class="no-print"><button type="button" class="btn-small btn-danger" data-ri-delete>×</button></td>';$('repair-items').appendChild(tr);tr.querySelectorAll('input').forEach(function(i){i.addEventListener('input',updateRepairTotal);});tr.querySelector('[data-ri-delete]').addEventListener('click',function(){tr.remove();updateRepairTotal();});updateRepairTotal();}
   function updateRepairTotal(){var total=0;$('repair-items').querySelectorAll('tr').forEach(function(tr){var q=parseNum(tr.querySelector('[data-ri-qty]').value),p=parseNum(tr.querySelector('[data-ri-price]').value),v=(isNaN(q)?0:q)*(isNaN(p)?0:p);total+=v;tr.querySelector('[data-ri-sum]').textContent=fmtNum(v);});$('repair-total').textContent=fmtNum(total);}
   function openRepairEditor(id){state.editingRepairId=id==null?null:id;var r=id==null?null:state.repairs.find(function(x){return String(x.id)===String(id);});refreshRepairCarSelects();$('repair-form-title').textContent=r?'Редактирование записи о ремонте':'Новая служебная записка / ремонт';$('repair-date').value=r?r.date:todayISO();$('repair-car').value=r?String(r.carId):'';$('repair-status').value=r?r.status||'required':'required';$('repair-description').value=r?r.description||'':'';$('repair-note').value=r?r.note||'':'';$('repair-items').innerHTML='';(r&&r.items&&r.items.length?r.items:[{name:'',qty:1,price:0}]).forEach(addRepairItem);$('repair-editor').style.display='block';$('repair-editor').scrollIntoView({behavior:'smooth',block:'start'});}
-  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId||Date.now(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;saveToStorage();state.editingRepairId=null;$('repair-editor').style.display='none';renderRepairs();showToast('Запись о ремонте сохранена');}
-  function renderRepairs(){if(!$('repairs-body'))return;refreshRepairCarSelects();var s=$('repair-search').value.toLowerCase().trim(),c=$('repair-filter-car').value,st=$('repair-filter-status').value,labels={required:'Требуется ремонт',progress:'В ремонте',done:'Отремонтировано'};var rows=state.repairs.filter(function(r){return(!c||String(r.carId)===c)&&(!st||r.status===st)&&(!s||((r.car||'')+' '+(r.description||'')+' '+(r.items||[]).map(function(x){return x.name;}).join(' ')).toLowerCase().indexOf(s)>=0);}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});$('repairs-empty').style.display=rows.length?'none':'block';$('repairs-body').innerHTML=rows.map(function(r){return '<tr><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+(function(){var car=state.cars.find(function(x){return String(x.id)===String(r.carId);});var model=car&&state.models.find(function(x){return String(x.id)===String(car.modelId);});return model&&model.image?'<img src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">':'';})()+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td><td class="actions no-print"><button class="btn-small" data-repair-act="edit" data-id="'+r.id+'">Изменить</button> <button class="btn-small" data-repair-act="print" data-id="'+r.id+'">Служебка</button> <button class="btn-small btn-danger" data-repair-act="delete" data-id="'+r.id+'">Удалить</button></td></tr>';}).join('');$('repairs-body').querySelectorAll('[data-repair-act]').forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.id;if(b.dataset.repairAct==='edit')openRepairEditor(id);if(b.dataset.repairAct==='print')printRepair(id);if(b.dataset.repairAct==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});});});}
+  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;saveToStorage();state.editingRepairId=null;$('repair-editor').style.display='none';renderRepairs();showToast('Запись о ремонте сохранена');}
+  function renderRepairs(){if(!$('repairs-body'))return;refreshRepairCarSelects();var s=$('repair-search').value.toLowerCase().trim(),c=$('repair-filter-car').value,st=$('repair-filter-status').value,labels={required:'Требуется ремонт',progress:'В ремонте',done:'Отремонтировано'};var rows=state.repairs.filter(function(r){return(!c||String(r.carId)===c)&&(!st||r.status===st)&&(!s||((r.car||'')+' '+(r.description||'')+' '+(r.items||[]).map(function(x){return x.name;}).join(' ')).toLowerCase().indexOf(s)>=0);}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});$('repairs-empty').style.display=rows.length?'none':'block';$('repairs-body').innerHTML=rows.map(function(r){return '<tr><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td><td class="actions no-print"><button class="btn-small" data-repair-act="edit" data-id="'+r.id+'">Изменить</button> <button class="btn-small" data-repair-act="print" data-id="'+r.id+'">Служебка</button> <button class="btn-small btn-danger" data-repair-act="delete" data-id="'+r.id+'">Удалить</button></td></tr>';}).join('');$('repairs-body').querySelectorAll('[data-repair-act]').forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.id;if(b.dataset.repairAct==='edit')openRepairEditor(id);if(b.dataset.repairAct==='print')printRepair(id);if(b.dataset.repairAct==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});});});}
   function closeRepairDetails(){ $('repair-detail-overlay').classList.remove('show'); }
   function showRepairCarDetails(carId){
     var car=state.cars.find(function(c){return String(c.id)===String(carId);});
@@ -917,7 +940,7 @@
     var driverShort = personShortName(driverName, 'nominative') || driverName;
     var total = repairTotal(r.items);
     var rows = (r.items||[]).map(function(x){
-      return '<tr><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum(x.qty*x.price)+'</td></tr>';
+      return '<tr><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum(repairItemTotal(x))+'</td></tr>';
     }).join('');
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Служебная записка</title><style>'+
       '@page{size:A4;margin:15mm}body{font:12px Arial;color:#111;line-height:1.4}.sheet{max-width:180mm;margin:auto}'+
@@ -937,24 +960,7 @@
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div>'+
       '<div class="signatures"><div class="signature">Водитель<br><div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
       '</div></body></html>';
-    var frame = document.createElement('iframe');
-    frame.style.position = 'fixed';
-    frame.style.right = '0';
-    frame.style.bottom = '0';
-    frame.style.width = '0';
-    frame.style.height = '0';
-    frame.style.border = '0';
-    frame.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(frame);
-    var w = frame.contentWindow;
-    w.document.open();
-    w.document.write(doc);
-    w.document.close();
-    frame.onload = function() {
-      w.focus();
-      w.print();
-      setTimeout(function(){ if (frame.parentNode) frame.parentNode.removeChild(frame); }, 1000);
-    };
+    printHtmlInFrame(doc);
   }
 
 
@@ -1151,7 +1157,7 @@
     });
   }
   async function recognizeNumericVariant(src){
-    var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:src})});
+    var response=await fetchWithTimeout('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:src})},60000);
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Ошибка дополнительного распознавания чисел.');
     return (result.lines||[]).map(function(line){return {text:line.text,confidence:line.confidence};});
   }
@@ -1169,7 +1175,7 @@
       ranges.push({key:item.key,top:y,bottom:y+item.img.naturalHeight});
       y+=item.img.naturalHeight+gap;
     });
-    var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.92)})});
+    var response=await fetchWithTimeout('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.92)})},60000);
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
     var values={},fieldLines={},unassignedLines=[];
     importFieldDefs.forEach(function(field){values[field.key]='';fieldLines[field.key]=[];});
@@ -1309,9 +1315,15 @@
     });
     $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
   }
+  async function fetchWithTimeout(url,options,timeoutMs){
+    var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},timeoutMs||30000);
+    try{return await fetch(url,Object.assign({},options||{},{signal:controller.signal}));}
+    catch(e){if(e&&e.name==='AbortError')throw new Error('Локальный OCR не ответил за '+Math.round((timeoutMs||30000)/1000)+' сек. Проверьте работу сервера и повторите попытку.');throw e;}
+    finally{clearTimeout(timer);}
+  }
   async function localOcrHealth(){
     try{
-      var response=await fetch('http://127.0.0.1:8765/health',{method:'GET',cache:'no-store'});
+      var response=await fetchWithTimeout('http://127.0.0.1:8765/health',{method:'GET',cache:'no-store'},5000);
       if(!response.ok)return false;
       var data=await response.json();
       return !!data.ok;
@@ -1319,7 +1331,7 @@
   }
   async function imageToDataUrl(src){
     if(String(src).indexOf('data:')===0)return src;
-    var response=await fetch(src);
+    var response=await fetchWithTimeout(src,{},30000);
     var blob=await response.blob();
     return await new Promise(function(resolve,reject){
       var reader=new FileReader();
@@ -1414,7 +1426,7 @@
         errors.push(label+': '+problems.join(' '));return;
       }
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
-      state.waybills.push({id:Date.now()+Math.floor(Math.random()*100000),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
+      state.waybills.push({id:nextEntityId(),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
       added++;
     });
     if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
@@ -1560,6 +1572,7 @@
     editor.style.display = 'none';
     $('btn-add-list').addEventListener('click', function () {
       state.editingId = null;
+      listEditorScrollY=null;
       $('form-title').textContent = 'Новая запись';
       clearForm();
       editor.style.display = 'block';
@@ -1632,6 +1645,7 @@
     $('btn-save').addEventListener('click', saveForm);
     $('btn-cancel').addEventListener('click', function () {
       state.editingId = null;
+      listEditorScrollY=null;
       $('screen-add').classList.remove('inline-editor-open');
       $('screen-add').style.display = 'none';
       switchTab('list');
@@ -1681,6 +1695,7 @@
 
   // ==== старт ====
   loadFromStorage();
+  nextEntityId();
   refreshFormSelects();
   bindEvents();
   clearForm();
