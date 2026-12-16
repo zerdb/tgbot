@@ -983,9 +983,10 @@
       line.setAttribute('class','import-region-connector'+(f.key===activeRegionField?' is-active':''));svg.appendChild(line);
     });
     var status=$('import-calibration-status');
-    if(status)status.textContent=importRegionsComplete()?'Все области отмечены ✓. Подписи можно отодвигать мышью, связь с областью показана линией. Сохраните разметку.':'Перетащите кнопку нужного поля на скан. Рамку можно двигать и растягивать за угол, подпись — отдельно отодвигать мышью.';
+    if(status)status.textContent=importRegionsComplete()?'Все области отмечены ✓. Изменения сохраняются автоматически. Подписи можно перемещать отдельно.':'Перетащите кнопки полей на скан. Рамки можно двигать и растягивать за угол; изменения сохраняются автоматически.';
     $('btn-import-recognize').disabled=!importRegionsComplete() || !$('import-files').files.length;
     stage.style.width=(calibrationZoom*100)+'%';
+    var zoomValue=$('import-zoom-value');if(zoomValue)zoomValue.textContent=Math.round(calibrationZoom*100)+'%';
   }
   function calibrationPoint(e){var rect=$('import-calibration-image').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))};}
   function bindCalibrationEvents(){
