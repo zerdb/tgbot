@@ -1066,16 +1066,21 @@
       var plateHit=normalizedTokens.some(function(t){
         if(t.length<7)return false;
         if(raw.indexOf(t)>=0)return true;
-        // Госномер вида О564НУ05: допускаем одну ошибку OCR в первом символе
-        // (например, О распознана как К или 0), сохраняя остальные позиции.
-        var candidates=raw.match(/[a-zа-я0-9]{7,9}/gi)||[];
-        return candidates.some(function(candidate){
-          var c=normalizeOcrText(candidate);
-          if(c.length!==t.length)return false;
-          var differences=0;
-          for(var j=0;j<t.length;j++)if(c.charAt(j)!==t.charAt(j))differences++;
-          return differences<=1;
-        });
+        // Сравниваем окна нужной длины: OCR может захватить рядом подпись
+        // или лишнюю букву (например, «к: О564НУ05»).
+        for(var offset=0;offset<=raw.length-t.length;offset++){
+          var candidate=raw.slice(offset,offset+t.length),differences=0;
+          for(var j=0;j<t.length;j++){
+            var a=candidate.charAt(j),b=t.charAt(j);
+            if(a===b)continue;
+            // Путаница OCR между кириллической О и цифрой 0 в позиции буквы.
+            if((a==='0'&&b==='о')||(a==='о'&&b==='0'))continue;
+            differences++;
+            if(differences>1)break;
+          }
+          if(differences<=1)return true;
+        }
+        return false;
       });
       if(plateHit){best=item;bestScore=2;return;}
       var hits=normalizedTokens.filter(function(t){return raw.indexOf(t)>=0;}).length;
