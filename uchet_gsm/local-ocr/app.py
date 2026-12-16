@@ -90,26 +90,21 @@ def recognize(payload: ImagePayload) -> dict[str, Any]:
     try:
         engine = get_engine()
 
-        def run_ocr(arr):
-            result = engine(arr)
-            texts = list(getattr(result, "txts", []) or [])
-            scores = list(getattr(result, "scores", []) or [])
-            return [
-                {"text": str(text).strip(), "confidence": float(scores[i]) if i < len(scores) else None}
-                for i, text in enumerate(texts) if str(text).strip()
-            ]
-
-        # Повторяем распознавание на исходном, контрастном и бинаризованном вариантах.
-        from PIL import ImageEnhance, ImageOps
-        pil = Image.fromarray(pixels)
-        variants = [pixels]
-        gray = ImageOps.grayscale(pil)
-        contrast = ImageEnhance.Contrast(gray).enhance(1.8)
-        variants.append(np.asarray(contrast.convert("RGB")))
-        threshold = contrast.point(lambda value: 255 if value > 165 else 0)
-        variants.append(np.asarray(threshold.convert("RGB")))
-        candidates = [run_ocr(arr) for arr in variants]
-        lines = max(candidates, key=lambda batch: (sum(len(x["text"]) for x in batch), len(batch)))
+        result = engine(pixels)
+        texts = list(getattr(result, "txts", []) or [])
+        scores = list(getattr(result, "scores", []) or [])
+        boxes = list(getattr(result, "boxes", []) or [])
+        lines = []
+        for i, text in enumerate(texts):
+            clean = str(text).strip()
+            if not clean:
+                continue
+            box = boxes[i].tolist() if i < len(boxes) and hasattr(boxes[i], "tolist") else (boxes[i] if i < len(boxes) else [])
+            lines.append({
+                "text": clean,
+                "confidence": float(scores[i]) if i < len(scores) else None,
+                "box": box,
+            })
         return {
             "text": "\\n".join(line["text"] for line in lines),
             "lines": lines,
