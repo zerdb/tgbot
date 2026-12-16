@@ -992,15 +992,19 @@
   function bindCalibrationEvents(){
     var stage=$('import-calibration-stage');if(!stage||stage.dataset.bound)return;stage.dataset.bound='1';
     var viewport=$('import-calibration-viewport');
-    if(viewport&&!viewport.dataset.wheelBound){
-      viewport.dataset.wheelBound='1';
-      viewport.addEventListener('wheel',function(e){
+    if(!stage.dataset.wheelBound){
+      stage.dataset.wheelBound='1';
+      stage.addEventListener('wheel',function(e){
         if(!calibrationSrc)return;
         e.preventDefault();
-        var oldZoom=calibrationZoom,step=e.deltaY<0?.15:-.15;
-        var next=Math.max(.5,Math.min(3,Math.round((oldZoom+step)*100)/100));
+        var viewport=$('import-calibration-viewport');
+        var oldZoom=calibrationZoom;
+        var delta=e.deltaY;
+        if(e.deltaMode===1)delta*=16;else if(e.deltaMode===2)delta*=viewport.clientHeight;
+        var next=Math.max(.5,Math.min(3,Math.round((oldZoom+(delta<0?.15:-.15))*100)/100));
         if(next===oldZoom)return;
-        var rect=viewport.getBoundingClientRect(),px=e.clientX-rect.left+viewport.scrollLeft,py=e.clientY-rect.top+viewport.scrollTop;
+        var rect=viewport.getBoundingClientRect();
+        var px=e.clientX-rect.left+viewport.scrollLeft,py=e.clientY-rect.top+viewport.scrollTop;
         var ratio=next/oldZoom;calibrationZoom=next;renderCalibration();
         viewport.scrollLeft=px*ratio-(e.clientX-rect.left);
         viewport.scrollTop=py*ratio-(e.clientY-rect.top);
