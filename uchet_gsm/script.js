@@ -1044,9 +1044,31 @@
       };img.onerror=reject;img.src=src;
     });
   }
-  async function recognizeImportCrop(dataUrl){
-    var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})});
-    var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');return result.text||'';
+  async function recognizeImportSheet(crops){
+    var images=await Promise.all(crops.map(function(item){return new Promise(function(resolve,reject){
+      var img=new Image();img.onload=function(){resolve({key:item.key,img:img});};img.onerror=reject;img.src=item.src;
+    });}));
+    var gap=24,width=Math.max.apply(null,images.map(function(x){return x.img.naturalWidth;}));
+    var height=images.reduce(function(sum,x){return sum+x.img.naturalHeight;},0)+gap*(images.length-1);
+    var canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+    var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+    var ranges=[],y=0;
+    images.forEach(function(item){
+      ctx.drawImage(item.img.img,0,y);
+      ranges.push({key:item.key,top:y,bottom:y+item.img.img.naturalHeight});
+      y+=item.img.img.naturalHeight+gap;
+    });
+    var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.92)})});
+    var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
+    var values={};importFieldDefs.forEach(function(field){values[field.key]='';});
+    (result.lines||[]).forEach(function(line){
+      var box=line.box||line.points||[];
+      if(!box.length)return;
+      var centerY=box.reduce(function(sum,p){return sum+(Array.isArray(p)?Number(p[1])||0:Number(p.y)||0);},0)/box.length;
+      var range=ranges.find(function(r){return centerY>=r.top&&centerY<=r.bottom;});
+      if(range)values[range.key]+=(values[range.key]?' ':'')+line.text;
+    });
+    return {values:values,text:result.text||''};
   }
   function normalizeOcrText(value){
     return String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е')
@@ -1198,12 +1220,14 @@
         importStatus('Подготовка файла '+(i+1)+' из '+files.length+': '+files[i].name,true);await new Promise(function(resolve){requestAnimationFrame(resolve);});
         var pages=await importPages(files[i]);totalPages+=pages.length;
         for(var j=0;j<pages.length;j++){
-          var values={},pageLabel=pages[j].label;
+          var values={},pageLabel=pages[j].label,crops=[];
           for(var k=0;k<importFieldDefs.length;k++){
-            var field=importFieldDefs[k];importStatus('Страница '+(donePages+1)+' из '+totalPages+': распознаём поле «'+field.label+'»…',true);
+            var field=importFieldDefs[k];importStatus('Страница '+(donePages+1)+' из '+totalPages+': подготавливаем области…',true);
             await new Promise(function(resolve){requestAnimationFrame(resolve);});
-            values[field.key]=await recognizeImportCrop(await cropImportRegion(pages[j].src,importRegions[field.key]));
+            crops.push({key:field.key,src:await cropImportRegion(pages[j].src,importRegions[field.key])});
           }
+          importStatus('Страница '+(donePages+1)+' из '+totalPages+': единое распознавание всех областей…',true);
+          var sheetResult=await recognizeImportSheet(crops);values=sheetResult.values;
           var fullText=importFieldDefs.map(function(f){return f.label+': '+(values[f.key]||'');}).join('\n');
           importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic'},importGuessesFromRegions(values)));
           donePages++;renderImportRecords();importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
