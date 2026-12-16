@@ -1063,7 +1063,20 @@
       var normalizedTokens=tokens.map(normalizeOcrText).filter(Boolean);
       // Госномер — самый надёжный идентификатор: длинный токен может совпасть,
       // даже если OCR добавил подпись «Автомобиль» или распознал двоеточие.
-      var plateHit=normalizedTokens.some(function(t){return t.length>=6&&raw.indexOf(t)>=0;});
+      var plateHit=normalizedTokens.some(function(t){
+        if(t.length<7)return false;
+        if(raw.indexOf(t)>=0)return true;
+        // Госномер вида О564НУ05: допускаем одну ошибку OCR в первом символе
+        // (например, О распознана как К или 0), сохраняя остальные позиции.
+        var candidates=raw.match(/[a-zа-я0-9]{7,9}/gi)||[];
+        return candidates.some(function(candidate){
+          var c=normalizeOcrText(candidate);
+          if(c.length!==t.length)return false;
+          var differences=0;
+          for(var j=0;j<t.length;j++)if(c.charAt(j)!==t.charAt(j))differences++;
+          return differences<=1;
+        });
+      });
       if(plateHit){best=item;bestScore=2;return;}
       var hits=normalizedTokens.filter(function(t){return raw.indexOf(t)>=0;}).length;
       var score=normalizedTokens.length?hits/normalizedTokens.length:0;
