@@ -12,10 +12,12 @@ from PIL import Image, ImageDraw
 
 APP_DIR = Path(__file__).resolve().parent
 APP_SCRIPT = APP_DIR / "app.py"
-PYTHON = Path(sys.executable)
+PYTHON = Path(sys.executable).with_name("python.exe")
+if not PYTHON.exists():
+    PYTHON = Path(sys.executable)
 PYTHONW = PYTHON.with_name("pythonw.exe")
 if not PYTHONW.exists():
-    PYTHONW = PYTHON
+    PYTHONW = Path(sys.executable)
 HEALTH_URL = "http://127.0.0.1:8765/health"
 STARTUP_NAME = "UchetGsmLocalOCR.lnk"
 
@@ -23,9 +25,11 @@ server_process: subprocess.Popen | None = None
 server_lock = threading.Lock()
 icon: pystray.Icon | None = None
 shutting_down = False
+server_state = "stopped"
+startup_deadline = 0.0
 
 
-def make_icon(running: bool) -> Image.Image:
+def make_icon(state: str | bool) -> Image.Image:
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((5, 5, 59, 59), radius=13, fill=(31, 48, 62, 255))
@@ -34,7 +38,12 @@ def make_icon(running: bool) -> Image.Image:
     draw.line((23, 23, 39, 23), fill=(90, 112, 128, 255), width=3)
     draw.line((23, 30, 39, 30), fill=(90, 112, 128, 255), width=3)
     draw.line((23, 37, 34, 37), fill=(90, 112, 128, 255), width=3)
-    color = (34, 197, 94, 255) if running else (239, 83, 80, 255)
+    if state is True or state == "running":
+        color = (34, 197, 94, 255)
+    elif state == "starting":
+        color = (245, 166, 35, 255)
+    else:
+        color = (239, 83, 80, 255)
     draw.ellipse((41, 41, 58, 58), fill=color, outline=(255, 255, 255, 255), width=2)
     return image
 
@@ -92,24 +101,32 @@ def server_is_running() -> bool:
 
 
 def start_server() -> None:
-    global server_process
+    global server_process, server_state, startup_deadline
     with server_lock:
         if server_process is not None and server_process.poll() is None:
+            server_state = "starting" if not server_is_running() else "running"
             return
         if server_is_running():
+            server_state = "running"
             return
-        server_process = subprocess.Popen(
-            [str(PYTHON), str(APP_SCRIPT)],
-            cwd=str(APP_DIR),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        server_state = "starting"
+        startup_deadline = time.monotonic() + 90
+        try:
+            server_process = subprocess.Popen(
+                [str(PYTHON), str(APP_SCRIPT)],
+                cwd=str(APP_DIR),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except Exception:
+            server_process = None
+            server_state = "stopped"
 
 
 def stop_server() -> None:
-    global server_process
+    global server_process, server_state
     with server_lock:
         process = server_process
         server_process = None
@@ -120,19 +137,44 @@ def stop_server() -> None:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=3)
+        server_state = "stopped"
 
 
 def refresh_icon() -> None:
+    global server_state
     if icon is None or shutting_down:
         return
     running = server_is_running()
-    icon.icon = make_icon(running)
-    icon.title = "Локальный OCR: работает" if running else "Локальный OCR: остановлен"
+    with server_lock:
+        process = server_process
+        if running:
+            server_state = "running"
+        elif server_state == "starting":
+            if process is not None and process.poll() is not None:
+                server_state = "stopped"
+            elif time.monotonic() >= startup_deadline:
+                server_state = "stopped"
+        elif process is not None and process.poll() is not None:
+            server_state = "stopped"
+
+    if server_state == "running":
+        icon.icon = make_icon("running")
+        icon.title = "Локальный OCR: работает"
+    elif server_state == "starting":
+        icon.icon = make_icon("starting")
+        icon.title = "Локальный OCR: запускается"
+    else:
+        icon.icon = make_icon("stopped")
+        icon.title = "Локальный OCR: остановлен"
 
 
 def status_text(item) -> str:
-    return "Статус: работает" if server_is_running() else "Статус: остановлен"
-
+    labels = {
+        "running": "Статус: работает",
+        "starting": "Статус: запускается…",
+        "stopped": "Статус: остановлен",
+    }
+    return labels.get(server_state, "Статус: проверка…")
 
 def on_start(icon_obj, item) -> None:
     start_server()
@@ -178,12 +220,13 @@ def main() -> None:
     )
     icon = pystray.Icon(
         "uchet_gsm_local_ocr",
-        make_icon(False),
+        make_icon("stopped"),
         "Локальный OCR",
         menu,
     )
 
     start_server()
+    refresh_icon()
     threading.Thread(target=monitor, daemon=True).start()
     icon.run()
 
