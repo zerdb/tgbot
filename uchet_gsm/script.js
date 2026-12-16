@@ -1087,15 +1087,19 @@
     });
     var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.92)})});
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
-    var values={};importFieldDefs.forEach(function(field){values[field.key]='';});
+    var values={},fieldLines={},unassignedLines=[];
+    importFieldDefs.forEach(function(field){values[field.key]='';fieldLines[field.key]=[];});
     (result.lines||[]).forEach(function(line){
       var box=line.box||line.points||[];
-      if(!box.length)return;
+      if(!box.length){unassignedLines.push(line);return;}
       var centerY=box.reduce(function(sum,p){return sum+(Array.isArray(p)?Number(p[1])||0:Number(p.y)||0);},0)/box.length;
       var range=ranges.find(function(r){return centerY>=r.top&&centerY<=r.bottom;});
-      if(range)values[range.key]+=(values[range.key]?' ':'')+line.text;
+      if(range){
+        values[range.key]+=(values[range.key]?' ':'')+line.text;
+        fieldLines[range.key].push({text:line.text,confidence:line.confidence,box:box});
+      }else unassignedLines.push(line);
     });
-    return {values:values,text:result.text||''};
+    return {values:values,text:result.text||'',fieldLines:fieldLines,unassignedLines:unassignedLines};
   }
   function normalizeOcrText(value){
     return String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е')
@@ -1198,7 +1202,14 @@
     $('import-results').innerHTML=importRecords.map(function(r,i){
       var cars='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+esc(c.id)+'" '+(String(r.carId)===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>';}).join('');
       var drivers='<option value="">— выберите водителя —</option>'+state.drivers.map(function(d){return '<option value="'+esc(d.id)+'" '+(String(r.driverId)===String(d.id)?'selected':'')+'>'+esc(d.name)+'</option>';}).join('');
-      return '<article class="card import-page" data-import-index="'+i+'"><div class="import-source"><div class="import-record-head"><label><input type="checkbox" data-include checked> Импортировать</label><b>'+esc(r.label)+'</b></div><button type="button" class="import-image-toggle" aria-label="Увеличить скан"><img class="import-preview-image" src="'+esc(r.src)+'" alt="Скан бланка"></button><p class="import-warning">Сверьте рукописные цифры с оригиналом.</p><details><summary>Распознанный текст</summary><textarea readonly>'+esc(r.text)+'</textarea></details></div><div class="import-data"><h3>Проверьте данные</h3><div class="import-fields">'+
+      var diagnosticFields=['fuelStart','fuelIssued','fuelEnd'];
+      var diagnosticHtml='<details class="import-ocr-diagnostics"><summary>Диагностика OCR — что именно распознано</summary><div class="import-ocr-diagnostic-grid">'+diagnosticFields.map(function(key){
+        var def=importFieldDefs.find(function(f){return f.key===key;}),lines=(r.ocrDiagnostics&&r.ocrDiagnostics.fieldLines&&r.ocrDiagnostics.fieldLines[key])||[],crop=(r.ocrCrops&&r.ocrCrops[key])||'';
+        return '<section class="import-ocr-diagnostic"><b>'+esc(def?def.label:key)+'</b>'+(crop?'<img src="'+esc(crop)+'" alt="Вырезанная область '+esc(def?def.label:key)+'">':'')+'<p><b>Текст OCR:</b> '+(lines.length?lines.map(function(line){var confidence=line.confidence==null?'уверенность не указана':Math.round(Number(line.confidence)*100)+'% уверенности';return '<span class="import-ocr-line">'+esc(line.text)+' <small>('+esc(confidence)+')</small></span>';}).join(''):'<span class="import-ocr-empty">OCR не вернул ни одной строки для этой области.</span>')+'</p></section>';
+      }).join('')+'</div>';
+      var unassigned=(r.ocrDiagnostics&&r.ocrDiagnostics.unassignedLines)||[];
+      diagnosticHtml+='<p><b>Строки вне областей:</b> '+(unassigned.length?unassigned.map(function(line){return esc(line.text)+' ('+(line.confidence==null?'?':Math.round(Number(line.confidence)*100)+'%')+')';}).join(' · '):'нет')+'</p></details>';
+      return '<article class="card import-page" data-import-index="'+i+'"><div class="import-source"><div class="import-record-head"><label><input type="checkbox" data-include checked> Импортировать</label><b>'+esc(r.label)+'</b></div><button type="button" class="import-image-toggle" aria-label="Увеличить скан"><img class="import-preview-image" src="'+esc(r.src)+'" alt="Скан бланка"></button><p class="import-warning">Сверьте рукописные цифры с оригиналом.</p><details><summary>Распознанный текст</summary><textarea readonly>'+esc(r.text)+'</textarea></details>'+diagnosticHtml+'</div><div class="import-data"><h3>Проверьте данные</h3><div class="import-fields">'+
       '<label>Дата<input type="date" data-field="date" value="'+esc(r.date)+'"></label><label>Автомобиль<select data-field="carId">'+cars+'</select></label><label>Водитель<select data-field="driverId">'+drivers+'</select></label>'+
       '<label>Одометр при выезде, км<input inputmode="decimal" data-field="odoStart" value="'+esc(r.odoStart)+'"></label><label>Одометр при возврате, км<input inputmode="decimal" data-field="odoEnd" value="'+esc(r.odoEnd)+'"></label>'+
       '<label>Остаток газа при выезде, л<input inputmode="decimal" data-field="fuelStart" value="'+esc(r.fuelStart)+'"></label><label>Выдано газа, л<input inputmode="decimal" data-field="fuelIssued" value="'+esc(r.fuelIssued)+'"></label><label>Остаток газа при возврате, л<input inputmode="decimal" data-field="fuelEnd" value="'+esc(r.fuelEnd)+'"></label><label class="wide">Маршрут / задание<input data-field="route" value="'+esc(r.route)+'"></label></div></div></article>';
@@ -1256,7 +1267,8 @@
           importStatus('Страница '+(donePages+1)+' из '+totalPages+': единое распознавание всех областей…',true);
           var sheetResult=await recognizeImportSheet(crops);values=sheetResult.values;
           var fullText=importFieldDefs.map(function(f){return f.label+': '+(values[f.key]||'');}).join('\n');
-          importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic'},importGuessesFromRegions(values)));
+          var cropMap={};crops.forEach(function(crop){cropMap[crop.key]=crop.src;});
+          importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic',ocrDiagnostics:{fieldLines:sheetResult.fieldLines,unassignedLines:sheetResult.unassignedLines},ocrCrops:cropMap},importGuessesFromRegions(values)));
           donePages++;renderImportRecords();importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
         }
       }
