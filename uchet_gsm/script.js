@@ -992,23 +992,28 @@
   function bindCalibrationEvents(){
     var stage=$('import-calibration-stage');if(!stage||stage.dataset.bound)return;stage.dataset.bound='1';
     var viewport=$('import-calibration-viewport');
-    if(!stage.dataset.wheelBound){
-      stage.dataset.wheelBound='1';
-      stage.addEventListener('wheel',function(e){
+    if(viewport&&!viewport.dataset.wheelBound){
+      viewport.dataset.wheelBound='1';
+      viewport.addEventListener('wheel',function(e){
         if(!calibrationSrc)return;
         e.preventDefault();
-        var viewport=$('import-calibration-viewport');
         var oldZoom=calibrationZoom;
         var delta=e.deltaY;
-        if(e.deltaMode===1)delta*=16;else if(e.deltaMode===2)delta*=viewport.clientHeight;
-        var next=Math.max(.5,Math.min(3,Math.round((oldZoom+(delta<0?.15:-.15))*100)/100));
+        if(e.deltaMode===1)delta*=16;
+        else if(e.deltaMode===2)delta*=viewport.clientHeight;
+        if(Math.abs(delta)<1)return;
+        var direction=delta<0?1:-1;
+        var next=Math.max(.5,Math.min(3,Math.round((oldZoom+direction*.15)*100)/100));
         if(next===oldZoom)return;
         var rect=viewport.getBoundingClientRect();
-        var px=e.clientX-rect.left+viewport.scrollLeft,py=e.clientY-rect.top+viewport.scrollTop;
-        var ratio=next/oldZoom;calibrationZoom=next;renderCalibration();
-        viewport.scrollLeft=px*ratio-(e.clientX-rect.left);
-        viewport.scrollTop=py*ratio-(e.clientY-rect.top);
-      },{passive:false});
+        var anchorX=e.clientX-rect.left+viewport.scrollLeft;
+        var anchorY=e.clientY-rect.top+viewport.scrollTop;
+        calibrationZoom=next;
+        renderCalibration();
+        var ratio=next/oldZoom;
+        viewport.scrollLeft=anchorX*ratio-(e.clientX-rect.left);
+        viewport.scrollTop=anchorY*ratio-(e.clientY-rect.top);
+      },{passive:false,capture:true});
     }
     stage.addEventListener('dragover',function(e){e.preventDefault();});
     stage.addEventListener('drop',function(e){
