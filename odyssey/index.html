@@ -1,94 +1,49 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07111d">
-  <title>ОДИССЕЙ — командный мостик</title>
-  <link rel="stylesheet" href="style.css?v=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d"><title>ОДИССЕЙ — цифровая экспедиция</title>
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <canvas id="starfield" aria-hidden="true"></canvas>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Одиссей — главная">
-        <span class="brand-mark">O</span>
-        <span><strong>ОДИССЕЙ</strong><small>ЦИФРОВАЯ ЭКСПЕДИЦИЯ</small></span>
-      </a>
+      <a class="brand" href="#" aria-label="Одиссей — главная"><span class="brand-mark">O</span><span><strong>ОДИССЕЙ</strong><small>ЦИФРОВАЯ ЭКСПЕДИЦИЯ</small></span></a>
       <div class="top-status"><span class="live-dot"></span> СИСТЕМЫ В НОРМЕ <i></i><span id="clock">--:--:--</span></div>
-      <button class="icon-button" id="sound-toggle" title="Звуковые сигналы" aria-label="Звуковые сигналы">♫</button>
+      <div class="top-actions"><button class="quiet-button" id="export-data" title="Скачать резервную копию">↧ РЕЗЕРВНАЯ КОПИЯ</button><button class="quiet-button" id="import-data" title="Восстановить резервную копию">↥ ВОССТАНОВИТЬ</button><input id="backup-file" type="file" accept="application/json,.json" hidden><button class="icon-button" id="sound-toggle" title="Звуковые сигналы" aria-label="Звуковые сигналы">♫</button></div>
     </header>
-
     <main>
       <section class="hero">
-        <div class="hero-copy">
-          <div class="eyebrow"><span></span> ЦЕНТРАЛЬНЫЙ КОМАНДНЫЙ МОСТИК</div>
-          <h1>Добро пожаловать<br><em>на борт.</em></h1>
-          <p>Капитан, системы готовы. Куда сегодня держим курс?</p>
+        <div class="hero-copy"><div class="eyebrow"><span></span> ЦЕНТРАЛЬНЫЙ КОМАНДНЫЙ МОСТИК</div><h1>Добро пожаловать<br><em>на борт.</em></h1>
+          <p>Капитан, экспедиция продолжается. Все твои идеи, задачи и открытия — в одной цифровой вселенной.</p>
           <div class="mission-line"><span>ТЕКУЩАЯ МИССИЯ</span><strong id="mission-name">Исследование цифровой вселенной</strong></div>
+          <div class="hero-actions"><button class="action-button" data-module="universe">ОТКРЫТЬ КАРТУ ↗</button><button class="outline-button" data-module="missions">МОИ МИССИИ</button></div>
         </div>
-        <div class="planet-wrap" aria-label="Изображение планеты">
-          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-          <div class="planet"><div class="planet-shade"></div><div class="planet-ring"></div></div>
-          <div class="planet-label label-a"><b>ПЛАНЕТА O-01</b><span>ЗОНА ИССЛЕДОВАНИЯ</span></div>
-          <div class="planet-label label-b"><b>КООРДИНАТЫ</b><span>07.42 / 19.08 / ∞</span></div>
-          <div class="signal signal-a"></div><div class="signal signal-b"></div>
-        </div>
+        <div class="planet-wrap" aria-label="Изображение планеты"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"><div class="planet-shade"></div><div class="planet-ring"></div></div><div class="planet-label label-a"><b>ПЛАНЕТА O-01</b><span>ЗОНА ИССЛЕДОВАНИЯ</span></div><div class="planet-label label-b"><b>КООРДИНАТЫ</b><span>07.42 / 19.08 / ∞</span></div><div class="signal signal-a"></div><div class="signal signal-b"></div></div>
       </section>
-
-      <section class="status-grid" aria-label="Состояние корабля">
-        <article class="status-card"><span class="status-icon">◈</span><div><small>СОСТОЯНИЕ КОРАБЛЯ</small><strong><span class="green-text">СТАБИЛЬНО</span></strong></div><span class="status-bar"><i style="width:94%"></i></span></article>
-        <article class="status-card"><span class="status-icon">⌁</span><div><small>ЭНЕРГИЯ</small><strong>94 <small class="unit">%</small></strong></div><span class="status-bar"><i style="width:94%"></i></span></article>
-        <article class="status-card"><span class="status-icon">◎</span><div><small>ЭКИПАЖ НА БОРТУ</small><strong>01 <small class="unit">КАПИТАН</small></strong></div><span class="status-bar"><i style="width:28%"></i></span></article>
-        <article class="status-card"><span class="status-icon">⌖</span><div><small>РЕЖИМ РАБОТЫ</small><strong>ИССЛЕДОВАНИЕ</strong></div><span class="status-bar"><i style="width:72%"></i></span></article>
+      <section class="status-grid" aria-label="Состояние экспедиции">
+        <article class="status-card"><span class="status-icon">✧</span><div><small>ОТКРЫТЫЕ СИСТЕМЫ</small><strong id="stat-stars">00 <small class="unit">ЗВЁЗД</small></strong></div><span class="status-bar"><i id="bar-stars" style="width:8%"></i></span></article>
+        <article class="status-card"><span class="status-icon">▤</span><div><small>БОРТОВОЙ АРХИВ</small><strong id="stat-archive">00 <small class="unit">ЗАПИСЕЙ</small></strong></div><span class="status-bar"><i id="bar-archive" style="width:8%"></i></span></article>
+        <article class="status-card"><span class="status-icon">⌁</span><div><small>АКТИВНЫЕ МИССИИ</small><strong id="stat-missions">00 <small class="unit">ЗАДАЧ</small></strong></div><span class="status-bar"><i id="bar-missions" style="width:8%"></i></span></article>
+        <article class="status-card"><span class="status-icon">◈</span><div><small>ВЫПОЛНЕНО</small><strong id="stat-done">00 <small class="unit">МИССИЙ</small></strong></div><span class="status-bar"><i id="bar-done" style="width:8%"></i></span></article>
       </section>
-
-      <section class="section-heading">
-        <div><div class="eyebrow">ОБОРУДОВАНИЕ МОСТИКА</div><h2>Системы корабля</h2></div>
-        <span class="section-note">ВЫБЕРИТЕ МОДУЛЬ ДЛЯ ДОСТУПА</span>
-      </section>
+      <section class="section-heading"><div><div class="eyebrow">ОБОРУДОВАНИЕ МОСТИКА</div><h2>Системы корабля</h2></div><span class="section-note">ЕДИНАЯ СРЕДА ТВОИХ ПРОЕКТОВ И ИДЕЙ</span></section>
       <section class="module-grid" id="module-grid">
-        <button class="module-card featured" data-module="universe">
-          <span class="module-number">01 / НАВИГАЦИЯ</span><span class="module-symbol">✧</span>
-          <strong>Карта вселенной</strong><span class="module-desc">Идеи, проекты и открытия на единой звёздной карте.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span>
-        </button>
-        <button class="module-card" data-module="archive">
-          <span class="module-number">02 / ПАМЯТЬ</span><span class="module-symbol">▤</span>
-          <strong>Бортовой архив</strong><span class="module-desc">Сохраняйте заметки, наблюдения и важные находки.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span>
-        </button>
-        <button class="module-card" data-module="missions">
-          <span class="module-number">03 / ЗАДАЧИ</span><span class="module-symbol">⌁</span>
-          <strong>Журнал миссий</strong><span class="module-desc">Планируйте экспедиции и отмечайте выполненные этапы.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span>
-        </button>
-        <button class="module-card" data-module="lab">
-          <span class="module-number">04 / ЭКСПЕРИМЕНТЫ</span><span class="module-symbol">⌬</span>
-          <strong>Научная лаборатория</strong><span class="module-desc">Генератор идей, случайные открытия и эксперименты.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span>
-        </button>
+        <button class="module-card featured" data-module="universe"><span class="module-number">01 / НАВИГАЦИЯ</span><span class="module-symbol">✧</span><strong>Карта вселенной</strong><span class="module-desc">Создавай звёзды-проекты, связывай их маршрутами и строй собственную галактику.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span></button>
+        <button class="module-card" data-module="archive"><span class="module-number">02 / ПАМЯТЬ</span><span class="module-symbol">▤</span><strong>Бортовой архив</strong><span class="module-desc">Заметки, идеи, наблюдения, ссылки и важные находки в одном месте.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span></button>
+        <button class="module-card" data-module="missions"><span class="module-number">03 / ЗАДАЧИ</span><span class="module-symbol">⌁</span><strong>Журнал миссий</strong><span class="module-desc">Планируй экспедиции, сроки и приоритеты, следи за прогрессом.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span></button>
+        <button class="module-card" data-module="lab"><span class="module-number">04 / ЭКСПЕРИМЕНТЫ</span><span class="module-symbol">⌬</span><strong>Научная лаборатория</strong><span class="module-desc">Генерируй идеи, превращай открытия в звёзды и запускай новые миссии.</span><span class="module-open">ОТКРЫТЬ МОДУЛЬ <b>↗</b></span></button>
       </section>
-
       <section class="lower-grid">
-        <article class="log-panel">
-          <div class="panel-heading"><div><div class="eyebrow">ЧЁРНЫЙ ЯЩИК</div><h3>Последние события</h3></div><span class="tiny-live">LIVE</span></div>
-          <div id="event-log" class="event-log"><div class="log-entry"><time>СЕЙЧАС</time><span class="log-dot"></span><p>Командный мостик активирован. Добро пожаловать, капитан.</p></div></div>
-        </article>
-        <article class="captain-panel">
-          <div class="eyebrow">СООБЩЕНИЕ СИСТЕМЫ</div>
-          <p class="quote">«Любое большое открытие начинается с любопытства».</p>
-          <span class="quote-by">— БОРТОВОЙ ИИ «ОДИССЕЙ»</span>
-          <button class="text-button" id="new-quote">ПОЛУЧИТЬ СООБЩЕНИЕ ↗</button>
-        </article>
+        <article class="log-panel"><div class="panel-heading"><div><div class="eyebrow">ЧЁРНЫЙ ЯЩИК</div><h3>Последние события</h3></div><span class="tiny-live">LIVE</span></div><div id="event-log" class="event-log"></div></article>
+        <article class="captain-panel"><div class="eyebrow">СООБЩЕНИЕ СИСТЕМЫ</div><p class="quote">«Любое большое открытие начинается с любопытства».</p><span class="quote-by">— БОРТОВОЙ ИИ «ОДИССЕЙ»</span><button class="text-button" id="new-quote">ПОЛУЧИТЬ СООБЩЕНИЕ ↗</button></article>
       </section>
     </main>
-    <footer><span>ОДИССЕЙ <b>•</b> ВЕРСИЯ 0.1.0</span><span>ЛОКАЛЬНЫЙ РЕЖИМ <i class="live-dot"></i></span><span>СОЗДАНО ДЛЯ ИССЛЕДОВАТЕЛЕЙ</span></footer>
+    <footer><span>ОДИССЕЙ <b>•</b> ВЕРСИЯ 0.2.0</span><span>ЛОКАЛЬНЫЙ РЕЖИМ <i class="live-dot"></i></span><span>ДАННЫЕ ХРАНЯТСЯ НА ЭТОМ УСТРОЙСТВЕ</span></footer>
   </div>
-
-  <dialog id="module-dialog" class="module-dialog">
-    <button class="dialog-close" id="dialog-close" aria-label="Закрыть">×</button>
-    <div class="eyebrow" id="dialog-kicker">СИСТЕМА КОРАБЛЯ</div>
-    <h2 id="dialog-title">Модуль</h2>
-    <p id="dialog-description"></p>
-    <div id="dialog-content"></div>
-  </dialog>
-  <script src="app.js?v=1"></script>
-</body>
-</html>
+  <dialog id="module-dialog" class="module-dialog"><button class="dialog-close" id="dialog-close" aria-label="Закрыть">×</button><div class="eyebrow" id="dialog-kicker">СИСТЕМА КОРАБЛЯ</div><h2 id="dialog-title">Модуль</h2><p id="dialog-description"></p><div id="dialog-content"></div></dialog>
+  <dialog id="edit-dialog" class="module-dialog editor-dialog"><button class="dialog-close" id="edit-close" aria-label="Закрыть">×</button><div class="eyebrow" id="edit-kicker">КАРТА ВСЕЛЕННОЙ</div><h2 id="edit-heading">Новая звезда</h2><div id="edit-content"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js?v=2"></script>
+</body></html>
