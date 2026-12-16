@@ -106,7 +106,7 @@ def recognize(payload: ImagePayload) -> dict[str, Any]:
                 "box": box,
             })
         return {
-            "text": "\\n".join(line["text"] for line in lines),
+            "text": "\n".join(line["text"] for line in lines),
             "lines": lines,
             "model": MODEL_REPO,
         }
