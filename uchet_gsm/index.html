@@ -178,14 +178,20 @@
         <p>Сохранённая разметка подставляется только как шаблон. Перед каждым распознаванием проверьте положение рамок на текущем скане и при необходимости поправьте их. Подписи можно отодвигать отдельно. OCR запускается только вручную кнопкой «Распознать сканы».</p>
         <div id="import-region-buttons" class="import-region-buttons" aria-label="Поля для разметки"></div>
         <div class="import-calibration-toolbar">
-          <button type="button" id="btn-import-regions-save" class="btn-success">Сохранить разметку</button>
           <button type="button" id="btn-import-regions-reset">Сбросить области</button>
         </div>
-        <div id="import-calibration-stage" class="import-calibration-stage"><img id="import-calibration-image" alt="Первый лист для настройки областей"></div>
+        <div class="import-zoom-toolbar" aria-label="Масштаб скана">
+          <button type="button" id="import-zoom-out" aria-label="Уменьшить">−</button>
+          <span>Масштаб</span>
+          <button type="button" id="import-zoom-reset">100%</button>
+          <button type="button" id="import-zoom-in" aria-label="Увеличить">+</button>
+        </div>
+        <div class="import-calibration-viewport">
+          <div id="import-calibration-stage" class="import-calibration-stage"><img id="import-calibration-image" alt="Первый лист для настройки областей"></div>
+        </div>
         <div id="import-calibration-status" class="import-calibration-status" aria-live="polite"></div>
       </div>
       <div id="import-local-status" class="import-local-status is-offline">Проверяем локальный OCR…</div>
-      <label class="import-review-confirm"><input type="checkbox" id="import-regions-reviewed"> Я проверил расположение всех областей на этом скане</label>
       <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary" disabled>Распознать сканы</button><button type="button" id="btn-import-clear">Очистить</button></div>
       <div id="import-progress" class="import-progress" aria-live="polite"></div>
     </div>
@@ -357,6 +363,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261216-review-gate"></script>
+<script src="script.js?v=20261216-zoom-autosave"></script>
 </body>
 </html>
