@@ -577,3 +577,12 @@ td.actions button { margin:1px 3px 1px 0; }
 .import-ocr-line small{color:#647782}
 .import-ocr-empty{color:#a33}
 @media(max-width:750px){.import-ocr-diagnostic-grid{grid-template-columns:1fr}}
+
+
+/* Наглядные ошибки импорта путевых листов */
+.import-page.has-import-errors{border:2px solid #c94b45!important;background:#fffafa}
+.import-card-errors{margin:12px 0;padding:11px 13px;border:1px solid #e4a09b;border-left:4px solid #c94b45;border-radius:7px;background:#fff0ef;color:#762d29;font-size:13px}
+.import-card-errors b{display:block;margin-bottom:5px}
+.import-card-errors ul{margin:5px 0 0;padding-left:20px}
+.import-card-errors li{margin:4px 0}
+.import-page [data-field].import-field-error{border:2px solid #c94b45!important;background:#fff4f3!important;outline:2px solid rgba(201,75,69,.12)}
