@@ -49,7 +49,7 @@
     const list=$('mission-list'); if(!list)return; list.replaceChildren();
     const items=read('missions');
     if(!items.length){const empty=document.createElement('div');empty.className='saved-item';empty.textContent='Активных миссий пока нет.';list.append(empty);return;}
-    items.slice().reverse().forEach((item,index)=>{const el=document.createElement('label');el.className='saved-item';const cb=document.createElement('input');cb.type='checkbox';cb.checked=item.done;cb.addEventListener('change',()=>{const all=read('missions');all[index].done=cb.checked;write('missions',all);renderMissions();});const title=document.createElement('span');title.textContent=' '+item.title; if(item.done)title.style.textDecoration='line-through';const date=document.createElement('small');date.textContent=item.date;el.append(cb,title,date);list.append(el);});
+    items.slice().reverse().forEach((item,index)=>{const originalIndex=items.length-1-index;const el=document.createElement('label');el.className='saved-item';const cb=document.createElement('input');cb.type='checkbox';cb.checked=item.done;cb.addEventListener('change',()=>{const all=read('missions');all[originalIndex].done=cb.checked;write('missions',all);renderMissions();});const title=document.createElement('span');title.textContent=' '+item.title; if(item.done)title.style.textDecoration='line-through';const date=document.createElement('small');date.textContent=item.date;el.append(cb,title,date);list.append(el);});
   }
   function openModule(key){
     const m=modules[key];if(!m)return;
