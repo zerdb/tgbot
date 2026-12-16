@@ -948,6 +948,10 @@
   }
   function saveImportRegions(){localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));}
   function importRegionsComplete(){return importFieldDefs.every(function(f){var r=importRegions[f.key];return r&&r.w>0.005&&r.h>0.005;});}
+  var importRegionLabels = {};
+  var IMPORT_REGION_LABEL_KEY = 'uchet_gsm_import_region_labels_v1';
+  try{importRegionLabels=JSON.parse(localStorage.getItem(IMPORT_REGION_LABEL_KEY)||'{}')||{};}catch(e){importRegionLabels={};}
+  function saveImportRegionLabels(){localStorage.setItem(IMPORT_REGION_LABEL_KEY,JSON.stringify(importRegionLabels));}
   function renderCalibration(){
     var panel=$('import-calibration'),stage=$('import-calibration-stage'),img=$('import-calibration-image');
     if(!panel||!stage||!img)return;
@@ -959,15 +963,26 @@
       var done=!!(importRegions[f.key]&&importRegions[f.key].w>0.005&&importRegions[f.key].h>0.005);
       return '<button type="button" class="import-region-chip '+(done?'is-done':'')+(f.key===activeRegionField?' is-active':'')+'" draggable="true" data-region-field="'+f.key+'" title="Перетащите на скан, чтобы отметить область"><span class="import-region-grip">⠿</span><span>'+esc(f.label)+'</span><b>'+(done?'✓':'＋')+'</b></button>';
     }).join('');
-    stage.querySelectorAll('.import-region-box').forEach(function(n){n.remove();});
-    importFieldDefs.forEach(function(f){
+    stage.querySelectorAll('.import-region-box,.import-region-label,.import-region-connectors').forEach(function(n){n.remove();});
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','import-region-connectors');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','none');
+    stage.appendChild(svg);
+    importFieldDefs.forEach(function(f,index){
       var r=importRegions[f.key];if(!r)return;
       var box=document.createElement('div');box.className='import-region-box'+(f.key===activeRegionField?' is-active':'');box.dataset.regionField=f.key;
       box.style.left=(r.x*100)+'%';box.style.top=(r.y*100)+'%';box.style.width=(r.w*100)+'%';box.style.height=(r.h*100)+'%';
-      box.innerHTML='<span>'+esc(f.label)+'</span><i class="import-region-resize" data-resize="1"></i>';stage.appendChild(box);
+      box.innerHTML='<i class="import-region-resize" data-resize="1"></i>';stage.appendChild(box);
+      var lp=importRegionLabels[f.key];
+      if(!lp){lp={x:Math.min(.82,r.x+r.w+.025),y:Math.max(.005,Math.min(.95,r.y-.025))};}
+      var label=document.createElement('div');label.className='import-region-label'+(f.key===activeRegionField?' is-active':'');label.dataset.regionLabel=f.key;
+      label.style.left=(lp.x*100)+'%';label.style.top=(lp.y*100)+'%';label.textContent=f.label;stage.appendChild(label);
+      var line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',String((r.x+r.w/2)*1000));line.setAttribute('y1',String((r.y+r.h/2)*1000));
+      line.setAttribute('x2',String((lp.x+.065)*1000));line.setAttribute('y2',String((lp.y+.018)*1000));
+      line.setAttribute('class','import-region-connector'+(f.key===activeRegionField?' is-active':''));svg.appendChild(line);
     });
     var status=$('import-calibration-status');
-    if(status)status.textContent=importRegionsComplete()?'Все области отмечены ✓. Сохраните разметку и запускайте распознавание.':'Перетащите кнопку нужного поля на скан. Появившуюся рамку можно двигать и растягивать за угол.';
+    if(status)status.textContent=importRegionsComplete()?'Все области отмечены ✓. Подписи можно отодвигать мышью, связь с областью показана линией. Сохраните разметку.':'Перетащите кнопку нужного поля на скан. Рамку можно двигать и растягивать за угол, подпись — отдельно отодвигать мышью.';
     $('btn-import-recognize').disabled=!importRegionsComplete();
   }
   function calibrationPoint(e){var rect=$('import-calibration-image').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))};}
@@ -984,6 +999,13 @@
       renderCalibration();
     });
     stage.addEventListener('pointerdown',function(e){
+      var label=e.target.closest('.import-region-label');
+      if(label){
+        var field=label.dataset.regionLabel;activeRegionField=field;
+        var lp=importRegionLabels[field]||{x:parseFloat(label.style.left)/100,y:parseFloat(label.style.top)/100};
+        calibrationPointer={field:field,mode:'label',start:calibrationPoint(e),origin:{x:lp.x,y:lp.y}};
+        stage.setPointerCapture(e.pointerId);renderCalibration();return;
+      }
       var box=e.target.closest('.import-region-box'),field=box?box.dataset.regionField:activeRegionField;if(box)activeRegionField=field;
       var p=calibrationPoint(e),r=importRegions[field],resizing=!!(box&&e.target.closest('[data-resize]'));
       if(box&&!resizing)calibrationPointer={field:field,mode:'move',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
@@ -1008,12 +1030,13 @@
     stage.addEventListener('pointermove',function(e){
       if(!calibrationPointer)return;
       var p=calibrationPoint(e),d=calibrationPointer,dx=p.x-d.start.x,dy=p.y-d.start.y;
-      if(d.mode==='draw')importRegions[d.field]={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(dx),h:Math.abs(dy)};
+      if(d.mode==='label')importRegionLabels[d.field]={x:Math.max(0,Math.min(.88,d.origin.x+dx)),y:Math.max(0,Math.min(.96,d.origin.y+dy))};
+      else if(d.mode==='draw')importRegions[d.field]={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(dx),h:Math.abs(dy)};
       else if(d.mode==='move')importRegions[d.field]={x:Math.max(0,Math.min(1-d.origin.w,d.origin.x+dx)),y:Math.max(0,Math.min(1-d.origin.h,d.origin.y+dy)),w:d.origin.w,h:d.origin.h};
       else importRegions[d.field]={x:d.origin.x,y:d.origin.y,w:Math.max(.01,Math.min(1-d.origin.x,d.origin.w+dx)),h:Math.max(.01,Math.min(1-d.origin.y,d.origin.h+dy))};
       renderCalibration();
     });
-    function stop(){if(calibrationPointer){calibrationPointer=null;renderCalibration();}}
+    function stop(){if(calibrationPointer){calibrationPointer=null;saveImportRegionLabels();renderCalibration();}}
     stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
   }
   async function prepareImportCalibration(){
@@ -1414,8 +1437,8 @@
     $('btn-backup-export').addEventListener('click',exportBackup);
     $('import-files').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
     bindCalibrationEvents();
-    $('btn-import-regions-save').addEventListener('click',function(){if(!importRegionsComplete()){showToast('Нужно задать прямоугольник для каждого поля',true);return;}saveImportRegions();renderCalibration();showToast('Разметка полей сохранена на этом компьютере.');});
-    $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};saveImportRegions();renderCalibration();});
+    $('btn-import-regions-save').addEventListener('click',function(){if(!importRegionsComplete()){showToast('Нужно задать прямоугольник для каждого поля',true);return;}saveImportRegions();saveImportRegionLabels();renderCalibration();showToast('Разметка полей сохранена на этом компьютере.');});
+    $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};importRegionLabels={};saveImportRegions();saveImportRegionLabels();renderCalibration();});
     localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR пока не запущен. Инструкция — в папке local-ocr.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
     $('btn-import-recognize').addEventListener('click',recognizeImportFiles);
     $('btn-import-clear').addEventListener('click',clearImportFiles);
