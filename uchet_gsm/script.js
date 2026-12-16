@@ -1230,7 +1230,7 @@
     $('import-results').innerHTML=importRecords.map(function(r,i){
       var cars='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+esc(c.id)+'" '+(String(r.carId)===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>';}).join('');
       var drivers='<option value="">— выберите водителя —</option>'+state.drivers.map(function(d){return '<option value="'+esc(d.id)+'" '+(String(r.driverId)===String(d.id)?'selected':'')+'>'+esc(d.name)+'</option>';}).join('');
-      var diagnosticFields=['odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd'];
+      var diagnosticFields=['date','odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd'];
       var diagnosticHtml='<details class="import-ocr-diagnostics"><summary>Диагностика OCR — что именно распознано</summary><div class="import-ocr-diagnostic-grid">'+diagnosticFields.map(function(key){
         var def=importFieldDefs.find(function(f){return f.key===key;}),lines=(r.ocrDiagnostics&&r.ocrDiagnostics.fieldLines&&r.ocrDiagnostics.fieldLines[key])||[],crop=(r.ocrCrops&&r.ocrCrops[key])||'';
         var attempts=(r.ocrDiagnostics&&r.ocrDiagnostics.numericAttempts&&r.ocrDiagnostics.numericAttempts[key])||[];
