@@ -1230,7 +1230,7 @@
     $('import-results').innerHTML=importRecords.map(function(r,i){
       var cars='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+esc(c.id)+'" '+(String(r.carId)===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>';}).join('');
       var drivers='<option value="">— выберите водителя —</option>'+state.drivers.map(function(d){return '<option value="'+esc(d.id)+'" '+(String(r.driverId)===String(d.id)?'selected':'')+'>'+esc(d.name)+'</option>';}).join('');
-      var diagnosticFields=['fuelStart','fuelIssued','fuelEnd'];
+      var diagnosticFields=['odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd'];
       var diagnosticHtml='<details class="import-ocr-diagnostics"><summary>Диагностика OCR — что именно распознано</summary><div class="import-ocr-diagnostic-grid">'+diagnosticFields.map(function(key){
         var def=importFieldDefs.find(function(f){return f.key===key;}),lines=(r.ocrDiagnostics&&r.ocrDiagnostics.fieldLines&&r.ocrDiagnostics.fieldLines[key])||[],crop=(r.ocrCrops&&r.ocrCrops[key])||'';
         var attempts=(r.ocrDiagnostics&&r.ocrDiagnostics.numericAttempts&&r.ocrDiagnostics.numericAttempts[key])||[];
@@ -1299,7 +1299,7 @@
           var cropMap={},numericAttempts={};crops.forEach(function(crop){cropMap[crop.key]=crop.src;});
           // Если базовый проход не нашёл цифры в газовых полях, пробуем два варианта
           // увеличения/контраста с белыми полями вокруг фрагмента.
-          for(var nf of ['fuelStart','fuelIssued','fuelEnd']){
+          for(var nf of ['odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd']){
             if(String(values[nf]||'').trim())continue;
             var sourceCrop=cropMap[nf];if(!sourceCrop)continue;
             numericAttempts[nf]=[];
