@@ -542,3 +542,13 @@ td.actions button { margin:1px 3px 1px 0; }
 .import-region-chip.is-active{outline:2px solid #4b91bf;outline-offset:1px}
 .import-calibration-stage{border:0;outline:1px solid #cbd5dc}
 .import-region-box{touch-action:none}
+
+/* OCR labels can be moved away from the selected scan regions */
+.import-region-box span{display:none}
+.import-region-connectors{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.import-region-connector{stroke:#d97706;stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.import-region-connector.is-active{stroke:#087fbd;stroke-width:2.5}
+.import-region-label{position:absolute;z-index:4;max-width:180px;padding:5px 9px;border:1px solid #d97706;border-radius:7px;background:#fff8e8;color:#75420b;font-size:12px;line-height:1.25;font-weight:700;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:move;touch-action:none;user-select:none}
+.import-region-label:before{content:"⠿";margin-right:6px;color:#a66a1d}
+.import-region-label.is-active{border-color:#087fbd;background:#eaf6ff;color:#075985;z-index:5}
+.import-region-label.is-active:before{color:#087fbd}
