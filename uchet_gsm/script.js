@@ -39,10 +39,10 @@
   }
   function parseNum(v) {
     if (v === null || v === undefined) return NaN;
-    var s = String(v).replace(',', '.').trim();
-    if (s === '') return NaN;
-    var n = parseFloat(s);
-    return isNaN(n) ? NaN : n;
+    var s = String(v).trim().replace(',', '.');
+    if (s === '' || !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return NaN;
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
   }
   function num(v) { var n = parseNum(v); return isNaN(n) ? 0 : n; }
   function fmtNum(n, digits) {
@@ -74,7 +74,10 @@
   function petrolByWaybill(rows) {
     var seen = {};
     var result = {};
-    rows.forEach(function (w) {
+    rows.slice().sort(function(a, b) {
+      return String(a.date || '').localeCompare(String(b.date || '')) ||
+        ((Number(a.id) || 0) - (Number(b.id) || 0));
+    }).forEach(function (w) {
       var key = String(w.carId != null ? w.carId : w.car) + '|' + String(w.date || '');
       if (!seen[key]) {
         seen[key] = true;
@@ -232,7 +235,7 @@
     wrap.style.display = 'block';
 
     var html = '';
-    var petrolMap = petrolByWaybill(rows);
+    var petrolMap = petrolByWaybill(state.waybills);
     rows.forEach(function (w) {
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
@@ -270,7 +273,7 @@
     var w = state.waybills.find(function(x){ return String(x.id) === String(id); });
     if (!w) { showToast('Путевой лист не найден', true); return; }
     var c = calc(w);
-    var petrol = petrolByWaybill([w])[w.id] || 0;
+    var petrol = petrolByWaybill(state.waybills)[w.id] || 0;
     var docHtml = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист №' + esc(w.id) + '</title><style>' +
       '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:10.5px Arial,sans-serif;color:#111;margin:0}' +
       '.sheet{width:190mm;min-height:277mm;margin:0 auto}.top{display:grid;grid-template-columns:1fr 48mm;gap:8mm;align-items:start}' +
@@ -431,6 +434,16 @@
       fuelNorm: num($('f-fuelNorm').value)
     };
     var c = calc(w);
+    var formCarId = $('f-car').value;
+    var formDate = $('f-date').value;
+    var draftId = state.editingId != null ? state.editingId : nextId();
+    var petrolRows = state.waybills.filter(function(row) {
+      return state.editingId == null || String(row.id) !== String(state.editingId);
+    });
+    if (formCarId && formDate) petrolRows.push({id:draftId,carId:formCarId,date:formDate});
+    var petrolAmount = formCarId && formDate ? (petrolByWaybill(petrolRows)[draftId] || 0) : 0;
+    var petrolEl = $('calc-petrol');
+    if (petrolEl) petrolEl.textContent = fmtNum(petrolAmount) + ' л';
     $('calc-distance').textContent = fmtNum(c.distance) + ' км';
     $('calc-fact').textContent = fmtNum(c.fuelFact) + ' л';
     $('calc-norm').textContent = fmtNum(c.fuelNormTotal) + ' л';
@@ -520,9 +533,9 @@
     if (isNaN(fuelStart)) { setError('f-fuelStart', 'err-fuelStart', 'Укажите фактический остаток при выезде'); ok = false; }
     if (isNaN(fuelIssued)) { setError('f-fuelIssued', 'err-fuelIssued', 'Укажите выданное количество (если не выдавали — 0)'); ok = false; }
     if (isNaN(fuelEnd)) { setError('f-fuelEnd', 'err-fuelEnd', 'Укажите фактический остаток при возврате'); ok = false; }
-    if ([fuelStart, fuelIssued, fuelEnd].some(function(v){return !isNaN(v) && v < 0;})) {
-      setError('f-fuelEnd', 'err-fuelEnd', 'Количество газа не может быть отрицательным'); ok = false;
-    }
+    if (!isNaN(fuelStart) && fuelStart < 0) { setError('f-fuelStart', 'err-fuelStart', 'Остаток газа не может быть отрицательным'); ok = false; }
+    if (!isNaN(fuelIssued) && fuelIssued < 0) { setError('f-fuelIssued', 'err-fuelIssued', 'Выданное количество газа не может быть отрицательным'); ok = false; }
+    if (!isNaN(fuelEnd) && fuelEnd < 0) { setError('f-fuelEnd', 'err-fuelEnd', 'Остаток газа не может быть отрицательным'); ok = false; }
     if (!isNaN(fuelStart) && !isNaN(fuelIssued) && !isNaN(fuelEnd) && fuelEnd > fuelStart + fuelIssued) {
       setError('f-fuelEnd', 'err-fuelEnd', 'Остаток при возврате не может быть больше остатка при выезде плюс выданный газ'); ok = false;
     }
@@ -915,7 +928,7 @@
       '<div class="recipient">Генеральному директору '+esc(organizationName)+'<br>'+esc(director)+'<br><br>От водителя '+esc(driverGenitive)+'</div>'+
       '<h1>СЛУЖЕБНАЯ ЗАПИСКА<br>о необходимости ремонта автомобиля</h1>'+
       '<p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p>'+
-      '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\\n/g,'<br>')+'</p>'+
+      '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\n/g,'<br>')+'</p>'+
       '<table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div>'+
       '<div class="signatures"><div class="signature">Водитель<br><div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
