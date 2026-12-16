@@ -91,9 +91,13 @@ def recognize(payload: ImagePayload) -> dict[str, Any]:
         engine = get_engine()
 
         result = engine(pixels)
-        texts = list(getattr(result, "txts", []) or [])
-        scores = list(getattr(result, "scores", []) or [])
-        boxes = list(getattr(result, "boxes", []) or [])
+        # RapidOCR may return NumPy arrays; never use them in boolean context.
+        raw_texts = getattr(result, "txts", None)
+        raw_scores = getattr(result, "scores", None)
+        raw_boxes = getattr(result, "boxes", None)
+        texts = list(raw_texts) if raw_texts is not None else []
+        scores = list(raw_scores) if raw_scores is not None else []
+        boxes = list(raw_boxes) if raw_boxes is not None else []
         lines = []
         for i, text in enumerate(texts):
             clean = str(text).strip()
