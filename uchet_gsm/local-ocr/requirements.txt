@@ -6,3 +6,4 @@ onnxruntime
 huggingface_hub
 pillow
 numpy
+pystray
