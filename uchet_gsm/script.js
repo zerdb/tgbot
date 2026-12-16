@@ -1054,9 +1054,9 @@
     var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
     var ranges=[],y=0;
     images.forEach(function(item){
-      ctx.drawImage(item.img.img,0,y);
-      ranges.push({key:item.key,top:y,bottom:y+item.img.img.naturalHeight});
-      y+=item.img.img.naturalHeight+gap;
+      ctx.drawImage(item.img,0,y);
+      ranges.push({key:item.key,top:y,bottom:y+item.img.naturalHeight});
+      y+=item.img.naturalHeight+gap;
     });
     var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:canvas.toDataURL('image/jpeg',.92)})});
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Локальный OCR вернул ошибку.');
