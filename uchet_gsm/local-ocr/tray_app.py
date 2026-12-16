@@ -167,6 +167,9 @@ def refresh_icon() -> None:
         icon.icon = make_icon("stopped")
         icon.title = "Локальный OCR: остановлен"
 
+    # Refresh the menu's dynamic status and enabled/disabled actions.
+    icon.update_menu()
+
 
 def status_text(item) -> str:
     labels = {
@@ -213,8 +216,16 @@ def main() -> None:
     menu = pystray.Menu(
         pystray.MenuItem(status_text, None, enabled=False),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Старт", on_start),
-        pystray.MenuItem("Стоп", on_stop),
+        pystray.MenuItem(
+            "Старт",
+            on_start,
+            enabled=lambda item: server_state == "stopped",
+        ),
+        pystray.MenuItem(
+            "Стоп",
+            on_stop,
+            enabled=lambda item: server_state in ("starting", "running"),
+        ),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Выход", on_exit),
     )
