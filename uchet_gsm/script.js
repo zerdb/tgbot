@@ -311,49 +311,32 @@
   function printWaybill(id) {
     var w = state.waybills.find(function(x){ return String(x.id) === String(id); });
     if (!w) { showToast('Путевой лист не найден', true); return; }
+    var car = state.cars.find(function(x){return String(x.id)===String(w.carId);});
+    var model = car ? state.models.find(function(x){return String(x.id)===String(car.modelId);}) : null;
+    var driver = state.drivers.find(function(x){return String(x.id)===String(w.driverId);});
+    var driverName = driver ? driver.name : (w.driver || '');
     var c = calc(w);
     var petrol = petrolByWaybill(state.waybills)[w.id] || 0;
-    var docHtml = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист №' + esc(w.id) + '</title><style>' +
-      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:10.5px Arial,sans-serif;color:#111;margin:0}' +
-      '.sheet{width:190mm;min-height:277mm;margin:0 auto}.top{display:grid;grid-template-columns:1fr 48mm;gap:8mm;align-items:start}' +
-      '.org{height:13mm;border-bottom:1px solid #222;padding:2px 4px;font-size:9px;color:#444}.approval{border:1px solid #222;height:24mm;padding:5px;text-align:center;font-size:9px;line-height:1.5}' +
-      'h1{text-align:center;font-size:17px;letter-spacing:.5px;margin:5mm 0 1mm}.subtitle{text-align:center;font-size:9px;margin-bottom:4mm}' +
-      '.meta{display:flex;justify-content:space-between;font-size:10px;margin:2mm 0}.section{font-weight:bold;font-size:10px;margin:3mm 0 1.5mm;text-transform:uppercase}' +
-      'table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 2mm}td,th{border:1px solid #222;padding:4px 5px;vertical-align:middle;overflow-wrap:anywhere}' +
-      'th{font-weight:bold;text-align:center;background:#f1f1f1;font-size:9px}td{height:7mm}.label{font-weight:bold;width:22%;background:#fafafa}.small{font-size:9px;color:#333}' +
-      '.blank{height:9mm}.note{height:15mm;vertical-align:top}.sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:8mm}.sign{border-top:1px solid #222;text-align:center;padding-top:3px;font-size:9px}' +
-      '.foot{font-size:8px;color:#444;margin-top:5mm;border-top:1px solid #999;padding-top:2mm}.check{display:inline-block;width:4mm;height:4mm;border:1px solid #222;margin:0 2mm -1mm 4mm}' +
-      '@media screen{body{background:#ddd;padding:10px}.sheet{background:white;padding:10mm;box-shadow:0 1px 8px #999}}@media print{.sheet{width:auto;min-height:0}}' +
-      '</style></head><body><div class="sheet">' +
-      '<div class="top"><div><div class="org">Организация (наименование): __________________________________________________________</div><div class="org">Адрес / подразделение: _________________________________________________________________</div></div>' +
-      '<div class="approval">УТВЕРЖДАЮ<br>Руководитель ___________________<br>«____» ____________ 20____ г.<br><br>М.П.</div></div>' +
-      '<h1>ПУТЕВОЙ ЛИСТ</h1><div class="subtitle">учёт работы автомобиля и движения горючего</div>' +
-      '<div class="meta"><span>Номер документа: <b>' + esc(w.id) + '</b></span><span>Дата: <b>' + esc(fmtDate(w.date)) + '</b></span></div>' +
-      '<div class="section">1. Сведения о водителе и транспортном средстве</div>' +
-      '<table><tr><td class="label">Водитель</td><td colspan="3">' + esc(w.driver || '') + '</td></tr>' +
-      '<tr><td class="label">Автомобиль</td><td colspan="3">' + esc(w.car || '') + '</td></tr>' +
-      '<tr><td class="label">Государственный номер</td><td class="blank"></td><td class="label">Гаражный номер</td><td></td></tr>' +
-      '<tr><td class="label">Маршрут / задание</td><td colspan="3">' + esc(w.route || '') + '</td></tr></table>' +
-      '<div class="section">2. Работа автомобиля</div>' +
-      '<table><tr><th>Дата выезда</th><th>Время выезда</th><th>Одометр при выезде, км</th><th>Подпись выпускающего</th></tr>' +
-      '<tr><td>' + esc(fmtDate(w.date)) + '</td><td class="blank"></td><td>' + fmtNum(w.odoStart) + '</td><td></td></tr>' +
-      '<tr><th>Дата возвращения</th><th>Время возвращения</th><th>Одометр при возвращении, км</th><th>Подпись принимающего</th></tr>' +
-      '<tr><td>' + esc(fmtDate(w.date)) + '</td><td></td><td>' + fmtNum(w.odoEnd) + '</td><td></td></tr>' +
-      '<tr><td class="label">Пробег за смену, км</td><td colspan="3"><b>' + fmtNum(c.distance) + '</b></td></tr></table>' +
-      '<div class="section">3. Учёт газа и топлива</div>' +
-      '<table><tr><th>Остаток газа при выезде, л</th><th>Выдано газа, л</th><th>Остаток газа при возврате, л</th><th>Фактический расход газа, л</th></tr>' +
-      '<tr><td>' + fmtNum(w.fuelStart) + '</td><td>' + fmtNum(w.fuelIssued) + '</td><td>' + fmtNum(w.fuelEnd) + '</td><td><b>' + fmtNum(c.fuelFact) + '</b></td></tr>' +
-      '<tr><th>Норма газа, л/100 км</th><th>Расход газа по норме, л</th><th>Отклонение, л</th><th>Бензин, л</th></tr>' +
-      '<tr><td>' + fmtNum(w.fuelNorm) + '</td><td>' + fmtNum(c.fuelNormTotal) + '</td><td>' + (c.fuelDiff > 0 ? '+' : '') + fmtNum(c.fuelDiff) + '</td><td>' + fmtNum(petrol) + '</td></tr></table>' +
-      '<div class="small">Фактический расход газа = остаток при выезде + выдано газа − остаток при возврате.</div>' +
-      '<div class="section">4. Отметки и примечания</div><table><tr><td class="note">' + esc(w.note || '') + '</td></tr></table>' +
-      '<table><tr><td class="label">Автомобиль технически исправен</td><td>□ Да&nbsp;&nbsp;&nbsp; □ Нет</td><td class="label">Путевой лист сдал</td><td></td></tr>' +
-      '<tr><td class="label">Особые отметки</td><td colspan="3" class="blank"></td></tr></table>' +
-      '<div class="sign-grid"><div class="sign">Подпись водителя / расшифровка</div><div class="sign">Подпись ответственного лица / расшифровка</div></div>' +
-      '<div class="sign-grid"><div class="sign">Механик / лицо, выпустившее автомобиль</div><div class="sign">Лицо, принявшее автомобиль</div></div>' +
-      '<div class="foot">Бланк сформирован программой учёта путевых листов. При необходимости дополните реквизиты организации и обязательные поля согласно принятому в организации порядку документооборота.</div>' +
-      '</div><script>window.onload=function(){window.print();};<\/script></body></html>';
-    printHtmlInFrame(docHtml);
+    var dateParts = String(w.date || '').split('-');
+    var dateRu = dateParts.length===3 ? dateParts[2]+'.'+dateParts[1]+'.'+dateParts[0] : '';
+    var routeMarker = 'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111';
+    var routeText = w.route ? routeMarker + '<br>' + esc(w.route) : routeMarker;
+    var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист № ' + esc(w.id) + '</title><style>' +
+      '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;margin:0 auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px;text-align:center}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb;padding:4mm}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0;padding:0}}' +
+      '</style></head><body><section class="waybill-sheet">' +
+      '<div class="heading-row"><h1>Путевой лист № ' + esc(w.id) + ' <span>от «' + esc(dateParts.length===3?dateParts[2]:'____') + '» ' + esc(dateParts.length===3?new Date(Number(dateParts[0]),Number(dateParts[1])-1,1).toLocaleString('ru-RU',{month:'long'}):'__________') + ' ' + esc(dateParts.length===3?dateParts[0]:'20____') + ' г.</span></h1><div class="validity">Дата путевого листа: ' + esc(dateRu) + '</div></div>' +
+      '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model?model.name:'') + '<br>Государственный регистрационный знак: ' + esc(car?car.name:(w.car||'')) + '</td><td><b>Сведения о водителе</b><br>' + esc(driverName) + '<br>Табельный номер: ' + esc(driver&&driver.personnelNumber?driver.personnelNumber:'__________________') + '<br>Номер водительского удостоверения: ' + esc(driver&&driver.licenseNumber?driver.licenseNumber:'__________________') + '</td></tr></table>' +
+      '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
+      '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
+      '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
+      '<tr class="column-numbers"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td></td></tr>' +
+      '<tr class="writing-area"><td>' + esc(dateRu) + '</td><td>' + esc(dateRu) + '</td><td></td><td></td><td></td><td class="route-cell">' + routeText + '</td><td>' + fmtNum(w.odoStart) + '</td><td>' + fmtNum(w.odoEnd) + '</td><td>' + fmtNum(c.distance) + '</td></tr></table>' +
+      '<table class="fuel-table"><tr><th colspan="7">Движение горючего, л</th></tr><tr><th>Марка горючего</th><th>Получено</th><th>Остаток при выезде</th><th>Остаток при возвращении</th><th>Расход фактический</th><th>Расход по норме</th><th>Экономия (+) / перерасход (-)</th></tr>' +
+      '<tr><td>Бензин</td><td>' + fmtNum(petrol) + '</td><td></td><td></td><td></td><td></td><td></td></tr>' +
+      '<tr><td>Газ</td><td>' + fmtNum(w.fuelIssued) + '</td><td>' + fmtNum(w.fuelStart) + '</td><td>' + fmtNum(w.fuelEnd) + '</td><td>' + fmtNum(c.fuelFact) + '</td><td>' + fmtNum(c.fuelNormTotal) + '</td><td>' + fmtNum(c.fuelNormTotal-c.fuelFact) + '</td></tr></table>' +
+      '<div class="signatures"><div>М.П.</div><div>Сдал водитель<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div><div>Проверил бухгалтер<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div></div>' +
+      '</section></body></html>';
+    printHtmlInFrame(doc);
   }
 
   function confirmDelete(id) {
