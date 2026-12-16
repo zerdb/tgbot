@@ -593,3 +593,41 @@ td.actions button { margin:1px 3px 1px 0; }
 .import-calibration-viewport:active{cursor:grabbing}
 .import-calibration-stage{touch-action:none}
 #import-calibration-image{user-select:none;-webkit-user-drag:none}
+
+
+/* Полноэкранные формы-модальные окна: журнал и ремонт */
+#screen-add.form-modal-open {
+  display: flex !important;
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: clamp(12px, 3vh, 32px) 14px;
+  background: rgba(15, 23, 42, .58);
+}
+#screen-add.form-modal-open > .card {
+  width: min(100%, 980px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  margin: 0 auto;
+  box-shadow: 0 18px 60px rgba(0,0,0,.28);
+}
+#repair-editor.modal-editor-open {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  width: min(980px, calc(100vw - 28px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  box-shadow: 0 0 0 100vmax rgba(15,23,42,.58), 0 18px 60px rgba(0,0,0,.28);
+}
+body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
+@media(max-width:700px) {
+  #screen-add.form-modal-open { padding: 8px; }
+  #screen-add.form-modal-open > .card { max-height: calc(100vh - 16px); padding: 16px; }
+  #repair-editor.modal-editor-open { width: calc(100vw - 16px); max-height: calc(100vh - 16px); padding: 16px; }
+}
