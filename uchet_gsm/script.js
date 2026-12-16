@@ -991,6 +991,21 @@
   function calibrationPoint(e){var rect=$('import-calibration-image').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))};}
   function bindCalibrationEvents(){
     var stage=$('import-calibration-stage');if(!stage||stage.dataset.bound)return;stage.dataset.bound='1';
+    var viewport=$('import-calibration-viewport');
+    if(viewport&&!viewport.dataset.wheelBound){
+      viewport.dataset.wheelBound='1';
+      viewport.addEventListener('wheel',function(e){
+        if(!calibrationSrc)return;
+        e.preventDefault();
+        var oldZoom=calibrationZoom,step=e.deltaY<0?.15:-.15;
+        var next=Math.max(.5,Math.min(3,Math.round((oldZoom+step)*100)/100));
+        if(next===oldZoom)return;
+        var rect=viewport.getBoundingClientRect(),px=e.clientX-rect.left+viewport.scrollLeft,py=e.clientY-rect.top+viewport.scrollTop;
+        var ratio=next/oldZoom;calibrationZoom=next;renderCalibration();
+        viewport.scrollLeft=px*ratio-(e.clientX-rect.left);
+        viewport.scrollTop=py*ratio-(e.clientY-rect.top);
+      },{passive:false});
+    }
     stage.addEventListener('dragover',function(e){e.preventDefault();});
     stage.addEventListener('drop',function(e){
       e.preventDefault();
@@ -1010,11 +1025,18 @@
         calibrationPointer={field:field,mode:'label',start:calibrationPoint(e),origin:{x:lp.x,y:lp.y}};
         stage.setPointerCapture(e.pointerId);renderCalibration();return;
       }
+      var viewport=$('import-calibration-viewport');
+      // Левая кнопка на самом изображении — перемещение увеличенного листа.
+      // Новые рамки по-прежнему создаются перетаскиванием кнопки поля из панели на лист.
+      if(e.target=== $('import-calibration-image')){
+        calibrationPointer={mode:'pan',clientX:e.clientX,clientY:e.clientY,scrollLeft:viewport.scrollLeft,scrollTop:viewport.scrollTop};
+        stage.setPointerCapture(e.pointerId);e.preventDefault();return;
+      }
       var box=e.target.closest('.import-region-box'),field=box?box.dataset.regionField:activeRegionField;if(box)activeRegionField=field;
       var p=calibrationPoint(e),r=importRegions[field],resizing=!!(box&&e.target.closest('[data-resize]'));
       if(box&&!resizing)calibrationPointer={field:field,mode:'move',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
       else if(box&&resizing)calibrationPointer={field:field,mode:'resize',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
-      else{calibrationPointer={field:field,mode:'draw',start:p,origin:null};importRegions[field]={x:p.x,y:p.y,w:.01,h:.01};}
+      else return;
       stage.setPointerCapture(e.pointerId);renderCalibration();
     });
     var tray=$('import-region-buttons');
@@ -1033,7 +1055,14 @@
     }
     stage.addEventListener('pointermove',function(e){
       if(!calibrationPointer)return;
-      var p=calibrationPoint(e),d=calibrationPointer,dx=p.x-d.start.x,dy=p.y-d.start.y;
+      var d=calibrationPointer;
+      if(d.mode==='pan'){
+        var viewport=$('import-calibration-viewport');
+        viewport.scrollLeft=d.scrollLeft-(e.clientX-d.clientX);
+        viewport.scrollTop=d.scrollTop-(e.clientY-d.clientY);
+        return;
+      }
+      var p=calibrationPoint(e),dx=p.x-d.start.x,dy=p.y-d.start.y;
       if(d.mode==='label')importRegionLabels[d.field]={x:Math.max(0,Math.min(.88,d.origin.x+dx)),y:Math.max(0,Math.min(.96,d.origin.y+dy))};
       else if(d.mode==='draw')importRegions[d.field]={x:Math.min(d.start.x,p.x),y:Math.min(d.start.y,p.y),w:Math.abs(dx),h:Math.abs(dy)};
       else if(d.mode==='move')importRegions[d.field]={x:Math.max(0,Math.min(1-d.origin.w,d.origin.x+dx)),y:Math.max(0,Math.min(1-d.origin.h,d.origin.y+dy)),w:d.origin.w,h:d.origin.h};
