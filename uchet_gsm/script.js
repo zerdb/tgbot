@@ -1470,8 +1470,8 @@
 
   function renderReport() {
     var rows = getReportRows();
-    var petrolMap = petrolByWaybill(rows);
-    var petrolTotal = Object.keys(petrolMap).reduce(function (sum, id) { return sum + petrolMap[id]; }, 0);
+    var petrolMap = petrolByWaybill(state.waybills);
+    var petrolTotal = rows.reduce(function (sum, w) { return sum + (petrolMap[w.id] || 0); }, 0);
     var total = { count: rows.length, distance: 0, fact: 0, norm: 0, diff: 0 };
     rows.forEach(function (w) {
       var c = calc(w);
@@ -1526,7 +1526,7 @@
     if (rows.length === 0) { showToast('Нечего выгружать — записей за период нет', true); return; }
     var sep = ';';
     var lines = [];
-    var petrolMap = petrolByWaybill(rows);
+    var petrolMap = petrolByWaybill(state.waybills);
     lines.push(['Дата','Водитель','Автомобиль','Пробег, км','Газ факт, л','Газ по норме, л','Отклонение газа, л','Бензин, л','Одометр выезд','Одометр возврат','Остаток газа выезд, л','Выдано газа, л','Остаток газа возврат, л','Норма газа л/100км','Маршрут','Примечание'].join(sep));
     rows.forEach(function (w) {
       var c = calc(w);
