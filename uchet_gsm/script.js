@@ -1324,21 +1324,45 @@
   function commitImportRecords(){
     var added=0,errors=[];
     Array.prototype.slice.call($('import-results').querySelectorAll('[data-import-index]')).forEach(function(card){
+      card.classList.remove('has-import-errors');
+      var oldBox=card.querySelector('.import-card-errors');if(oldBox)oldBox.remove();
+      card.querySelectorAll('[data-field]').forEach(function(el){el.classList.remove('import-field-error');});
       if(!card.querySelector('[data-include]').checked)return;
       var v={};card.querySelectorAll('[data-field]').forEach(function(el){v[el.dataset.field]=el.value.trim();});
-      var label=importRecords[Number(card.dataset.importIndex)].label;
-      if(!v.date||!v.carId||!v.driverId||!v.odoStart||!v.odoEnd||!v.fuelStart||!v.fuelEnd){errors.push(label+': заполните дату, автомобиль, водителя, одометр и остатки газа при выезде/возврате.');return;}
+      var record=importRecords[Number(card.dataset.importIndex)],label=record.label,problems=[],badFields=[];
+      function problem(message,fields){problems.push(message);(fields||[]).forEach(function(key){if(badFields.indexOf(key)<0)badFields.push(key);});}
+      if(!v.date)problem('Не указана дата.',['date']);
+      if(!v.carId)problem('Не выбран автомобиль.',['carId']);
+      if(!v.driverId)problem('Не выбран водитель.',['driverId']);
+      if(!v.odoStart)problem('Не заполнен одометр при выезде.',['odoStart']);
+      if(!v.odoEnd)problem('Не заполнен одометр при возврате.',['odoEnd']);
+      if(!v.fuelStart)problem('Не указан остаток газа при выезде.',['fuelStart']);
+      if(!v.fuelEnd)problem('Не указан остаток газа при возврате.',['fuelEnd']);
       var a=parseNum(v.odoStart),b=parseNum(v.odoEnd);
-      if(!isFinite(a)||!isFinite(b)||b<a){errors.push(label+': проверьте показания одометра.');return;}
+      if(v.odoStart&& !isFinite(a))problem('Одометр при выезде должен быть числом.',['odoStart']);
+      if(v.odoEnd&& !isFinite(b))problem('Одометр при возврате должен быть числом.',['odoEnd']);
+      if(isFinite(a)&&isFinite(b)&&b<a)problem('Одометр при возврате меньше показания при выезде.',['odoStart','odoEnd']);
       var car=state.cars.find(function(x){return String(x.id)===String(v.carId);}),driver=state.drivers.find(function(x){return String(x.id)===String(v.driverId);});
-      if(!car||!driver){errors.push(label+': не найдены автомобиль или водитель.');return;}
-      if(state.waybills.some(function(w){return w.date===v.date&&String(w.carId)===String(car.id)&&Number(w.odoStart)===a&&Number(w.odoEnd)===b;})){errors.push(label+': такая запись уже есть в журнале.');return;}
+      if(v.carId&&!car)problem('Выбранный автомобиль не найден в справочнике.',['carId']);
+      if(v.driverId&&!driver)problem('Выбранный водитель не найден в справочнике.',['driverId']);
+      if(!problems.length){
+        var duplicate=state.waybills.find(function(w){return w.date===v.date&&String(w.carId)===String(car.id)&&Number(w.odoStart)===a&&Number(w.odoEnd)===b;});
+        if(duplicate)problem('Дубликат: в журнале уже есть лист от '+fmtDate(duplicate.date)+' на автомобиль «'+duplicate.car+'» с одометром '+fmtNum(duplicate.odoStart)+'–'+fmtNum(duplicate.odoEnd)+' км.',['date','carId','odoStart','odoEnd']);
+      }
+      if(problems.length){
+        card.classList.add('has-import-errors');
+        badFields.forEach(function(key){var field=card.querySelector('[data-field="'+key+'"]');if(field)field.classList.add('import-field-error');});
+        var box=document.createElement('div');box.className='import-card-errors';
+        box.innerHTML='<b>Эту запись не удалось импортировать:</b><ul>'+problems.map(function(message){return '<li>'+esc(message)+'</li>';}).join('')+'</ul>';
+        var heading=card.querySelector('.import-data h3');if(heading)heading.insertAdjacentElement('afterend',box);
+        errors.push(label+': '+problems.join(' '));return;
+      }
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
       state.waybills.push({id:Date.now()+Math.floor(Math.random()*100000),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
       added++;
     });
     if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
-    if(errors.length){importStatus('Не импортировано:\n'+errors.join('\n'));showToast('Часть записей требует исправления',true);}
+    if(errors.length){importStatus('Исправьте отмеченные записи:\n'+errors.join('\n'));showToast('Не импортированы только записи с ошибками. Причины указаны под каждой записью.',true);}
     else if(added){clearImportFiles();importStatus('Импорт завершён.');}
   }
   function clearImportFiles(){
