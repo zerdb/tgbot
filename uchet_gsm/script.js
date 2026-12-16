@@ -1071,6 +1071,34 @@
       };img.onerror=reject;img.src=src;
     });
   }
+  function numericOcrVariants(src){
+    return new Promise(function(resolve,reject){
+      var img=new Image();img.onload=function(){
+        var variants=[],w=img.naturalWidth,h=img.naturalHeight;
+        [1.5,2.2].forEach(function(contrast,index){
+          var pad=Math.max(24,Math.round(Math.min(w,h)*.18)),scale=2;
+          var canvas=document.createElement('canvas');canvas.width=(w+pad*2)*scale;canvas.height=(h+pad*2)*scale;
+          var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+          ctx.drawImage(img,pad*scale,pad*scale,w*scale,h*scale);
+          var pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+          for(var i=0;i<data.length;i+=4){
+            var gray=data[i]*.299+data[i+1]*.587+data[i+2]*.114;
+            gray=Math.max(0,Math.min(255,(gray-150)*contrast+150));
+            if(index===1)gray=gray<190?0:255;
+            data[i]=data[i+1]=data[i+2]=gray;
+          }
+          ctx.putImageData(pixels,0,0);variants.push(canvas.toDataURL('image/png'));
+        });
+        resolve(variants);
+      };img.onerror=reject;img.src=src;
+    });
+  }
+  async function recognizeNumericVariant(src){
+    var response=await fetch('http://127.0.0.1:8765/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:src})});
+    var result=await response.json();if(!response.ok)throw new Error(result.detail||'Ошибка дополнительного распознавания чисел.');
+    return (result.lines||[]).map(function(line){return {text:line.text,confidence:line.confidence};});
+  }
   async function recognizeImportSheet(crops){
     var images=await Promise.all(crops.map(function(item){return new Promise(function(resolve,reject){
       var img=new Image();img.onload=function(){resolve({key:item.key,img:img});};img.onerror=reject;img.src=item.src;
@@ -1205,7 +1233,9 @@
       var diagnosticFields=['fuelStart','fuelIssued','fuelEnd'];
       var diagnosticHtml='<details class="import-ocr-diagnostics"><summary>Диагностика OCR — что именно распознано</summary><div class="import-ocr-diagnostic-grid">'+diagnosticFields.map(function(key){
         var def=importFieldDefs.find(function(f){return f.key===key;}),lines=(r.ocrDiagnostics&&r.ocrDiagnostics.fieldLines&&r.ocrDiagnostics.fieldLines[key])||[],crop=(r.ocrCrops&&r.ocrCrops[key])||'';
-        return '<section class="import-ocr-diagnostic"><b>'+esc(def?def.label:key)+'</b>'+(crop?'<img src="'+esc(crop)+'" alt="Вырезанная область '+esc(def?def.label:key)+'">':'')+'<p><b>Текст OCR:</b> '+(lines.length?lines.map(function(line){var confidence=line.confidence==null?'уверенность не указана':Math.round(Number(line.confidence)*100)+'% уверенности';return '<span class="import-ocr-line">'+esc(line.text)+' <small>('+esc(confidence)+')</small></span>';}).join(''):'<span class="import-ocr-empty">OCR не вернул ни одной строки для этой области.</span>')+'</p></section>';
+        var attempts=(r.ocrDiagnostics&&r.ocrDiagnostics.numericAttempts&&r.ocrDiagnostics.numericAttempts[key])||[];
+        var attemptsHtml=attempts.map(function(attempt){return '<p><b>'+esc(attempt.variant)+':</b> '+(attempt.error?esc(attempt.error):(attempt.lines.length?attempt.lines.map(function(line){return esc(line.text)+' ('+(line.confidence==null?'?':Math.round(Number(line.confidence)*100)+'%')+')';}).join(', '):'ничего не найдено'))+'</p>';}).join('');
+        return '<section class="import-ocr-diagnostic"><b>'+esc(def?def.label:key)+'</b>'+(crop?'<img src="'+esc(crop)+'" alt="Вырезанная область '+esc(def?def.label:key)+'">':'')+'<p><b>Текст OCR:</b> '+(lines.length?lines.map(function(line){var confidence=line.confidence==null?'уверенность не указана':Math.round(Number(line.confidence)*100)+'% уверенности';return '<span class="import-ocr-line">'+esc(line.text)+' <small>('+esc(confidence)+')</small></span>';}).join(''):'<span class="import-ocr-empty">OCR не вернул ни одной строки для этой области.</span>')+'</p>'+attemptsHtml+'</section>';
       }).join('')+'</div>';
       var unassigned=(r.ocrDiagnostics&&r.ocrDiagnostics.unassignedLines)||[];
       diagnosticHtml+='<p><b>Строки вне областей:</b> '+(unassigned.length?unassigned.map(function(line){return esc(line.text)+' ('+(line.confidence==null?'?':Math.round(Number(line.confidence)*100)+'%')+')';}).join(' · '):'нет')+'</p></details>';
@@ -1266,9 +1296,24 @@
           }
           importStatus('Страница '+(donePages+1)+' из '+totalPages+': единое распознавание всех областей…',true);
           var sheetResult=await recognizeImportSheet(crops);values=sheetResult.values;
+          var cropMap={},numericAttempts={};crops.forEach(function(crop){cropMap[crop.key]=crop.src;});
+          // Если базовый проход не нашёл цифры в газовых полях, пробуем два варианта
+          // увеличения/контраста с белыми полями вокруг фрагмента.
+          for(var nf of ['fuelStart','fuelIssued','fuelEnd']){
+            if(String(values[nf]||'').trim())continue;
+            var sourceCrop=cropMap[nf];if(!sourceCrop)continue;
+            numericAttempts[nf]=[];
+            var variants=await numericOcrVariants(sourceCrop);
+            for(var nv=0;nv<variants.length;nv++){
+              try{
+                var found=await recognizeNumericVariant(variants[nv]);
+                numericAttempts[nf].push({variant:nv===0?'Увеличение + усиленный контраст':'Увеличение + чёрно-белый порог',lines:found});
+                if(found.length){values[nf]=found.map(function(x){return x.text;}).join(' ');sheetResult.fieldLines[nf]=found;break;}
+              }catch(variantError){numericAttempts[nf].push({variant:'Ошибка варианта '+(nv+1),error:variantError.message,lines:[]});}
+            }
+          }
           var fullText=importFieldDefs.map(function(f){return f.label+': '+(values[f.key]||'');}).join('\n');
-          var cropMap={};crops.forEach(function(crop){cropMap[crop.key]=crop.src;});
-          importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic',ocrDiagnostics:{fieldLines:sheetResult.fieldLines,unassignedLines:sheetResult.unassignedLines},ocrCrops:cropMap},importGuessesFromRegions(values)));
+          importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic',ocrDiagnostics:{fieldLines:sheetResult.fieldLines,unassignedLines:sheetResult.unassignedLines,numericAttempts:numericAttempts},ocrCrops:cropMap},importGuessesFromRegions(values)));
           donePages++;renderImportRecords();importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
         }
       }
