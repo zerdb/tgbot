@@ -1035,13 +1035,14 @@
         stage.setPointerCapture(e.pointerId);renderCalibration();return;
       }
       var viewport=$('import-calibration-viewport');
-      // Левая кнопка на самом изображении — перемещение увеличенного листа.
-      // Новые рамки по-прежнему создаются перетаскиванием кнопки поля из панели на лист.
-      if(e.target=== $('import-calibration-image')){
+      var box=e.target.closest('.import-region-box');
+      // На свободной поверхности скана (включая SVG-линии поверх картинки)
+      // левая кнопка перемещает лист. Рамки и подписи остаются перетаскиваемыми.
+      if(e.button===0&&!box){
         calibrationPointer={mode:'pan',clientX:e.clientX,clientY:e.clientY,scrollLeft:viewport.scrollLeft,scrollTop:viewport.scrollTop};
         stage.setPointerCapture(e.pointerId);e.preventDefault();return;
       }
-      var box=e.target.closest('.import-region-box'),field=box?box.dataset.regionField:activeRegionField;if(box)activeRegionField=field;
+      var field=box?box.dataset.regionField:activeRegionField;if(box)activeRegionField=field;
       var p=calibrationPoint(e),r=importRegions[field],resizing=!!(box&&e.target.closest('[data-resize]'));
       if(box&&!resizing)calibrationPointer={field:field,mode:'move',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
       else if(box&&resizing)calibrationPointer={field:field,mode:'resize',start:p,origin:{x:r.x,y:r.y,w:r.w,h:r.h}};
