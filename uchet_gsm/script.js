@@ -134,6 +134,10 @@
       if(!p||!Array.isArray(p.waybills)||!Array.isArray(p.repairs)||!Array.isArray(p.cars)||!Array.isArray(p.models)||!Array.isArray(p.drivers)){
         showToast('В файле отсутствуют необходимые разделы данных',true);input.value='';return;
       }
+      var backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers];
+      if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
+        showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
+      }
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
         state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||''}:{name:'',director:'',chief:''};
         state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
