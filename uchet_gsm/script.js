@@ -998,6 +998,7 @@
       activeRegionField=field;
       var p=calibrationPoint(e),w=.18,h=.055;
       importRegions[field]={x:Math.max(0,Math.min(1-w,p.x-w/2)),y:Math.max(0,Math.min(1-h,p.y-h/2)),w:w,h:h};
+      saveImportRegions();
       renderCalibration();
     });
     stage.addEventListener('pointerdown',function(e){
