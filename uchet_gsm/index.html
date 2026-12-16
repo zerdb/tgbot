@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261216-mouse-zoom-pan">
+<link rel="stylesheet" href="style.css?v=20261216-vertical-pan-fix">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -136,7 +136,7 @@
         <div class="calc-row"><span>Пробег:</span><span class="calc-val" id="calc-distance">0 км</span></div>
         <div class="calc-row"><span>Фактический расход газа:</span><span class="calc-val" id="calc-fact">0 л</span></div>
         <div class="calc-row"><span>Газ по норме:</span><span class="calc-val" id="calc-norm">0 л</span></div>
-        <div class="calc-row"><span>Отклонение газа:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div><div class="calc-row"><span>Бензин за день выезда:</span><span class="calc-val">1 л</span></div>
+        <div class="calc-row"><span>Отклонение газа:</span><span class="calc-val calc-diff" id="calc-diff">0 л</span></div><div class="calc-row"><span>Бензин за день выезда:</span><span class="calc-val" id="calc-petrol">0 л</span></div>
       </div>
       <div class="form-actions">
         <button type="button" id="btn-save" class="btn-success">Сохранить</button>
@@ -364,6 +364,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261216-pan-overlay-fix"></script>
+<script src="script.js?v=20261216-audit-fixes"></script>
 </body>
 </html>
