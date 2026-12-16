@@ -185,7 +185,8 @@
         <div id="import-calibration-status" class="import-calibration-status" aria-live="polite"></div>
       </div>
       <div id="import-local-status" class="import-local-status is-offline">Проверяем локальный OCR…</div>
-      <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary">Распознать сканы</button><button type="button" id="btn-import-clear">Очистить</button></div>
+      <label class="import-review-confirm"><input type="checkbox" id="import-regions-reviewed"> Я проверил расположение всех областей на этом скане</label>
+      <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary" disabled>Распознать сканы</button><button type="button" id="btn-import-clear">Очистить</button></div>
       <div id="import-progress" class="import-progress" aria-live="polite"></div>
     </div>
     <div id="import-results" class="import-results"></div>
@@ -356,6 +357,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261216-manual-ocr-review"></script>
+<script src="script.js?v=20261216-review-gate"></script>
 </body>
 </html>
