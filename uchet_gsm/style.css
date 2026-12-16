@@ -552,3 +552,15 @@ td.actions button { margin:1px 3px 1px 0; }
 .import-region-label:before{content:"⠿";margin-right:6px;color:#a66a1d}
 .import-region-label.is-active{border-color:#087fbd;background:#eaf6ff;color:#075985;z-index:5}
 .import-region-label.is-active:before{color:#087fbd}
+
+
+/* Масштабирование скана для точной разметки OCR */
+.import-calibration-viewport{width:100%;max-width:100%;overflow:auto;border:1px solid #cbd5dc;background:#e8edf0;overscroll-behavior:contain}
+.import-calibration-stage{max-width:none!important;margin:0!important;border:0!important;outline:0!important}
+.import-zoom-toolbar{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;padding:7px;background:#f4f7f9;border:1px solid #dce4e9;border-radius:8px}
+.import-zoom-toolbar button{min-width:38px;min-height:34px;padding:5px 12px;border:1px solid #cbd5dc;border-radius:7px;background:#fff;color:#243746;font-weight:700;cursor:pointer}
+.import-zoom-toolbar button:hover{background:#eaf3f8}
+.import-zoom-toolbar span{font-size:13px;color:#52616b}
+.import-region-resize{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;background:transparent!important;border:0!important;border-radius:0!important;cursor:nwse-resize}
+.import-region-resize:after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-right:3px solid #087fbd;border-bottom:3px solid #087fbd;pointer-events:none}
+@media(max-width:650px){.import-zoom-toolbar{gap:6px}.import-zoom-toolbar button{min-width:34px;padding:4px 9px}}
