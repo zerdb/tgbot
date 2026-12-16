@@ -1060,8 +1060,13 @@
       var name=normalizeOcrText(item.name||'');if(!name)return;
       if(raw.indexOf(name)>=0||name.indexOf(raw)>=0){var score=Math.min(raw.length,name.length)/Math.max(raw.length,name.length);if(score>bestScore){best=item;bestScore=score;}return;}
       var tokens=String(item.name||'').toLocaleLowerCase('ru').replace(/ё/g,'е').split(/[^a-zа-я0-9]+/i).filter(function(t){return t.length>=2;});
-      var hits=tokens.filter(function(t){return raw.indexOf(normalizeOcrText(t))>=0;}).length;
-      var score=tokens.length?hits/tokens.length:0;
+      var normalizedTokens=tokens.map(normalizeOcrText).filter(Boolean);
+      // Госномер — самый надёжный идентификатор: длинный токен может совпасть,
+      // даже если OCR добавил подпись «Автомобиль» или распознал двоеточие.
+      var plateHit=normalizedTokens.some(function(t){return t.length>=6&&raw.indexOf(t)>=0;});
+      if(plateHit){best=item;bestScore=2;return;}
+      var hits=normalizedTokens.filter(function(t){return raw.indexOf(t)>=0;}).length;
+      var score=normalizedTokens.length?hits/normalizedTokens.length:0;
       if(score>bestScore&&score>=0.6){best=item;bestScore=score;}
     });
     return best;
