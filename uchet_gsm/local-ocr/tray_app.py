@@ -60,7 +60,7 @@ def install_autostart() -> None:
         "$w=New-Object -ComObject WScript.Shell;"
         f"$s=$w.CreateShortcut('{str(shortcut).replace(chr(39), chr(39)*2)}');"
         f"$s.TargetPath='{pythonw.replace(chr(39), chr(39)*2)}';"
-        f"$s.Arguments='\\"{script.replace(chr(39), chr(39)*2)}\\"';"
+        f"$s.Arguments='\"{script.replace(chr(39), chr(39)*2)}\"';"
         f"$s.WorkingDirectory='{working_dir.replace(chr(39), chr(39)*2)}';"
         "$s.Description='Локальный OCR для Учёта путевых листов';"
         "$s.Save()"
