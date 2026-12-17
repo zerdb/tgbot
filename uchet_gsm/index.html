@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261217-compact-history-tables">
+<link rel="stylesheet" href="style.css?v=20261217-repair-action-menu">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -41,7 +41,7 @@
           <tr>
             <th>Дата</th><th>Водитель</th><th>Автомобиль</th>
             <th>Пробег, км</th><th>Газ факт, л</th><th>Газ по норме, л</th><th>Отклонение газа, л</th><th>Бензин, л</th>
-            <th class="no-print">Действия</th>
+            <th class="no-print" aria-label="Действия"></th>
           </tr>
         </thead>
         <tbody id="list-body"></tbody>
@@ -379,6 +379,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261217-dict-sorting"></script>
+<script src="script.js?v=20261217-repair-action-menu"></script>
 </body>
 </html>
