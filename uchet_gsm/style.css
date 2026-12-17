@@ -631,3 +631,8 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #screen-add.form-modal-open > .card { max-height: calc(100vh - 16px); padding: 16px; }
   #repair-editor.modal-editor-open { width: calc(100vw - 16px); max-height: calc(100vh - 16px); padding: 16px; }
 }
+
+/* Печатные бланки в справочниках */
+.form-print-card .print-form-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #e5eaf0}
+.form-print-card .print-form-item .hint{margin-top:4px}
+@media(max-width:600px){.form-print-card .print-form-item{align-items:flex-start;flex-direction:column}}
