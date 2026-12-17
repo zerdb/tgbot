@@ -704,9 +704,12 @@
           return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('');
         var modelOptions = '<option value="">— модель не выбрана —</option>' + state.models.map(function(m){return '<option value="'+m.id+'"'+(String(c.modelId||'')===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>';}).join('');
-        var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);}); return '<li><span style="display:flex;align-items:center;gap:9px;min-width:190px;">'+(carModel&&carModel.image?'<img src="'+carModel.image+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'')+'<span style="display:flex;flex-direction:column;gap:6px;"><b>' + esc(c.name) + '</b><label class="meta">Модель: <select data-car-model="' + c.id + '" style="max-width:220px;padding:6px;">' + modelOptions + '</select></label></span></span>' +
-          '<label style="display:flex;align-items:center;gap:6px;min-width:190px;"><span class="meta">Водитель:</span><select data-car-driver="' + c.id + '" style="max-width:220px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;">' + driverOptions + '</select></label>' +
-          '<button class="btn-small btn-danger" type="button" data-del-car="' + c.id + '">Удалить</button></li>';
+        var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);}); return '<li class="car-dict-item">' +
+          '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+carModel.image+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
+          '<b>' + esc(c.name) + '</b></div>' +
+          '<label class="car-dict-field"><span>Модель</span><select data-car-model="' + c.id + '">' + modelOptions + '</select></label>' +
+          '<label class="car-dict-field"><span>Водитель</span><select data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
+          '<button class="btn-small btn-danger car-dict-delete" type="button" data-del-car="' + c.id + '" aria-label="Удалить автомобиль">Удалить</button></li>';
       }).join('');
     }
 
