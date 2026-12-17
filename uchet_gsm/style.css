@@ -438,10 +438,7 @@ td.actions button { margin:1px 3px 1px 0; }
 
 
 /* Сетка справочников: два самостоятельных блока в каждой строке */
-#screen-dicts.active { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:15px; }
-#screen-dicts.active > .card { min-width:0; width:100%; margin:0; }
-#screen-dicts .dict-list { max-width:100%; }
-@media(max-width:850px) { #screen-dicts.active { grid-template-columns:1fr; } }
+
 
 
 /* Импорт сканов путевых листов */
@@ -944,4 +941,34 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #screen-dicts.active > .card > .hint {
     margin:4px 0 0 !important;
   }
+}
+
+
+/* Masonry-подобная плотная раскладка справочников: каждая колонка течёт независимо */
+@media screen {
+  #screen-dicts.active {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    align-items:start !important;
+    column-gap:12px !important;
+    row-gap:0 !important;
+  }
+  #screen-dicts .dict-column {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:8px !important;
+    min-width:0 !important;
+  }
+  #screen-dicts .dict-column > .card {
+    width:100% !important;
+    min-width:0 !important;
+    margin:0 !important;
+    align-self:stretch !important;
+  }
+  #screen-dicts .dict-list { max-width:100%; }
+}
+@media screen and (max-width:850px) {
+  #screen-dicts.active { grid-template-columns:1fr !important; }
+  #screen-dicts .dict-column { gap:8px !important; }
 }
