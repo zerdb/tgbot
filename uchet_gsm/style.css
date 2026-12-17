@@ -1103,3 +1103,79 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     line-height:1 !important;
   }
 }
+
+/* Меню действий в истории ремонтов вместо постоянных кнопок */
+@media screen {
+  #screen-repairs .repair-actions-cell {
+    width:34px;
+    min-width:34px;
+    padding:1px 3px !important;
+    text-align:center;
+    overflow:visible;
+  }
+  #screen-repairs .repair-actions-menu {
+    position:relative;
+    display:inline-flex;
+    justify-content:center;
+  }
+  #screen-repairs .repair-menu-trigger {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:25px;
+    min-width:25px;
+    height:23px;
+    min-height:23px !important;
+    padding:0 0 4px !important;
+    border:1px solid transparent;
+    border-radius:5px;
+    background:transparent;
+    color:#60798e;
+    font-size:21px !important;
+    line-height:1 !important;
+    opacity:0;
+    cursor:pointer;
+  }
+  #screen-repairs tbody tr:hover .repair-menu-trigger,
+  #screen-repairs .repair-menu-trigger:focus-visible,
+  #screen-repairs .repair-actions-menu.is-open .repair-menu-trigger {
+    opacity:1;
+    background:#edf4f9;
+    border-color:#d5e0e9;
+  }
+  #screen-repairs .repair-menu-popup[hidden] { display:none !important; }
+  #screen-repairs .repair-menu-popup {
+    position:absolute;
+    z-index:30;
+    top:calc(100% + 2px);
+    right:0;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    min-width:172px;
+    padding:4px;
+    background:#fff;
+    border:1px solid #d5e0e9;
+    border-radius:7px;
+    box-shadow:0 5px 16px rgba(35,55,75,.18);
+    text-align:left;
+  }
+  #screen-repairs .repair-menu-popup button {
+    width:100%;
+    min-height:27px !important;
+    padding:5px 8px !important;
+    border:0;
+    border-radius:4px;
+    background:transparent;
+    color:#35536d;
+    font-size:11px !important;
+    line-height:1.2 !important;
+    text-align:left;
+    white-space:nowrap;
+  }
+  #screen-repairs .repair-menu-popup button:hover { background:#edf4f9; }
+  #screen-repairs .repair-menu-popup .repair-menu-danger { color:#b54c55; }
+}
+@media (hover:none), (pointer:coarse) {
+  #screen-repairs .repair-menu-trigger { opacity:1; }
+}
