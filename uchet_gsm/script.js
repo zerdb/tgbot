@@ -256,6 +256,17 @@
     });
   }
 
+  var waybillActionOutsideBound = false;
+  function closeWaybillActionMenus(){
+    var body=$('list-body');
+    if(!body)return;
+    body.querySelectorAll('.waybill-actions-menu.is-open').forEach(function(x){
+      x.classList.remove('is-open');
+      x.querySelector('.waybill-menu-trigger').setAttribute('aria-expanded','false');
+      x.querySelector('.waybill-menu-popup').hidden=true;
+    });
+  }
+
   function renderList() {
     var rows = getFiltered();
     var empty = $('list-empty');
@@ -266,8 +277,8 @@
       wrap.style.display = 'none';
       var hasAny = state.waybills.length > 0;
       empty.innerHTML = hasAny
-        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\').click()">Сбросить фильтры</button>'
-        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Новая запись», чтобы создать первый.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-add-list\').click()">+ Добавить путевой лист</button>';
+        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\\'btn-clear-filters\\').click()">Сбросить фильтры</button>'
+        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Новая запись», чтобы создать первый.</p><button class="btn-primary big" onclick="document.getElementById(\\'btn-add-list\\').click()">+ Добавить путевой лист</button>';
       return;
     }
     empty.style.display = 'none';
@@ -288,23 +299,31 @@
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '<td class="actions no-print">' +
-          '<button class="btn-small btn-primary" type="button" data-act="print" data-id="' + w.id + '">Печать</button>' +
-          '<button class="btn-small" type="button" data-act="edit" data-id="' + w.id + '">Изменить</button>' +
-          '<button class="btn-small btn-danger" type="button" data-act="del" data-id="' + w.id + '">Удалить</button>' +
-        '</td>' +
+        '<td class="actions no-print waybill-actions-cell"><div class="waybill-actions-menu"><button type="button" class="waybill-menu-trigger" aria-label="Действия с путевым листом" aria-expanded="false" title="Действия">⋯</button><div class="waybill-menu-popup" hidden><button type="button" data-act="print" data-id="' + w.id + '">Распечатать</button><button type="button" data-act="edit" data-id="' + w.id + '">Изменить</button><button type="button" class="waybill-menu-danger" data-act="del" data-id="' + w.id + '">Удалить</button></div></div></td>' +
       '</tr>';
     });
     $('list-body').innerHTML = html;
-
-    $('list-body').querySelectorAll('button[data-act]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = parseInt(btn.dataset.id, 10);
-        if (btn.dataset.act === 'edit') openEdit(id);
-        else if (btn.dataset.act === 'del') confirmDelete(id);
-        else if (btn.dataset.act === 'print') printWaybill(id);
-      });
-    });
+    $('list-body').onclick = function(e){
+      var trigger=e.target.closest('.waybill-menu-trigger');
+      if(trigger){
+        var menu=trigger.closest('.waybill-actions-menu'),wasOpen=menu.classList.contains('is-open');
+        closeWaybillActionMenus();
+        if(!wasOpen){menu.classList.add('is-open');trigger.setAttribute('aria-expanded','true');menu.querySelector('.waybill-menu-popup').hidden=false;}
+        return;
+      }
+      var action=e.target.closest('button[data-act]');
+      if(!action)return;
+      var id=parseInt(action.dataset.id,10),act=action.dataset.act;
+      closeWaybillActionMenus();
+      if(act==='edit')openEdit(id);
+      else if(act==='del')confirmDelete(id);
+      else if(act==='print')printWaybill(id);
+    };
+    if(!waybillActionOutsideBound){
+      document.addEventListener('click',function(e){if(!e.target.closest('#list-body .waybill-actions-menu'))closeWaybillActionMenus();});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape')closeWaybillActionMenus();});
+      waybillActionOutsideBound=true;
+    }
   }
 
 
