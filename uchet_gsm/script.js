@@ -699,7 +699,7 @@
     if (state.cars.length === 0) {
       carsUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного автомобиля. Добавьте первый выше.</li>';
     } else {
-      carsUl.innerHTML = state.cars.map(function (c) {
+      carsUl.innerHTML = state.cars.map(function (c, carIndex) {
         var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
           return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('');
@@ -707,8 +707,8 @@
         var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);}); return '<li class="car-dict-item">' +
           '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+carModel.image+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
           '<b>' + esc(c.name) + '</b></div>' +
-          '<label class="car-dict-field"><span>Модель</span><select data-car-model="' + c.id + '">' + modelOptions + '</select></label>' +
-          '<label class="car-dict-field"><span>Водитель</span><select data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
+          '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<select aria-label="Модель автомобиля" data-car-model="' + c.id + '">' + modelOptions + '</select></label>' +
+          '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
           '<button class="btn-small btn-danger car-dict-delete" type="button" data-del-car="' + c.id + '" aria-label="Удалить автомобиль">Удалить</button></li>';
       }).join('');
     }
