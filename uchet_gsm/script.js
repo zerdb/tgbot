@@ -699,7 +699,7 @@
     if (state.cars.length === 0) {
       carsUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного автомобиля. Добавьте первый выше.</li>';
     } else {
-      carsUl.innerHTML = state.cars.map(function (c, carIndex) {
+      carsUl.innerHTML = state.cars.slice().sort(function (a, b) { var an=String(a.name||'').replace(/\\D/g,''); var bn=String(b.name||'').replace(/\\D/g,''); var ai=an?Number(an):Number.POSITIVE_INFINITY; var bi=bn?Number(bn):Number.POSITIVE_INFINITY; return ai-bi || String(a.name||'').localeCompare(String(b.name||''),'ru',{numeric:true,sensitivity:'base'}); }).map(function (c, carIndex) {
         var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
           return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('');
@@ -717,7 +717,7 @@
     if (state.drivers.length === 0) {
       drvUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного водителя. Добавьте первого выше.</li>';
     } else {
-      drvUl.innerHTML = state.drivers.map(function (d, driverIndex) {
+      drvUl.innerHTML = state.drivers.slice().sort(function (a, b) { return String(a.name||'').localeCompare(String(b.name||''),'ru',{sensitivity:'base'}); }).map(function (d, driverIndex) {
         return '<li class="driver-dict-item">' +
           '<div class="driver-dict-fields">' +
             '<label>' + (driverIndex === 0 ? '<span>ФИО</span>' : '') + '<input type="text" data-driver-field="name" data-driver-id="' + d.id + '" value="' + esc(d.name) + '" aria-label="ФИО водителя"></label>' +
