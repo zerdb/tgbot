@@ -680,6 +680,33 @@
     if ($('dict-act-executor-inn')) $('dict-act-executor-inn').value = state.organization.executorInn || '050706315452';
     if ($('dict-act-contract-number')) $('dict-act-contract-number').value = state.organization.contractNumber || '1';
     if ($('dict-act-contract-date')) $('dict-act-contract-date').value = state.organization.contractDate || '2026-04-20';
+
+    // Реквизиты сохраняются напрямую с каждого поля — по той же схеме, что и норма газа.
+    var organizationFields = {
+      'dict-org-name': 'name',
+      'dict-org-director': 'director',
+      'dict-org-chief': 'chief',
+      'dict-act-executor': 'executor',
+      'dict-act-executor-inn': 'executorInn',
+      'dict-act-contract-number': 'contractNumber',
+      'dict-act-contract-date': 'contractDate'
+    };
+    Object.keys(organizationFields).forEach(function (fieldId) {
+      var field = $(fieldId);
+      if (!field) return;
+      field.onchange = function () {
+        state.organization = Object.assign({
+          name: '', director: '', chief: '',
+          executor: 'ИП Гасанов Аббас Анварович',
+          executorInn: '050706315452',
+          contractNumber: '1',
+          contractDate: '2026-04-20'
+        }, state.organization || {});
+        var key = organizationFields[fieldId];
+        state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
+        saveToStorage();
+      };
+    });
     var carsUl = $('dict-cars-list');
     var modelsUl = $('dict-models-list');
     var modelSelect = $('dict-car-model');
@@ -1679,42 +1706,6 @@
     $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
     $('btn-print-driver-waybills').addEventListener('click', printDriverWaybills);
     $('btn-print-service-act').addEventListener('click', printBlankServiceAct);
-    // Автосохранение реквизитов: делегированные события работают и при перестроении DOM.
-    var organizationFieldKeys = {
-      'dict-org-name':'name',
-      'dict-org-director':'director',
-      'dict-org-chief':'chief',
-      'dict-act-executor':'executor',
-      'dict-act-executor-inn':'executorInn',
-      'dict-act-contract-number':'contractNumber',
-      'dict-act-contract-date':'contractDate'
-    };
-    function saveOrganizationField(field) {
-      if (!field || !organizationFieldKeys[field.id]) return;
-      state.organization = Object.assign({
-        name: '', director: '', chief: '',
-        executor: 'ИП Гасанов Аббас Анварович',
-        executorInn: '050706315452',
-        contractNumber: '1',
-        contractDate: '2026-04-20'
-      }, state.organization || {});
-      var key = organizationFieldKeys[field.id];
-      state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
-      saveToStorage();
-    }
-    var dictScreen = $('screen-dicts');
-    if (dictScreen) {
-      // Сохраняем при вводе, при подтверждении значения и при уходе с поля.
-      dictScreen.addEventListener('input', function (e) {
-        saveOrganizationField(e.target);
-      });
-      dictScreen.addEventListener('change', function (e) {
-        saveOrganizationField(e.target);
-      });
-      dictScreen.addEventListener('focusout', function (e) {
-        saveOrganizationField(e.target);
-      });
-    }
 
     document.querySelectorAll('.period-btn').forEach(function (b) {
       b.addEventListener('click', function () {
