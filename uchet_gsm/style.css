@@ -714,3 +714,98 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .modal-overlay { padding:6px; }
   .modal { padding:12px; }
 }
+
+
+/* Усиленная компактность рабочего интерфейса — только экран, печать не затрагивается */
+@media screen {
+  body { font-size:12px; line-height:1.28; }
+  .app-header { padding:6px 12px 5px; }
+  .app-header h1 { margin:0 0 5px; font-size:18px; line-height:1.2; }
+  .tabs { gap:3px; }
+  .tab-btn { min-height:26px; padding:3px 8px; font-size:12px; line-height:1.2; }
+  main { padding:7px 12px 16px; }
+  .card { margin:0 0 6px; padding:7px; border-radius:6px; }
+  .card > h2, .card > h3 { margin:0 0 6px; padding:4px 7px; border-left-width:3px; font-size:14px; line-height:1.2; }
+  .filters { gap:4px; margin:0 0 6px; padding:5px; border-radius:5px; }
+  .filters label, .custom-range label { gap:3px; font-size:11px; }
+  button { min-height:25px; padding:3px 7px; border-radius:4px; font-size:12px; }
+  .btn-small { min-height:22px; padding:2px 6px; font-size:11px; }
+  input, select, textarea { min-height:26px; padding:3px 6px; border-radius:4px; font-size:12px; }
+  .filters input[type="date"], .custom-range input[type="date"] { min-height:25px; }
+  table { font-size:11px; line-height:1.2; }
+  th, td { padding:3px 5px; }
+  thead th { line-height:1.2; }
+  td.actions button { margin:0 2px 0 0; }
+  .empty-state { padding:16px 10px; }
+  .empty-state p { margin:5px 0; }
+  .empty-state .big { margin-top:7px; padding:6px 12px; }
+  .field { margin-bottom:4px; padding:4px 5px; border-radius:4px; }
+  .field label { margin-bottom:1px; font-size:11px; line-height:1.2; }
+  .field .hint { margin-bottom:2px; font-size:10px; line-height:1.2; }
+  .field input, .field select, .field textarea { min-height:25px; padding:3px 5px; font-size:12px; }
+  .field textarea { min-height:42px; }
+  .field-error { min-height:10px; margin-top:1px; font-size:10px; }
+  .form-grid { gap:0 6px; }
+  #form-title { margin:0 0 7px; font-size:16px; }
+  .calc-block { margin:6px 0; padding:6px 8px; border-radius:5px; }
+  .calc-block h3 { margin:0 0 3px; font-size:13px; }
+  .calc-row { gap:7px; padding:1px 0; }
+  .form-actions { gap:4px; margin-top:6px; }
+  .form-actions button { min-width:82px; }
+  .period-btns { gap:3px; margin-bottom:5px; }
+  .period-btn { min-height:24px; padding:3px 7px; }
+  .custom-range { gap:4px; margin-bottom:5px; }
+  .report-cards { grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:5px; margin-bottom:6px; }
+  .report-card { padding:6px 8px; border-radius:5px; }
+  .report-card .label { margin-bottom:2px; font-size:11px; }
+  .report-card .value { font-size:17px; }
+  .dict-row-form { gap:4px; margin:5px 0; }
+  .dict-row-form input, .dict-row-form select { min-height:25px; }
+  .dict-list { max-height:260px; margin:5px 0 7px; padding:2px; }
+  .dict-list li { gap:4px; margin:1px 0; padding:3px 5px; border-radius:4px; }
+  .dict-list .meta { margin-left:4px; font-size:10px; }
+  .help-section { margin:5px 0; padding:6px 8px; border-radius:5px; }
+  .help-section h3 { margin:0 0 3px; font-size:13px; }
+  .help-section p, .help-section li { font-size:12px; line-height:1.3; }
+  .help-section ol, .help-section ul { padding-left:18px; }
+  .help-section li { margin-bottom:2px; }
+  .backup-actions { gap:4px; margin:6px 0; }
+  .repair-toolbar { gap:5px; padding-bottom:5px; }
+  .repair-toolbar h2 { font-size:16px; }
+  .repair-filters { gap:4px; margin-top:5px; }
+  .repair-form-grid { gap:5px; margin-bottom:5px; padding:5px; }
+  .repair-form-grid label, .repair-wide { gap:2px; font-size:12px; }
+  .repair-form-grid input, .repair-form-grid select { min-height:25px; padding:3px 5px; }
+  .repair-wide { margin:5px 0; padding:5px; }
+  .repair-wide textarea { min-height:42px; }
+  .repair-total { margin:6px 0; padding:5px 8px; font-size:14px; }
+  .repair-detail-record { margin:5px 0; padding:6px; }
+  .repair-detail-description { margin:4px 0; }
+  .repair-detail-total { margin-top:4px; padding:5px 7px; }
+  .repair-detail-meta { gap:4px; }
+  .repair-detail-meta span { padding:2px 6px; }
+  .modal-overlay { padding:8px; }
+  .modal { padding:11px; border-radius:6px; }
+  .modal h3 { margin-bottom:6px; font-size:16px; }
+  .modal p { margin-bottom:9px; line-height:1.3; }
+  .modal-actions { gap:4px; }
+  .form-print-card .print-form-item { gap:7px; padding:5px 0; }
+  .import-calibration { margin:6px 0; padding:7px; }
+  .import-calibration h3 { margin-bottom:4px; font-size:14px; }
+  .import-calibration>p { margin-bottom:6px; font-size:12px; }
+  .import-calibration-toolbar { gap:4px; margin-bottom:6px; }
+  .import-region-buttons { gap:4px; margin:5px 0 6px; }
+  .import-region-chip { min-height:27px; padding:3px 6px; gap:4px; font-size:11px; }
+  .import-zoom-toolbar { gap:5px; margin:5px 0; padding:4px; }
+  .import-zoom-toolbar button { min-height:25px; min-width:30px; padding:2px 7px; }
+  .import-card-errors { margin:6px 0; padding:6px 8px; }
+}
+@media screen and (max-width:650px) {
+  main { padding:5px 5px 12px; }
+  .app-header { padding:5px 6px; }
+  .card { padding:6px; margin-bottom:5px; }
+  .filters { padding:4px; }
+  th, td { padding:3px 4px; }
+  .modal-overlay { padding:4px; }
+  .modal { padding:9px; }
+}
