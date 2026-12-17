@@ -1038,6 +1038,16 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     line-height:1.1;
     border-radius:4px !important;
   }
+  #dict-cars-list .car-dict-model-name {
+    display:flex;
+    align-items:center;
+    min-height:25px;
+    padding:2px 4px;
+    color:#34495e;
+    font-size:11px;
+    line-height:1.2;
+    overflow-wrap:anywhere;
+  }
   #dict-cars-list .car-dict-delete {
     min-height:22px !important;
     padding:2px 5px !important;
