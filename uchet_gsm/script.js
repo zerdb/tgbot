@@ -908,7 +908,7 @@
 
   function printBlankServiceAct() {
     var workRows = Array.from({length:7},function(){return '<tr><td></td><td></td><td></td><td></td></tr>';}).join('');
-    var materialRows = Array.from({length:3},function(){return '<tr><td></td><td></td></tr>';}).join('');
+    var materialRows = Array.from({length:3},function(){return '<tr><td></td><td></td><td></td></tr>';}).join('');
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Акт приёмки-сдачи услуг</title><style>'+
       '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:10px "Times New Roman",serif;color:#111;line-height:1.2;margin:0}.sheet{width:190mm;margin:0 auto}'+
       '.topline{font-weight:bold;font-size:11px;margin:0 0 7mm}.parties{display:flex;justify-content:space-between;gap:8mm;margin-bottom:8mm}.parties>div{width:50%}.act-title{text-align:center;font-size:16px;font-weight:bold;margin:0 0 6mm}.date-line,.order-line{text-align:center;font-size:12px;margin:0 0 5mm}.order-line{margin-bottom:7mm}'+
