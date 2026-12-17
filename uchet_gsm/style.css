@@ -886,3 +886,13 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #screen-repair .repair-detail-description,
   #screen-repairs .repair-detail-description { margin:3px 0 !important; line-height:1.2 !important; }
 }
+
+
+/* Более сбалансированная шапка: навигация лишь немного крупнее внутренних кнопок */
+@media screen {
+  .app-header { padding:11px 20px 9px !important; }
+  .app-header h1 { margin:0 0 8px !important; font-size:20px !important; line-height:1.2 !important; }
+  .tabs { gap:5px !important; }
+  .tab-btn { min-height:30px !important; padding:5px 11px !important; font-size:12px !important; line-height:1.15 !important; border-radius:6px !important; }
+  .tab-btn .tab-icon { font-size:15px !important; }
+}
