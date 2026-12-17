@@ -903,3 +903,45 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 @media screen {
   body { zoom: 1.1; }
 }
+
+
+/* Единые вертикальные интервалы в справочниках */
+@media screen {
+  #screen-dicts.active {
+    column-gap:12px !important;
+    row-gap:8px !important;
+    align-items:start !important;
+  }
+  #screen-dicts.active > .card {
+    margin:0 !important;
+    padding:8px !important;
+  }
+  #screen-dicts.active > .card > h2 {
+    margin:0 0 6px !important;
+    padding:4px 7px !important;
+  }
+  #screen-dicts.active > .card > h3 {
+    margin:10px 0 5px !important;
+  }
+  #screen-dicts.active > .card > p {
+    margin:4px 0 6px !important;
+    line-height:1.3 !important;
+  }
+  #screen-dicts.active > .card > .organization-fields {
+    margin:5px 0 7px !important;
+    gap:6px !important;
+  }
+  #screen-dicts.active > .card > .dict-row-form {
+    margin:5px 0 6px !important;
+  }
+  #screen-dicts.active > .card > .dict-list {
+    margin:4px 0 2px !important;
+  }
+  #screen-dicts.active > .card > .print-form-item {
+    margin:0 !important;
+    padding:6px 0 !important;
+  }
+  #screen-dicts.active > .card > .hint {
+    margin:4px 0 0 !important;
+  }
+}
