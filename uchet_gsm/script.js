@@ -906,6 +906,30 @@
     return inflected + (initials ? ' ' + initials : '');
   }
 
+  function printBlankServiceAct() {
+    var workRows = Array.from({length:7},function(){return '<tr><td></td><td></td><td></td><td></td></tr>';}).join('');
+    var materialRows = Array.from({length:3},function(){return '<tr><td></td><td></td></tr>';}).join('');
+    var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Акт приёмки-сдачи услуг</title><style>'+
+      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:10px "Times New Roman",serif;color:#111;line-height:1.2;margin:0}.sheet{width:190mm;margin:0 auto}'+
+      '.topline{font-weight:bold;font-size:11px;margin:0 0 7mm}.parties{display:flex;justify-content:space-between;gap:8mm;margin-bottom:8mm}.parties>div{width:50%}.act-title{text-align:center;font-size:16px;font-weight:bold;margin:0 0 6mm}.date-line,.order-line{text-align:center;font-size:12px;margin:0 0 5mm}.order-line{margin-bottom:7mm}'+
+      'table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #222;padding:2mm 1.5mm}th{text-align:center;font-weight:bold;height:12mm}td{height:11mm}.work-table th:nth-child(1){width:49%}.work-table th:nth-child(2){width:13%}.work-table th:nth-child(3){width:18%}.work-table th:nth-child(4){width:20%}.total-row td{height:10mm;font-weight:bold;text-align:right}.section-title{font-weight:bold;margin:7mm 0 2mm}.materials-table th:nth-child(1){width:68%}.materials-table th:nth-child(2){width:16%}.materials-table th:nth-child(3){width:16%}.materials-table td{height:10mm}.car-line{margin:6mm 0 5mm;font-size:11px}.sign-block{font-size:11px;line-height:1.5;margin:3mm 0}.sign-line{display:inline-block;min-width:48mm;border-bottom:1px solid #222;height:4mm;vertical-align:bottom}.signature-caption{text-align:center;font-size:9px;margin-left:44mm;width:48mm}.approve{margin-top:7mm}.stamp{margin-top:4mm}@media screen{body{padding:8mm;background:#eee}.sheet{background:#fff;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:190mm;margin:0;padding:0}.sheet{width:190mm;margin:0}.work-table tr,.materials-table tr{break-inside:avoid}}'+
+      '</style></head><body><main class="sheet">'+
+      '<div class="topline">Исполнитель ИП Гасанов Аббас Анварович ИНН 050706315452</div>'+
+      '<div class="parties"><div>Заказчик: ООО «ЕКДЛ» ИНН 0571006247</div><div style="text-align:right">Договор № 1 от «20» апреля 2026 года</div></div>'+
+      '<h1 class="act-title">АКТ приемки-сдачи услуг</h1>'+
+      '<p class="date-line">от «____» __________________ 202__ года</p>'+
+      '<p class="order-line">к Заказ-наряду № __________ от «____» __________________ 202__ года</p>'+
+      '<table class="work-table"><thead><tr><th>Наименование работ, материалов Исполнителя</th><th>Кол-во</th><th>Цена (руб.) за единицу</th><th>Сумма (руб.) всего</th></tr></thead><tbody>'+workRows+'<tr class="total-row"><td colspan="4">ИТОГО выполнены работы и затрачены материалы, руб. НДС нет</td></tr></tbody></table>'+
+      '<div class="section-title">Материалы Заказчика, переданные Исполнителю</div>'+
+      '<table class="materials-table"><thead><tr><th>Наименование материалов</th><th>Количество, ед.</th><th>Установлены/возвращены</th></tr></thead><tbody>'+materialRows+'<tr><td></td><td></td><td></td></tr></tbody></table>'+
+      '<p class="car-line">Автомобиль марка / госномер: _________________________/__________________________</p>'+
+      '<div class="sign-block"><b>«Работы выполнил»</b> Исполнитель: ИП Гасанов Аббас Анварович <span class="sign-line"></span></div>'+
+      '<div class="sign-block"><b>«Работы, автомобиль и материалы приняты»</b><br>Представитель Заказчика <span class="sign-line" style="min-width:90mm"></span><div class="signature-caption">(Ф.И.О., подпись)</div></div>'+
+      '<div class="sign-block approve"><b>«УТВЕРЖДАЮ»</b> Заказчик: <span class="sign-line" style="min-width:90mm"></span><div class="signature-caption">(Ф.И.О., подпись)</div></div>'+
+      '<div class="stamp">М.П.</div></main></body></html>';
+    printHtmlInFrame(doc);
+  }
+
   function printRepair(id) {
     var r = state.repairs.find(function(x){return String(x.id)===String(id);});
     if (!r) return;
@@ -1642,6 +1666,7 @@
     $('btn-dict-model-add').addEventListener('click', addModelFromDict);
     $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
     $('btn-print-driver-waybills').addEventListener('click', printDriverWaybills);
+    $('btn-print-service-act').addEventListener('click', printBlankServiceAct);
     $('btn-org-save').addEventListener('click', function () {
       state.organization = {
         name: $('dict-org-name').value.trim(),
