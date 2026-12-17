@@ -681,32 +681,6 @@
     if ($('dict-act-contract-number')) $('dict-act-contract-number').value = state.organization.contractNumber || '1';
     if ($('dict-act-contract-date')) $('dict-act-contract-date').value = state.organization.contractDate || '2026-04-20';
 
-    // Реквизиты сохраняются напрямую с каждого поля — по той же схеме, что и норма газа.
-    var organizationFields = {
-      'dict-org-name': 'name',
-      'dict-org-director': 'director',
-      'dict-org-chief': 'chief',
-      'dict-act-executor': 'executor',
-      'dict-act-executor-inn': 'executorInn',
-      'dict-act-contract-number': 'contractNumber',
-      'dict-act-contract-date': 'contractDate'
-    };
-    Object.keys(organizationFields).forEach(function (fieldId) {
-      var field = $(fieldId);
-      if (!field) return;
-      field.onchange = function () {
-        state.organization = Object.assign({
-          name: '', director: '', chief: '',
-          executor: 'ИП Гасанов Аббас Анварович',
-          executorInn: '050706315452',
-          contractNumber: '1',
-          contractDate: '2026-04-20'
-        }, state.organization || {});
-        var key = organizationFields[fieldId];
-        state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
-        saveToStorage();
-      };
-    });
     var carsUl = $('dict-cars-list');
     var modelsUl = $('dict-models-list');
     var modelSelect = $('dict-car-model');
@@ -1734,6 +1708,41 @@
 
   // ==== старт ====
   loadFromStorage();
+
+  // Автосохранение реквизитов: обработчики назначаются напрямую существующим полям
+  // сразу при запуске, а не во время перерисовки справочников.
+  var organizationFieldMap = {
+    'dict-org-name': 'name',
+    'dict-org-director': 'director',
+    'dict-org-chief': 'chief',
+    'dict-act-executor': 'executor',
+    'dict-act-executor-inn': 'executorInn',
+    'dict-act-contract-number': 'contractNumber',
+    'dict-act-contract-date': 'contractDate'
+  };
+  Object.keys(organizationFieldMap).forEach(function (fieldId) {
+    var field = $(fieldId);
+    if (!field) {
+      console.error('Не найдено поле реквизитов:', fieldId);
+      return;
+    }
+    function persistField() {
+      state.organization = Object.assign({
+        name: '', director: '', chief: '',
+        executor: 'ИП Гасанов Аббас Анварович',
+        executorInn: '050706315452',
+        contractNumber: '1',
+        contractDate: '2026-04-20'
+      }, state.organization || {});
+      var key = organizationFieldMap[fieldId];
+      state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
+      saveToStorage();
+    }
+    field.addEventListener('input', persistField);
+    field.addEventListener('change', persistField);
+    field.addEventListener('blur', persistField);
+  });
+
   nextEntityId();
   refreshFormSelects();
   bindEvents();
