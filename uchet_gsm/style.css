@@ -1254,3 +1254,15 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 @media (hover:none), (pointer:coarse) {
   #list-table-wrap .waybill-menu-trigger { opacity:1; }
 }
+
+
+/* Небольшие тематические иконки в заголовках разделов */
+.section-title-icon {
+  display:inline-block;
+  width:1.35em;
+  margin-right:5px;
+  font-size:.9em;
+  line-height:1;
+  text-align:center;
+  vertical-align:-1px;
+}
