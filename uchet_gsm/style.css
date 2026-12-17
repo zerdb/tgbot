@@ -1063,3 +1063,43 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     grid-column:1 / -1;
   }
 }
+
+/* Компактная высота строк в журнале и истории служебных записок */
+@media screen {
+  #list-table-wrap table,
+  #screen-repairs > .card:last-child .table-wrap table {
+    line-height:1.08 !important;
+  }
+  #list-table-wrap thead th,
+  #screen-repairs > .card:last-child .table-wrap thead th {
+    padding-top:2px !important;
+    padding-bottom:2px !important;
+    line-height:1.08 !important;
+  }
+  #list-table-wrap tbody td,
+  #screen-repairs > .card:last-child .table-wrap tbody td {
+    padding-top:1px !important;
+    padding-bottom:1px !important;
+    line-height:1.08 !important;
+    vertical-align:middle !important;
+  }
+  #list-table-wrap tbody tr,
+  #screen-repairs > .card:last-child .table-wrap tbody tr {
+    height:auto !important;
+  }
+  #list-table-wrap .waybill-car-cell img,
+  #screen-repairs > .card:last-child .repair-car-cell img {
+    width:18px !important;
+    height:18px !important;
+    max-height:18px !important;
+    object-fit:contain !important;
+  }
+  #list-table-wrap td.actions button,
+  #screen-repairs > .card:last-child td.actions button {
+    min-height:18px !important;
+    margin:0 1px !important;
+    padding:1px 4px !important;
+    font-size:10px !important;
+    line-height:1 !important;
+  }
+}
