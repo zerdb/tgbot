@@ -703,11 +703,12 @@
         var driverOptions = '<option value="">— не закреплён —</option>' + state.drivers.map(function (d) {
           return '<option value="' + d.id + '"' + (String(c.driverId || '') === String(d.id) ? ' selected' : '') + '>' + esc(d.name) + '</option>';
         }).join('');
-        var modelOptions = '<option value="">— модель не выбрана —</option>' + state.models.map(function(m){return '<option value="'+m.id+'"'+(String(c.modelId||'')===String(m.id)?' selected':'')+'>'+esc(m.name)+'</option>';}).join('');
-        var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);}); return '<li class="car-dict-item">' +
+        var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);});
+        var modelName=carModel ? carModel.name : 'Модель не указана';
+        return '<li class="car-dict-item">' +
           '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+carModel.image+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
           '<b>' + esc(c.name) + '</b></div>' +
-          '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<select aria-label="Модель автомобиля" data-car-model="' + c.id + '">' + modelOptions + '</select></label>' +
+          '<div class="car-dict-field car-dict-model">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<span class="car-dict-model-name">' + esc(modelName) + '</span></div>' +
           '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
           '<button class="btn-small btn-danger car-dict-delete" type="button" data-del-car="' + c.id + '" aria-label="Удалить автомобиль">Удалить</button></li>';
       }).join('');
