@@ -24,7 +24,7 @@
     cars: [],
     models: [],
     drivers: [],
-    organization: { name: '', director: '', chief: '' },
+    organization: { name: '', director: '', chief: '', executor: 'ИП Гасанов Аббас Анварович', executorInn: '050706315452', contractNumber: '1', contractDate: '2026-04-20' },
     editingId: null,
     filters: { search: '', from: '', to: '' },
     reportPeriod: 'month'
@@ -121,7 +121,7 @@
       state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
       state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:nextEntityId(),name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
       state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
-      state.organization = p.organization && typeof p.organization === 'object' ? {name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||''} : {name:'',director:'',chief:''};
+      state.organization = p.organization && typeof p.organization === 'object' ? {name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||'',executor:p.organization.executor||'ИП Гасанов Аббас Анварович',executorInn:p.organization.executorInn||'050706315452',contractNumber:p.organization.contractNumber||'1',contractDate:p.organization.contractDate||'2026-04-20'} : {name:'',director:'',chief:''};
     } catch (e) {
       console.error('Ошибка загрузки:', e);
     }
@@ -170,7 +170,7 @@
       var badDriver=p.drivers.some(function(d){return !validId(d.id)||typeof d.name!=='string'||!d.name.trim();});
       if(badWaybill||badRepair||badCar||badModel||badDriver){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
-        state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||''}:{name:'',director:'',chief:''};
+        state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||'',executor:p.organization.executor||'ИП Гасанов Аббас Анварович',executorInn:p.organization.executorInn||'050706315452',contractNumber:p.organization.contractNumber||'1',contractDate:p.organization.contractDate||'2026-04-20'}:{name:'',director:'',chief:'',executor:'ИП Гасанов Аббас Анварович',executorInn:'050706315452',contractNumber:'1',contractDate:'2026-04-20'};
         state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
       });
@@ -676,6 +676,10 @@
     if ($('dict-org-name')) $('dict-org-name').value = state.organization.name || '';
     if ($('dict-org-director')) $('dict-org-director').value = state.organization.director || '';
     if ($('dict-org-chief')) $('dict-org-chief').value = state.organization.chief || '';
+    if ($('dict-act-executor')) $('dict-act-executor').value = state.organization.executor || 'ИП Гасанов Аббас Анварович';
+    if ($('dict-act-executor-inn')) $('dict-act-executor-inn').value = state.organization.executorInn || '050706315452';
+    if ($('dict-act-contract-number')) $('dict-act-contract-number').value = state.organization.contractNumber || '1';
+    if ($('dict-act-contract-date')) $('dict-act-contract-date').value = state.organization.contractDate || '2026-04-20';
     var carsUl = $('dict-cars-list');
     var modelsUl = $('dict-models-list');
     var modelSelect = $('dict-car-model');
@@ -907,15 +911,23 @@
   }
 
   function printBlankServiceAct() {
+    var actOrg=state.organization||{};
+    var executor=esc(actOrg.executor||'ИП Гасанов Аббас Анварович');
+    var executorInn=esc(actOrg.executorInn||'050706315452');
+    var contractNumber=esc(actOrg.contractNumber||'1');
+    var contractDateValue=actOrg.contractDate||'2026-04-20';
+    var contractDateParts=contractDateValue.split('-');
+    var months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    var contractDate=contractDateParts.length===3?'«'+contractDateParts[2]+'» '+months[Number(contractDateParts[1])-1]+' '+contractDateParts[0]+' года':esc(contractDateValue);
     var workRows = Array.from({length:7},function(){return '<tr><td></td><td></td><td></td><td></td></tr>';}).join('');
     var materialRows = Array.from({length:3},function(){return '<tr><td></td><td></td><td></td></tr>';}).join('');
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Акт приёмки-сдачи услуг</title><style>'+
-      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:12px "Times New Roman",serif;color:#111;line-height:1.25;margin:0}.sheet{width:190mm;margin:0 auto}'+
-      '.topline{width:88%;margin:0 auto 7mm;font-weight:bold;font-size:13px}.parties{width:88%;margin:0 auto 8mm;display:flex;justify-content:space-between;gap:8mm}.parties>div{width:50%}.act-title{text-align:center;font-size:18px;font-weight:bold;margin:0 0 6mm}.date-line,.order-line{text-align:center;font-size:14px;margin:0 0 5mm}.order-line{margin-bottom:7mm}'+
-      'table{width:88%;margin-left:auto;margin-right:auto;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #222;padding:1.2mm 1.5mm;font-size:12px;line-height:1.15}th{text-align:center;font-weight:bold;height:9mm}td{height:6.5mm}.work-table th:nth-child(1){width:49%}.work-table th:nth-child(2){width:13%}.work-table th:nth-child(3){width:18%}.work-table th:nth-child(4){width:20%}.total-row td{height:7mm;font-weight:bold;text-align:right}.section-title{width:88%;margin:7mm auto 2mm;font-weight:bold}.materials-table th:nth-child(1){width:68%}.materials-table th:nth-child(2){width:16%}.materials-table th:nth-child(3){width:16%}.materials-table td{height:6.5mm}.car-line{margin:6mm auto 5mm;width:88%;font-size:13px}.sign-block{width:88%;margin:3mm auto;font-size:13px;line-height:1.5}.sign-line{display:inline-block;min-width:48mm;border-bottom:1px solid #222;height:4mm;vertical-align:bottom}.signature-caption{text-align:center;font-size:11px;margin-left:44mm;width:48mm}.approve{margin-top:7mm}.stamp{width:88%;margin:4mm auto 0}@media screen{body{padding:8mm;background:#eee}.sheet{background:#fff;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:190mm;margin:0;padding:0}.sheet{width:190mm;margin:0}.work-table tr,.materials-table tr{break-inside:avoid}}'+
+      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:13.5px "Times New Roman",serif;color:#111;line-height:1.25;margin:0}.sheet{width:190mm;margin:0 auto}'+
+      '.topline{width:88%;margin:0 auto 7mm;font-weight:bold;font-size:14.5px}.parties{width:88%;margin:0 auto 8mm;display:flex;justify-content:space-between;gap:8mm}.parties>div{width:50%}.act-title{text-align:center;font-size:19.5px;font-weight:bold;margin:0 0 6mm}.date-line,.order-line{text-align:center;font-size:15.5px;margin:0 0 5mm}.order-line{margin-bottom:7mm}'+
+      'table{width:88%;margin-left:auto;margin-right:auto;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #222;padding:1.2mm 1.5mm;font-size:13.5px;line-height:1.15}th{text-align:center;font-weight:bold;height:9mm}td{height:6.5mm}.work-table th:nth-child(1){width:49%}.work-table th:nth-child(2){width:13%}.work-table th:nth-child(3){width:18%}.work-table th:nth-child(4){width:20%}.total-row td{height:7mm;font-weight:bold;text-align:right}.section-title{width:88%;margin:7mm auto 2mm;font-weight:bold}.materials-table th:nth-child(1){width:68%}.materials-table th:nth-child(2){width:16%}.materials-table th:nth-child(3){width:16%}.materials-table td{height:6.5mm}.car-line{margin:6mm auto 5mm;width:88%;font-size:14.5px}.sign-block{width:88%;margin:3mm auto;font-size:14.5px;line-height:1.5}.sign-line{display:inline-block;min-width:48mm;border-bottom:1px solid #222;height:4mm;vertical-align:bottom}.signature-caption{text-align:center;font-size:12.5px;margin-left:44mm;width:48mm}.approve{margin-top:7mm}.stamp{width:88%;margin:4mm auto 0}@media screen{body{padding:8mm;background:#eee}.sheet{background:#fff;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:190mm;margin:0;padding:0}.sheet{width:190mm;margin:0}.work-table tr,.materials-table tr{break-inside:avoid}}'+
       '</style></head><body><main class="sheet">'+
-      '<div class="topline">Исполнитель ИП Гасанов Аббас Анварович ИНН 050706315452</div>'+
-      '<div class="parties"><div>Заказчик: ООО «ЕКДЛ» ИНН 0571006247</div><div style="text-align:right">Договор № 1 от «20» апреля 2026 года</div></div>'+
+      '<div class="topline">Исполнитель '+executor+' ИНН '+executorInn+'</div>'+
+      '<div class="parties"><div>Заказчик: ООО «ЕКДЛ» ИНН 0571006247</div><div style="text-align:right">Договор № '+contractNumber+' от '+contractDate+'</div></div>'+
       '<h1 class="act-title">АКТ приемки-сдачи услуг</h1>'+
       '<p class="date-line">от «____» __________________ 202__ года</p>'+
       '<p class="order-line">к Заказ-наряду № __________ от «____» __________________ 202__ года</p>'+
@@ -923,7 +935,7 @@
       '<div class="section-title">Материалы Заказчика, переданные Исполнителю</div>'+
       '<table class="materials-table"><thead><tr><th>Наименование материалов</th><th>Количество, ед.</th><th>Установлены/возвращены</th></tr></thead><tbody>'+materialRows+'<tr><td></td><td></td><td></td></tr></tbody></table>'+
       '<p class="car-line">Автомобиль марка / госномер: _________________________/__________________________</p>'+
-      '<div class="sign-block"><b>«Работы выполнил»</b> Исполнитель: ИП Гасанов Аббас Анварович <span class="sign-line"></span></div>'+
+      '<div class="sign-block"><b>«Работы выполнил»</b> Исполнитель: '+executor+' <span class="sign-line"></span></div>'+
       '<div class="sign-block"><b>«Работы, автомобиль и материалы приняты»</b><br>Представитель Заказчика <span class="sign-line" style="min-width:90mm"></span><div class="signature-caption">(Ф.И.О., подпись)</div></div>'+
       '<div class="sign-block approve"><b>«УТВЕРЖДАЮ»</b> Заказчик: <span class="sign-line" style="min-width:90mm"></span><div class="signature-caption">(Ф.И.О., подпись)</div></div>'+
       '<div class="stamp">М.П.</div></main></body></html>';
@@ -1671,7 +1683,11 @@
       state.organization = {
         name: $('dict-org-name').value.trim(),
         director: $('dict-org-director').value.trim(),
-        chief: $('dict-org-chief').value.trim()
+        chief: $('dict-org-chief').value.trim(),
+        executor: $('dict-act-executor').value.trim(),
+        executorInn: $('dict-act-executor-inn').value.trim(),
+        contractNumber: $('dict-act-contract-number').value.trim(),
+        contractDate: $('dict-act-contract-date').value
       };
       saveToStorage();
       showToast('Реквизиты организации сохранены');
