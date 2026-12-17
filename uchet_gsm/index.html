@@ -240,7 +240,8 @@
 
   <!-- СПРАВОЧНИКИ -->
   <section class="screen" id="screen-dicts">
-    <div class="card organization-dict">
+    <div class="dict-column dict-column-left">
+<div class="card organization-dict">
       <h2 style="margin-top:0;">Реквизиты организации для служебных записок</h2>
       <p>Эти сведения автоматически подставляются в шапку и подписи служебной записки.</p>
       <div class="organization-fields">
@@ -257,8 +258,26 @@
       </div>
       <p class="hint">Эти данные автоматически подставляются в шапку и подпись бланка акта при печати.</p>
     </div>
-
-        <div class="card form-print-card">
+<div class="card">
+      <h2 style="margin-top:0; color:#1565c0;">Модели автомобилей и нормы газа</h2>
+      <p style="color:#607d8b; margin-top:0;">Добавьте модель и норму один раз — все автомобили этой модели будут использовать её.</p>
+      <div class="dict-row-form"><input type="text" id="dict-model-input" placeholder="Например: ГАЗель Next"><input type="text" id="dict-model-norm" placeholder="Норма газа, л/100 км" inputmode="decimal" style="max-width:210px;min-width:150px;"><button type="button" id="btn-dict-model-add" class="btn-primary">Добавить модель</button></div>
+      <ul class="dict-list" id="dict-models-list"></ul>
+    </div>
+<div class="card">
+      <h2 style="margin-top:0; color:#1565c0;">Водители</h2>
+      <p style="color:#607d8b; margin-top:0;">Список ФИО водителей для выбора в путевом листе.</p>
+      <div class="dict-row-form driver-entry-form">
+        <input type="text" id="dict-driver-input" placeholder="Фамилия Имя Отчество">
+        <input type="text" id="dict-driver-personnel" placeholder="Табельный номер">
+        <input type="text" id="dict-driver-license" placeholder="Номер водительского удостоверения">
+        <button type="button" id="btn-dict-driver-add" class="btn-primary">Добавить водителя</button>
+      </div>
+      <ul class="dict-list" id="dict-drivers-list"></ul>
+    </div>
+    </div>
+    <div class="dict-column dict-column-right">
+<div class="card form-print-card">
       <h2 style="margin-top:0; color:#1565c0;">Печатные бланки</h2>
       <p style="color:#607d8b;">Печать пустых бланков документов для заполнения от руки.</p>
       <div class="print-form-item">
@@ -266,14 +285,7 @@
         <button type="button" id="btn-print-service-act" class="btn-primary">Печать бланка</button>
       </div>
     </div>
-
-    <div class="card">
-      <h2 style="margin-top:0; color:#1565c0;">Модели автомобилей и нормы газа</h2>
-      <p style="color:#607d8b; margin-top:0;">Добавьте модель и норму один раз — все автомобили этой модели будут использовать её.</p>
-      <div class="dict-row-form"><input type="text" id="dict-model-input" placeholder="Например: ГАЗель Next"><input type="text" id="dict-model-norm" placeholder="Норма газа, л/100 км" inputmode="decimal" style="max-width:210px;min-width:150px;"><button type="button" id="btn-dict-model-add" class="btn-primary">Добавить модель</button></div>
-      <ul class="dict-list" id="dict-models-list"></ul>
-    </div>
-    <div class="card">
+<div class="card">
       <h2 style="margin-top:0; color:#1565c0;">Автомобили</h2>
       <p style="color:#607d8b; margin-top:0;">Укажите госномер и выберите модель из справочника.</p>
       <div class="dict-row-form">
@@ -284,16 +296,6 @@
       </div>
       <ul class="dict-list" id="dict-cars-list"></ul>
     </div>
-    <div class="card">
-      <h2 style="margin-top:0; color:#1565c0;">Водители</h2>
-      <p style="color:#607d8b; margin-top:0;">Список ФИО водителей для выбора в путевом листе.</p>
-      <div class="dict-row-form driver-entry-form">
-        <input type="text" id="dict-driver-input" placeholder="Фамилия Имя Отчество">
-        <input type="text" id="dict-driver-personnel" placeholder="Табельный номер">
-        <input type="text" id="dict-driver-license" placeholder="Номер водительского удостоверения">
-        <button type="button" id="btn-dict-driver-add" class="btn-primary">Добавить водителя</button>
-      </div>
-      <ul class="dict-list" id="dict-drivers-list"></ul>
     </div>
   </section>
 
