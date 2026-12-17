@@ -717,12 +717,12 @@
     if (state.drivers.length === 0) {
       drvUl.innerHTML = '<li style="color:#78909c; justify-content:center;">Пока нет ни одного водителя. Добавьте первого выше.</li>';
     } else {
-      drvUl.innerHTML = state.drivers.map(function (d) {
+      drvUl.innerHTML = state.drivers.map(function (d, driverIndex) {
         return '<li class="driver-dict-item">' +
           '<div class="driver-dict-fields">' +
-            '<label><span>ФИО</span><input type="text" data-driver-field="name" data-driver-id="' + d.id + '" value="' + esc(d.name) + '" aria-label="ФИО водителя"></label>' +
-            '<label><span>Табельный №</span><input type="text" data-driver-field="personnelNumber" data-driver-id="' + d.id + '" value="' + esc(d.personnelNumber || '') + '" placeholder="Не указан" aria-label="Табельный номер"></label>' +
-            '<label><span>Водительское удостоверение</span><input type="text" data-driver-field="licenseNumber" data-driver-id="' + d.id + '" value="' + esc(d.licenseNumber || '') + '" placeholder="Не указано" aria-label="Номер водительского удостоверения"></label>' +
+            '<label>' + (driverIndex === 0 ? '<span>ФИО</span>' : '') + '<input type="text" data-driver-field="name" data-driver-id="' + d.id + '" value="' + esc(d.name) + '" aria-label="ФИО водителя"></label>' +
+            '<label>' + (driverIndex === 0 ? '<span>Табельный №</span>' : '') + '<input type="text" data-driver-field="personnelNumber" data-driver-id="' + d.id + '" value="' + esc(d.personnelNumber || '') + '" placeholder="Не указан" aria-label="Табельный номер"></label>' +
+            '<label>' + (driverIndex === 0 ? '<span>Водительское удостоверение</span>' : '') + '<input type="text" data-driver-field="licenseNumber" data-driver-id="' + d.id + '" value="' + esc(d.licenseNumber || '') + '" placeholder="Не указано" aria-label="Номер водительского удостоверения"></label>' +
           '</div>' +
           '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
       }).join('');
@@ -769,6 +769,23 @@
         if (field === 'name' && !value) {
           input.value = d.name || '';
           showToast('ФИО не может быть пустым', true);
+          return;
+        }
+        if (field === 'name' && value !== (d.name || '')) {
+          var previousName = d.name || '';
+          input.value = previousName;
+          showConfirm(
+            'Внимание: изменение ФИО',
+            'ФИО водителя связано с путевыми листами и другими данными программы. Изменение имени может повлиять на отображение связанных записей, печатных форм и отчётов. Меняйте ФИО только если это действительно необходимо. Продолжить?',
+            'Изменить ФИО',
+            function () {
+              d.name = value;
+              saveToStorage();
+              refreshFormSelects();
+              renderDicts();
+              showToast('ФИО водителя обновлено');
+            }
+          );
           return;
         }
         d[field] = value;
