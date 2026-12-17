@@ -897,3 +897,9 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .tab-btn .tab-icon { font-size:15px !important; }
 }
 
+
+
+/* Общий масштаб интерфейса 110%: все элементы увеличиваются пропорционально, печать не затрагивается */
+@media screen {
+  body { zoom: 1.1; }
+}
