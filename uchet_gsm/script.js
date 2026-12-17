@@ -1726,7 +1726,7 @@
       console.error('Не найдено поле реквизитов:', fieldId);
       return;
     }
-    function persistField() {
+    function persistField(showNotification) {
       state.organization = Object.assign({
         name: '', director: '', chief: '',
         executor: 'ИП Гасанов Аббас Анварович',
@@ -1737,10 +1737,11 @@
       var key = organizationFieldMap[fieldId];
       state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
       saveToStorage();
+      if (showNotification) showToast('Реквизиты сохранены');
     }
-    field.addEventListener('input', persistField);
-    field.addEventListener('change', persistField);
-    field.addEventListener('blur', persistField);
+    field.addEventListener('input', function () { persistField(false); });
+    field.addEventListener('change', function () { persistField(true); });
+    field.addEventListener('blur', function () { persistField(false); });
   });
 
   nextEntityId();
