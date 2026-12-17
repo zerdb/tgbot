@@ -1679,18 +1679,37 @@
     $('btn-dict-driver-add').addEventListener('click', addDriverFromDict);
     $('btn-print-driver-waybills').addEventListener('click', printDriverWaybills);
     $('btn-print-service-act').addEventListener('click', printBlankServiceAct);
-    $('btn-org-save').addEventListener('click', function () {
-      state.organization = {
-        name: $('dict-org-name').value.trim(),
-        director: $('dict-org-director').value.trim(),
-        chief: $('dict-org-chief').value.trim(),
-        executor: $('dict-act-executor').value.trim(),
-        executorInn: $('dict-act-executor-inn').value.trim(),
-        contractNumber: $('dict-act-contract-number').value.trim(),
-        contractDate: $('dict-act-contract-date').value
-      };
-      saveToStorage();
-      showToast('Реквизиты организации сохранены');
+    // Реквизиты сохраняются автоматически при уходе с любого поля.
+    var organizationFieldIds = [
+      'dict-org-name', 'dict-org-director', 'dict-org-chief',
+      'dict-act-executor', 'dict-act-executor-inn',
+      'dict-act-contract-number', 'dict-act-contract-date'
+    ];
+    organizationFieldIds.forEach(function (id) {
+      var field = $(id);
+      if (!field) return;
+      field.addEventListener('blur', function () {
+        var value = field.type === 'date' ? field.value : field.value.trim();
+        state.organization = Object.assign({
+          name: '', director: '', chief: '',
+          executor: 'ИП Гасанов Аббас Анварович',
+          executorInn: '050706315452',
+          contractNumber: '1',
+          contractDate: '2026-04-20'
+        }, state.organization || {});
+        var key = ({
+          'dict-org-name':'name',
+          'dict-org-director':'director',
+          'dict-org-chief':'chief',
+          'dict-act-executor':'executor',
+          'dict-act-executor-inn':'executorInn',
+          'dict-act-contract-number':'contractNumber',
+          'dict-act-contract-date':'contractDate'
+        })[id];
+        state.organization[key] = value;
+        if (field.type !== 'date') field.value = value;
+        saveToStorage();
+      });
     });
 
     document.querySelectorAll('.period-btn').forEach(function (b) {
