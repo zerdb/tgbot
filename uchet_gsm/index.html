@@ -249,6 +249,14 @@
         <label>Главный врач<input type="text" id="dict-org-chief" placeholder="Фамилия Имя Отчество"></label>
       </div>
       <button type="button" id="btn-org-save" class="btn-success">Сохранить реквизиты</button>
+      <h3 style="margin-top:18px;">Исполнитель и договор для акта</h3>
+      <div class="organization-fields">
+        <label>Исполнитель<input type="text" id="dict-act-executor" placeholder="ИП / организация, ФИО"></label>
+        <label>ИНН исполнителя<input type="text" id="dict-act-executor-inn" placeholder="ИНН"></label>
+        <label>Номер договора<input type="text" id="dict-act-contract-number" placeholder="Например: 1"></label>
+        <label>Дата договора<input type="date" id="dict-act-contract-date"></label>
+      </div>
+      <p class="hint">Эти данные автоматически подставляются в шапку и подпись бланка акта при печати.</p>
     </div>
 
         <div class="card form-print-card">
@@ -373,6 +381,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261217-service-act-all-aligned"></script>
+<script src="script.js?v=20261217-service-act-dynamic-org"></script>
 </body>
 </html>
