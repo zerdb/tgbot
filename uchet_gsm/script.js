@@ -277,8 +277,8 @@
       wrap.style.display = 'none';
       var hasAny = state.waybills.length > 0;
       empty.innerHTML = hasAny
-        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\\').click()">Сбросить фильтры</button>'
-        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Новая запись», чтобы создать первый.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-add-list\\').click()">+ Добавить путевой лист</button>';
+        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\').click()">Сбросить фильтры</button>'
+        : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Новая запись», чтобы создать первый.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-add-list\').click()">+ Добавить путевой лист</button>';
       return;
     }
     empty.style.display = 'none';
