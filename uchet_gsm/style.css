@@ -897,22 +897,3 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .tab-btn .tab-icon { font-size:15px !important; }
 }
 
-
-/* Ограничиваем ширину основных рабочих разделов на широких экранах */
-@media screen and (min-width: 1100px) {
-  #screen-list {
-    width: 100%;
-    max-width: 1380px;
-    margin-inline: auto;
-  }
-  #screen-waybill-print {
-    width: 100%;
-    max-width: 1200px;
-    margin-inline: auto;
-  }
-  #screen-repairs {
-    width: 100%;
-    max-width: 1280px;
-    margin-inline: auto;
-  }
-}
