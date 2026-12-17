@@ -1004,7 +1004,7 @@
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Акт приёмки-сдачи услуг</title><style>'+
       '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font:15px "Times New Roman",serif;color:#111;line-height:1.25;margin:0}.sheet{width:190mm;margin:0 auto}'+
       '.topline{width:88%;margin:0 auto 7mm;font-weight:normal;font-size:16px}.parties{width:88%;margin:0 auto 8mm;display:flex;justify-content:space-between;gap:8mm}.parties>div{width:50%}.act-title{text-align:center;font-size:21px;font-weight:normal;margin:0 0 6mm}.date-line,.order-line{text-align:center;font-size:17px;margin:0 0 5mm}.order-line{margin-bottom:7mm}'+
-      'table{width:88%;margin-left:auto;margin-right:auto;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #222;padding:1.2mm 1.5mm;font-size:14px;line-height:1.15}th{text-align:center;font-weight:normal;height:9mm}td{height:6.5mm}.work-table th:nth-child(1){width:49%}.work-table th:nth-child(2){width:13%}.work-table th:nth-child(3){width:18%}.work-table th:nth-child(4){width:20%}.total-row td{height:7mm;font-weight:normal}.total-row td:first-child{text-align:right}.total-row td:last-child{text-align:center}.section-title{width:88%;margin:7mm auto 2mm;font-weight:normal}.materials-table th:nth-child(1){width:68%}.materials-table th:nth-child(2){width:16%}.materials-table th:nth-child(3){width:16%}.materials-table td{height:6.5mm}.car-line{margin:6mm auto 5mm;width:88%;font-size:16px}.sign-block{width:88%;margin:3mm auto;font-size:16px;line-height:1.5}.executor-sign{width:48mm;margin:2mm 0 0 44mm}.executor-sign .signature-caption{margin-left:0;width:48mm;font-size:10px}.sign-line{display:inline-block;min-width:48mm;border-bottom:1px solid #222;height:4mm;vertical-align:bottom}.signature-caption{text-align:center;font-size:14px;margin-left:44mm;width:48mm}.approve{margin-top:7mm}.stamp{width:88%;margin:4mm auto 0}@media screen{body{padding:8mm;background:#eee}.sheet{background:#fff;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:190mm;margin:0;padding:0}.sheet{width:190mm;margin:0}.work-table tr,.materials-table tr{break-inside:avoid}}'+
+      'table{width:88%;margin-left:auto;margin-right:auto;border-collapse:collapse;table-layout:fixed}th,td{border:0.45px solid #aaa;padding:1.2mm 1.5mm;font-size:14px;line-height:1.15}th{text-align:center;font-weight:normal;height:9mm}td{height:6.5mm}.work-table th:nth-child(1){width:49%}.work-table th:nth-child(2){width:13%}.work-table th:nth-child(3){width:18%}.work-table th:nth-child(4){width:20%}.total-row td{height:7mm;font-weight:normal}.total-row td:first-child{text-align:right}.total-row td:last-child{text-align:center}.section-title{width:88%;margin:7mm auto 2mm;font-weight:normal}.materials-table th:nth-child(1){width:68%}.materials-table th:nth-child(2){width:16%}.materials-table th:nth-child(3){width:16%}.materials-table td{height:6.5mm}.car-line{margin:6mm auto 5mm;width:88%;font-size:16px}.sign-block{width:88%;margin:3mm auto;font-size:16px;line-height:1.5}.executor-sign{width:48mm;margin:2mm 0 0 44mm}.executor-sign .signature-caption{margin-left:0;width:48mm;font-size:10px}.sign-line{display:inline-block;min-width:48mm;border-bottom:1px solid #222;height:4mm;vertical-align:bottom}.signature-caption{text-align:center;font-size:14px;margin-left:44mm;width:48mm}.approve{margin-top:7mm}.stamp{width:88%;margin:4mm auto 0}@media screen{body{padding:8mm;background:#eee}.sheet{background:#fff;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:190mm;margin:0;padding:0}.sheet{width:190mm;margin:0}.work-table tr,.materials-table tr{break-inside:avoid}}'+
       '</style></head><body><main class="sheet">'+
       '<div class="topline">Исполнитель '+executor+' ИНН '+executorInn+'</div>'+
       '<div class="parties"><div>Заказчик: ООО «ЕКДЛ» ИНН 0571006247</div><div style="text-align:right">Договор № '+contractNumber+' от '+contractDate+'</div></div>'+
@@ -1042,11 +1042,11 @@
       return '<tr><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td><td>'+fmtNum(x.price)+'</td><td>'+fmtNum(repairItemTotal(x))+'</td></tr>';
     }).join('');
     var doc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Служебная записка</title><style>'+
-      '@page{size:A4;margin:15mm}body{font:12px Arial;color:#111;line-height:1.4}.sheet{max-width:180mm;margin:auto}'+
+      '@page{size:A4;margin:15mm}body{font:11.5px Arial;color:#111;line-height:1.35}.sheet{max-width:180mm;margin:auto}'+
       '.org-header{text-align:center;font-size:11px;line-height:1.4;margin:0 0 7mm}.org-header strong{font-size:13px}.org-header hr{border:0;border-top:1px solid #222;margin:6px 0 0}'+
-      '.recipient{margin-left:auto;width:78%;line-height:1.55;text-align:right}h1{text-align:center;font-size:17px;margin:10mm 0}'+
-      'table{width:100%;border-collapse:collapse;margin:8mm 0}th,td{border:1px solid #222;padding:7px}th{text-align:center;background:#eee}'+
-      '.total{text-align:right;font-size:15px;font-weight:bold;margin:8mm 0}.signatures{margin-top:22mm}'+
+      '.recipient{margin-left:auto;width:78%;line-height:1.55;text-align:right}h1{text-align:center;font-size:16px;margin:9mm 0}'+
+      '.repair-memo-table{width:100%;border-collapse:collapse;margin:7mm 0}table{width:100%;border-collapse:collapse;margin:7mm 0}th,td{border:0.45px solid #aaa;padding:5px}th{text-align:center;background:#eee}'+
+      '.total{text-align:right;font-size:14px;font-weight:bold;margin:7mm 0}.signatures{margin-top:22mm}'+
       '.signature{width:100%;text-align:left}.sign-row{display:flex;align-items:baseline;gap:8px;margin-top:5mm}.line{display:inline-block;flex:0 0 42mm;border-bottom:1px solid #222;height:0}'+
       '</style></head><body><div class="sheet">'+
 
@@ -1055,7 +1055,7 @@
       '<h1>СЛУЖЕБНАЯ ЗАПИСКА<br>о необходимости ремонта автомобиля</h1>'+
       '<p>Дата: '+esc(fmtDate(r.date))+'<br>Автомобиль: <b>'+esc(r.car)+'</b></p>'+
       '<p><b>В связи с выявленной неисправностью автомобиля '+esc(r.car)+':</b><br><br>'+esc(r.description).replace(/\n/g,'<br>')+'</p>'+
-      '<table><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<table class="repair-memo-table"><thead><tr><th>Запчасти / работы</th><th>Количество</th><th>Цена за ед.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div class="total">ИТОГО: '+fmtNum(total)+'</div>'+
       '<div class="signatures"><div class="signature">Водитель<br><div class="sign-row"><span class="line"></span><span>'+esc(driverShort)+'</span></div></div></div>'+
       '</div></body></html>';
