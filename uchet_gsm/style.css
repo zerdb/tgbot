@@ -972,3 +972,84 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #screen-dicts.active { grid-template-columns:1fr !important; }
   #screen-dicts .dict-column { gap:8px !important; }
 }
+
+
+/* Компактный список автомобилей в справочнике */
+@media screen {
+  #dict-cars-list {
+    padding:3px !important;
+    margin:5px 0 2px !important;
+  }
+  #dict-cars-list > .car-dict-item {
+    display:grid !important;
+    grid-template-columns:minmax(105px,1.1fr) minmax(100px,1fr) minmax(125px,1.2fr) auto;
+    align-items:center !important;
+    gap:6px !important;
+    margin:3px 0 !important;
+    padding:4px 6px !important;
+    min-width:0;
+  }
+  #dict-cars-list .car-dict-identity {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+    font-size:11px;
+    line-height:1.2;
+  }
+  #dict-cars-list .car-dict-identity img,
+  #dict-cars-list .car-dict-placeholder {
+    flex:0 0 26px;
+    width:26px;
+    height:26px;
+    object-fit:contain;
+    border:1px solid #dce3e8;
+    border-radius:4px;
+    background:#fff;
+  }
+  #dict-cars-list .car-dict-placeholder {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    color:#9aa8b3;
+    font-size:9px;
+  }
+  #dict-cars-list .car-dict-identity b {
+    overflow-wrap:anywhere;
+  }
+  #dict-cars-list .car-dict-field {
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    min-width:0;
+    margin:0;
+    color:#8293a1;
+    font-size:10px;
+    line-height:1.1;
+  }
+  #dict-cars-list .car-dict-field select {
+    width:100%;
+    max-width:none !important;
+    min-width:0;
+    min-height:25px !important;
+    height:25px !important;
+    padding:2px 4px !important;
+    font-size:10px !important;
+    line-height:1.1;
+    border-radius:4px !important;
+  }
+  #dict-cars-list .car-dict-delete {
+    min-height:22px !important;
+    padding:2px 5px !important;
+    font-size:10px !important;
+    white-space:nowrap;
+  }
+}
+@media screen and (max-width:560px) {
+  #dict-cars-list > .car-dict-item {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+  }
+  #dict-cars-list .car-dict-identity {
+    grid-column:1 / -1;
+  }
+}
