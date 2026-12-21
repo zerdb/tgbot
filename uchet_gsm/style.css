@@ -1393,3 +1393,39 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     border-top:0 !important;
   }
 }
+
+
+/* Контекстное меню действий, открываемое щелчком по строке таблицы */
+@media screen {
+  .row-action-context-menu {
+    position:fixed;
+    z-index:2000;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    min-width:170px;
+    padding:5px;
+    background:#fff;
+    border:1px solid #d5e0e9;
+    border-radius:7px;
+    box-shadow:0 6px 20px rgba(35,55,75,.22);
+  }
+  .row-action-context-menu button {
+    width:100%;
+    min-height:29px;
+    padding:6px 9px;
+    border:0;
+    border-radius:4px;
+    background:transparent;
+    color:#35536d;
+    font:inherit;
+    font-size:12px;
+    line-height:1.2;
+    text-align:left;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .row-action-context-menu button:hover,
+  .row-action-context-menu button:focus-visible { background:#edf4f9; outline:none; }
+  .row-action-context-menu button.danger { color:#b54c55; }
+}
