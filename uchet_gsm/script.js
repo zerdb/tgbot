@@ -1618,11 +1618,14 @@
     }
     try{
       $('btn-camera-start').disabled=true;cameraStatus('Запрашиваем доступ к камере…',true);
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false});
+      var videoTrack=cameraStream.getVideoTracks()[0];
+      if(videoTrack&&videoTrack.getCapabilities){var capabilities=videoTrack.getCapabilities();if(capabilities.focusMode&&capabilities.focusMode.indexOf('continuous')>=0){try{await videoTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(focusError){}}}
       var video=$('import-camera-video');video.srcObject=cameraStream;
       await video.play();
       $('btn-camera-stop').disabled=false;
-      cameraStatus('Направьте камеру на весь путевой лист и удерживайте изображение неподвижно. Захват произойдёт автоматически.',true);
+      var settings=videoTrack&&videoTrack.getSettings?videoTrack.getSettings():{};
+      cameraStatus('Камера '+(settings.width||video.videoWidth)+'×'+(settings.height||video.videoHeight)+'. Направьте её на весь лист. Дождитесь автофокуса и удерживайте изображение неподвижно.',true);
       cameraPreviousFrame=null;cameraStableSince=0;
       cameraTimer=setInterval(checkImportCameraStability,350);
     }catch(error){
@@ -1634,15 +1637,23 @@
     if(cameraBusy||!cameraStream)return;
     var video=$('import-camera-video');
     if(!video||video.readyState<2||!video.videoWidth||!video.videoHeight)return;
-    var canvas=document.createElement('canvas');canvas.width=160;canvas.height=90;
-    var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,160,90);
-    var pixels=ctx.getImageData(0,0,160,90).data,current=new Uint8Array(160*90);
+    var canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
+    var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,320,180);
+    var pixels=ctx.getImageData(0,0,320,180).data,current=new Uint8Array(320*180);
     var total=0;
     for(var i=0,j=0;i<pixels.length;i+=4,j++){
       var gray=Math.round(pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114);
       current[j]=gray;total+=gray;
     }
     var average=total/current.length,min=255,max=0;
+    // Оценка резкости по дисперсии лапласиана: размытый кадр не захватываем.
+    var sharpSum=0,sharpSumSq=0,sharpCount=0;
+    for(var sy=1;sy<179;sy+=2){for(var sx=1;sx<319;sx+=2){
+      var si=sy*320+sx;
+      var lap=4*current[si]-current[si-1]-current[si+1]-current[si-320]-current[si+320];
+      sharpSum+=lap;sharpSumSq+=lap*lap;sharpCount++;
+    }}
+    var sharpness=sharpSumSq/sharpCount-Math.pow(sharpSum/sharpCount,2);
     for(var k=0;k<current.length;k++){if(current[k]<min)min=current[k];if(current[k]>max)max=current[k];}
     if(max-min<28||average<35||average>245){
       cameraStableSince=0;cameraPreviousFrame=current;
@@ -1652,14 +1663,14 @@
       var difference=0;
       for(var n=0;n<current.length;n++)difference+=Math.abs(current[n]-cameraPreviousFrame[n]);
       difference/=current.length;
-      if(difference<5.2){
+      if(difference<5.2&&sharpness>=55){
         if(!cameraStableSince)cameraStableSince=Date.now();
         var stableFor=Date.now()-cameraStableSince;
-        cameraStatus('Изображение стабильно: '+(stableFor/1000).toFixed(1)+' / 1.8 сек. Не двигайте камеру…',true);
+        cameraStatus('Резкость '+Math.round(sharpness)+'. Кадр стабилен: '+(stableFor/1000).toFixed(1)+' / 1.8 сек. Не двигайте камеру…',true);
         if(stableFor>=1800)captureImportCameraFrame();
       }else{
         cameraStableSince=0;
-        cameraStatus('Камера движется — удерживайте её неподвижно над листом…',true);
+        cameraStatus(sharpness<55?'Изображение размыто (резкость '+Math.round(sharpness)+'). Подождите автофокус или отведите камеру немного дальше.':'Камера движется — удерживайте её неподвижно над листом…',true);
       }
     }
     cameraPreviousFrame=current;
