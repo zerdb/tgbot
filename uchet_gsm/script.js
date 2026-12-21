@@ -690,6 +690,35 @@
     printHtmlInFrame(doc);
   }
 
+  function bindDictActionMenu(list) {
+    if (!list) return;
+    list.onclick = function (e) {
+      var trigger = e.target.closest('.dict-menu-trigger');
+      if (trigger) {
+        var current = trigger.closest('.dict-menu-wrap');
+        var wasOpen = current.classList.contains('is-open');
+        document.querySelectorAll('.dict-menu-wrap.is-open').forEach(function (item) {
+          item.classList.remove('is-open');
+          item.querySelector('.dict-menu-popup').hidden = true;
+          item.querySelector('.dict-menu-trigger').setAttribute('aria-expanded', 'false');
+        });
+        if (!wasOpen) {
+          current.classList.add('is-open');
+          current.querySelector('.dict-menu-popup').hidden = false;
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+        e.preventDefault();
+        return;
+      }
+      var open = list.querySelectorAll('.dict-menu-wrap.is-open');
+      open.forEach(function (item) {
+        item.classList.remove('is-open');
+        item.querySelector('.dict-menu-popup').hidden = true;
+        item.querySelector('.dict-menu-trigger').setAttribute('aria-expanded', 'false');
+      });
+    };
+  }
+
   function renderDicts() {
     renderDriverWaybillBuilder();
     if ($('dict-org-name')) $('dict-org-name').value = state.organization.name || '';
@@ -705,7 +734,7 @@
     var modelSelect = $('dict-car-model');
     var drvUl = $('dict-drivers-list');
     if (modelSelect) { var oldModel=modelSelect.value; modelSelect.innerHTML='<option value="">— выберите модель —</option>'+state.models.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+' (норма '+(m.norm!=null?esc(m.norm):'не задана')+')</option>';}).join(''); modelSelect.value=oldModel; }
-    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+(m.image?'<img src="'+m.image+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'<span style="width:32px;height:32px;border:1px dashed #b0bec5;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#90a4ae;font-size:10px;">32×32</span>')+'<input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:180px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label><label class="btn-small" style="cursor:pointer;">'+(m.image?'Заменить фото':'Добавить фото')+'<input type="file" accept="image/*" data-model-image="'+m.id+'" style="display:none;"></label>'+(m.image?'<button class="btn-small" type="button" data-remove-model-image="'+m.id+'">Убрать фото</button>':'')+'</span><button class="btn-small btn-danger" type="button" data-del-model="'+m.id+'">Удалить</button></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
+    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+(m.image?'<img src="'+m.image+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'<span style="width:32px;height:32px;border:1px dashed #b0bec5;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#90a4ae;font-size:10px;">32×32</span>')+'<input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:180px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label><label class="btn-small" style="cursor:pointer;">'+(m.image?'Заменить фото':'Добавить фото')+'<input type="file" accept="image/*" data-model-image="'+m.id+'" style="display:none;"></label>'+(m.image?'<button class="btn-small" type="button" data-remove-model-image="'+m.id+'">Убрать фото</button>':'')+'</span><span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с моделью" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-model="'+m.id+'">Удалить</button></span></span></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
     var carDriverSelect = $('dict-car-driver');
     if (carDriverSelect) {
       var selectedDriver = carDriverSelect.value;
@@ -729,7 +758,7 @@
           '<b>' + esc(c.name) + '</b></div>' +
           '<div class="car-dict-field car-dict-model">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<span class="car-dict-model-name">' + esc(modelName) + '</span></div>' +
           '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
-          '<button class="btn-small btn-danger car-dict-delete" type="button" data-del-car="' + c.id + '" aria-label="Удалить автомобиль">Удалить</button></li>';
+          '<span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с автомобилем" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-car="' + c.id + '">Удалить</button></span></span></li>';
       }).join('');
     }
 
@@ -743,9 +772,13 @@
             '<label>' + (driverIndex === 0 ? '<span>Табельный №</span>' : '') + '<input type="text" data-driver-field="personnelNumber" data-driver-id="' + d.id + '" value="' + esc(d.personnelNumber || '') + '" placeholder="Не указан" aria-label="Табельный номер"></label>' +
             '<label>' + (driverIndex === 0 ? '<span>Водительское удостоверение</span>' : '') + '<input type="text" data-driver-field="licenseNumber" data-driver-id="' + d.id + '" value="' + esc(d.licenseNumber || '') + '" placeholder="Не указано" aria-label="Номер водительского удостоверения"></label>' +
           '</div>' +
-          '<button class="btn-small btn-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></li>';
+          '<span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с водителем" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-drv="' + d.id + '">Удалить</button></span></span></li>';
       }).join('');
     }
+
+    bindDictActionMenu(modelsUl);
+    bindDictActionMenu(carsUl);
+    bindDictActionMenu(drvUl);
 
     modelsUl.querySelectorAll('input[data-model-image]').forEach(function(input){input.addEventListener('change',function(){var file=input.files&&input.files[0],id=input.dataset.modelImage,m=state.models.find(function(x){return String(x.id)===String(id);});if(!file||!m)return;if(!file.type||file.type.indexOf('image/')!==0){showToast('Выберите файл изображения',true);input.value='';return;}if(file.size>5*1024*1024){showToast('Размер изображения не должен превышать 5 МБ',true);input.value='';return;}var reader=new FileReader();reader.onload=function(){var img=new Image();img.onload=function(){var canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;var ctx=canvas.getContext('2d');var scale=Math.min(32/img.width,32/img.height),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));ctx.clearRect(0,0,32,32);ctx.drawImage(img,(32-w)/2,(32-h)/2,w,h);m.image=canvas.toDataURL('image/png');saveToStorage();renderDicts();showToast('Миниатюра модели сохранена');};img.onerror=function(){showToast('Не удалось прочитать изображение',true);};img.src=reader.result;};reader.onerror=function(){showToast('Не удалось загрузить файл',true);};reader.readAsDataURL(file);});});
     modelsUl.querySelectorAll('button[data-remove-model-image]').forEach(function(btn){btn.addEventListener('click',function(){var m=state.models.find(function(x){return String(x.id)===btn.dataset.removeModelImage;});if(!m)return;delete m.image;saveToStorage();renderDicts();showToast('Картинка модели удалена');});});
