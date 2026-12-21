@@ -1728,7 +1728,7 @@
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
         var mapped=importGuessesFromRegions({
-          date:(function(){var m=String(geminiData.date||'').match(/^(20\\d{2})-(\\d{2})-(\\d{2})$/);return m?m[3]+'.'+m[2]+'.'+m[1]:geminiData.date;})(),
+          date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
