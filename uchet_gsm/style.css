@@ -1573,7 +1573,8 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 }
 @media screen {
   #list-table-wrap {
-    background:#f9fcff;
-    padding:4px;
+    background:#edf4fa !important;
+    padding:9px !important;
+    border-color:#d4e2ed;
   }
 }
