@@ -1737,7 +1737,7 @@
       }
       var workGray=new cv.Mat();
       cv.cvtColor(warped,workGray,cv.COLOR_RGBA2GRAY);
-      clahe=new cv.CLAHE(2.0,new cv.Size(8,8));clahe.apply(workGray,enhanced);
+      clahe=cv.createCLAHE(2.0,new cv.Size(8,8));clahe.apply(workGray,enhanced);
       cv.GaussianBlur(enhanced,soft,new cv.Size(0,0),1.15);
       cv.addWeighted(enhanced,1.35,soft,-.35,0,enhanced);
       cv.cvtColor(enhanced,rgba,cv.COLOR_GRAY2RGBA);
