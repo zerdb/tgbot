@@ -1483,6 +1483,12 @@
     return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
   }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
+  function scrollImportSection(id){
+    var target=$(id);if(!target)return;
+    requestAnimationFrame(function(){
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  }
   async function importPages(file){
     if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
       if(!window.pdfjsLib)throw new Error('Модуль PDF не загрузился. Проверьте подключение к интернету.');
@@ -1691,6 +1697,7 @@
     $('gemini-results').innerHTML='';
     importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
     setGeminiProgress(0,'Подготовка файлов',false,false);
+    scrollImportSection('gemini-progress');
     try{
       for(var i=0;i<files.length;i++){
         setGeminiProgress(0,'Читаем файл '+(i+1)+' из '+files.length,false,false);
@@ -1729,6 +1736,7 @@
         done++;
         renderImportRecords();
         $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
+        if(done===1)scrollImportSection('import-results');
         setGeminiProgress(done/total*100,'Распознано страниц: '+done+' из '+total,false,done===total);
       }
       setGeminiProgress(100,'Готово: обработано страниц '+done,false,true);
@@ -1751,6 +1759,7 @@
     saveImportRegions();
     var button=$('btn-import-recognize');importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
     button.disabled=true;button.textContent='Распознаём…';
+    scrollImportSection('import-progress');
     try{
       importStatus('Подключаемся к локальному OCR…',true);await new Promise(function(resolve){requestAnimationFrame(resolve);});
       if(!await localOcrHealth())throw new Error('Локальный OCR не запущен. Запустите start.bat и повторите распознавание.');
@@ -1786,6 +1795,7 @@
           var fullText=importFieldDefs.map(function(f){return f.label+': '+(values[f.key]||'');}).join('\n');
           importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic',ocrDiagnostics:{fieldLines:sheetResult.fieldLines,unassignedLines:sheetResult.unassignedLines,numericAttempts:numericAttempts},ocrCrops:cropMap},importGuessesFromRegions(values)));
           donePages++;renderImportRecords();importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
+          if(donePages===1)scrollImportSection('import-results');
         }
       }
       importStatus('Готово: '+importRecords.length+' страниц. Использованы заданные области полей и локальная модель PP-OCRv6. Проверьте данные перед импортом.',false);
