@@ -1170,6 +1170,7 @@
 
   // ==== OCR-импорт путевых листов ====
   var importRecords=[];
+  var cameraStream=null,cameraTimer=null,cameraPreviousFrame=null,cameraStableSince=0,cameraBusy=false;
 
   function loadImportRegions(){
     try{return JSON.parse(localStorage.getItem(IMPORT_REGION_KEY)||'{}')||{};}catch(e){return {};}
@@ -1593,6 +1594,100 @@
     }catch(e){console.error(e);importStatus('Ошибка: '+(e.message||e),false);showToast('Локальное распознавание не выполнено',true);}
     finally{button.disabled=!importRegionsComplete();button.textContent='Распознать сканы';}
   }
+  function cameraStatus(message,working){
+    var el=$('camera-import-status');if(!el)return;
+    el.textContent=message;el.className='camera-import-status'+(working?' is-working':'');
+  }
+  function stopImportCamera(updateStatus){
+    if(cameraTimer){clearInterval(cameraTimer);cameraTimer=null;}
+    if(cameraStream){cameraStream.getTracks().forEach(function(track){track.stop();});cameraStream=null;}
+    cameraPreviousFrame=null;cameraStableSince=0;
+    var video=$('import-camera-video');if(video)video.srcObject=null;
+    var start=$('btn-camera-start'),stop=$('btn-camera-stop');
+    if(start)start.disabled=false;if(stop)stop.disabled=true;
+    if(updateStatus!==false)cameraStatus('Камера выключена.',false);
+  }
+  async function startImportCamera(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      cameraStatus('Браузер не предоставляет доступ к камере. Откройте приложение через HTTPS или localhost.',false);return;
+    }
+    if(!window.isSecureContext){
+      cameraStatus('Для доступа к камере нужен защищённый адрес HTTPS или localhost.',false);return;
+    }
+    try{
+      $('btn-camera-start').disabled=true;cameraStatus('Запрашиваем доступ к камере…',true);
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+      var video=$('import-camera-video');video.srcObject=cameraStream;
+      await video.play();
+      $('btn-camera-stop').disabled=false;
+      cameraStatus('Направьте камеру на весь путевой лист и удерживайте изображение неподвижно. Захват произойдёт автоматически.',true);
+      cameraPreviousFrame=null;cameraStableSince=0;
+      cameraTimer=setInterval(checkImportCameraStability,350);
+    }catch(error){
+      stopImportCamera(false);
+      cameraStatus('Не удалось включить камеру: '+(error&&error.message?error.message:'доступ отклонён')+'. Проверьте разрешение браузера.',false);
+    }
+  }
+  function checkImportCameraStability(){
+    if(cameraBusy||!cameraStream)return;
+    var video=$('import-camera-video');
+    if(!video||video.readyState<2||!video.videoWidth||!video.videoHeight)return;
+    var canvas=document.createElement('canvas');canvas.width=160;canvas.height=90;
+    var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,160,90);
+    var pixels=ctx.getImageData(0,0,160,90).data,current=new Uint8Array(160*90);
+    var total=0;
+    for(var i=0,j=0;i<pixels.length;i+=4,j++){
+      var gray=Math.round(pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114);
+      current[j]=gray;total+=gray;
+    }
+    var average=total/current.length,min=255,max=0;
+    for(var k=0;k<current.length;k++){if(current[k]<min)min=current[k];if(current[k]>max)max=current[k];}
+    if(max-min<28||average<35||average>245){
+      cameraStableSince=0;cameraPreviousFrame=current;
+      cameraStatus('Наведите камеру на лист целиком. Нужно больше света и контраста.',true);return;
+    }
+    if(cameraPreviousFrame){
+      var difference=0;
+      for(var n=0;n<current.length;n++)difference+=Math.abs(current[n]-cameraPreviousFrame[n]);
+      difference/=current.length;
+      if(difference<5.2){
+        if(!cameraStableSince)cameraStableSince=Date.now();
+        var stableFor=Date.now()-cameraStableSince;
+        cameraStatus('Изображение стабильно: '+(stableFor/1000).toFixed(1)+' / 1.8 сек. Не двигайте камеру…',true);
+        if(stableFor>=1800)captureImportCameraFrame();
+      }else{
+        cameraStableSince=0;
+        cameraStatus('Камера движется — удерживайте её неподвижно над листом…',true);
+      }
+    }
+    cameraPreviousFrame=current;
+  }
+  async function captureImportCameraFrame(){
+    if(cameraBusy)return;cameraBusy=true;
+    try{
+      var video=$('import-camera-video'),canvas=document.createElement('canvas');
+      canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      var blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/jpeg',.94);});
+      if(!blob)throw new Error('Не удалось получить кадр с камеры.');
+      stopImportCamera(false);
+      var file=new File([blob],'Путевой лист с камеры.jpg',{type:'image/jpeg',lastModified:Date.now()});
+      var transfer=new DataTransfer();transfer.items.add(file);$('import-files').files=transfer.files;
+      $('import-file-list').textContent='Автоматический кадр с камеры ('+Math.round(file.size/1024)+' КБ).';
+      cameraStatus('Кадр захвачен автоматически. Подготавливаем распознавание…',true);
+      await prepareImportCalibration();
+      if(importRegionsComplete()){
+        cameraStatus('Кадр получен. Запускаем локальное распознавание…',true);
+        await recognizeImportFiles();
+      }else{
+        cameraStatus('Кадр получен. Один раз настройте области полей на изображении ниже — после этого камера сможет распознавать документы автоматически.',false);
+        $('import-calibration-status').textContent='Разметьте поля на кадре с камеры и сохраните разметку. Следующие документы будут распознаваться автоматически.';
+      }
+    }catch(error){
+      console.error(error);cameraStatus('Ошибка обработки кадра: '+(error.message||error),false);
+    }finally{cameraBusy=false;}
+  }
+
   function commitImportRecords(){
     var added=0,errors=[];
     Array.prototype.slice.call($('import-results').querySelectorAll('[data-import-index]')).forEach(function(card){
@@ -1805,6 +1900,9 @@
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRepairDetails();if($('repair-editor').classList.contains('modal-editor-open')){$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');state.editingRepairId=null;}if($('screen-add').classList.contains('form-modal-open')){$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}}});
     $('btn-backup-export').addEventListener('click',exportBackup);
+    $('btn-camera-start').addEventListener('click',startImportCamera);
+    $('btn-camera-stop').addEventListener('click',function(){stopImportCamera(true);});
+    window.addEventListener('pagehide',function(){stopImportCamera(false);});
     $('import-files').addEventListener('change',function(){$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
     bindCalibrationEvents();
     $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};importRegionLabels={};saveImportRegions();saveImportRegionLabels();renderCalibration();});
