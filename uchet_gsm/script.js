@@ -4,7 +4,7 @@
 
   var STORAGE_KEY = 'waybills_v2';
   var IMPORT_REGION_KEY = 'uchet_gsm_import_regions_v1';
-  var CAMERA_IMPORT_REGION_KEY = 'uchet_gsm_camera_regions_v1';
+  var CAMERA_IMPORT_REGION_KEY = 'uchet_gsm_camera_regions_v2';
   var activeImportRegionKey = IMPORT_REGION_KEY;
   var importRegions = loadImportRegions();
   var calibrationSrc = '';
