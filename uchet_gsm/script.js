@@ -1623,7 +1623,7 @@
       card('Отклонение газа', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
 
     if (rows.length === 0) {
-      $('report-body').innerHTML = '<tr><td colspan="9" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
+      $('report-body').innerHTML = '<tr><td colspan="16" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
       return;
     }
     var html = '';
