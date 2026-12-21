@@ -1595,6 +1595,29 @@
     }
   }
 
+  async function composeGeminiRegionSheet(crops){
+    var images=await Promise.all(crops.map(function(item){return new Promise(function(resolve,reject){
+      var img=new Image();img.onload=function(){resolve({key:item.key,img:img});};img.onerror=reject;img.src=item.src;
+    });}));
+    var side=24,labelHeight=54,gap=18;
+    var width=Math.max.apply(null,images.map(function(x){return x.img.naturalWidth;}))+side*2;
+    var height=side*2+images.reduce(function(sum,x){return sum+labelHeight+x.img.naturalHeight;},0)+gap*(images.length-1);
+    var canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+    var ctx=canvas.getContext('2d');ctx.fillStyle='#eef2f6';ctx.fillRect(0,0,width,height);
+    var y=side;
+    images.forEach(function(item,index){
+      var field=importFieldDefs.find(function(def){return def.key===item.key;});
+      var label=field?field.label:item.key;
+      ctx.fillStyle='#dce8f2';ctx.fillRect(side,y,width-side*2,labelHeight);
+      ctx.fillStyle='#17364f';ctx.font='bold 27px Arial, sans-serif';ctx.textBaseline='middle';
+      ctx.fillText((index+1)+'. '+label,side+14,y+labelHeight/2,width-side*2-28);
+      y+=labelHeight;
+      ctx.fillStyle='#fff';ctx.fillRect(side,y,width-side*2,item.img.naturalHeight);
+      ctx.drawImage(item.img,side,y);
+      y+=item.img.naturalHeight+gap;
+    });
+    return canvas.toDataURL('image/jpeg',.94);
+  }
   async function recognizeGeminiPage(src){
     var response=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize',{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await imageToDataUrl(src)})
@@ -1606,8 +1629,10 @@
   async function testGeminiImport(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
+    if(!importRegionsComplete()){showToast('Сначала задайте области полей на первом листе',true);return;}
+    saveImportRegions();
     var button=$('btn-gemini-test'),results=[];
-    button.disabled=true;button.textContent='Отправляем в Gemini…';
+    button.disabled=true;button.textContent='Подготавливаем области…';
     $('gemini-results').innerHTML='';
     try{
       var total=0,done=0;
@@ -1615,13 +1640,22 @@
         importStatus('Gemini: подготовка файла '+(i+1)+' из '+files.length+'…',true);
         var pages=await importPages(files[i]);total+=pages.length;
         for(var j=0;j<pages.length;j++){
-          importStatus('Gemini: распознаём страницу '+(done+1)+' из '+total+'. Изображение отправляется Google.',true);
-          var result=await recognizeGeminiPage(pages[j].src);
+          var crops=[];
+          for(var k=0;k<importFieldDefs.length;k++){
+            var field=importFieldDefs[k];
+            importStatus('Gemini: вырезаем область «'+field.label+'» на странице '+(done+1)+' из '+total+'…',true);
+            await new Promise(function(resolve){requestAnimationFrame(resolve);});
+            crops.push({key:field.key,src:await cropImportRegion(pages[j].src,importRegions[field.key])});
+          }
+          importStatus('Gemini: объединяем '+crops.length+' размеченных областей в один лист…',true);
+          var regionSheet=await composeGeminiRegionSheet(crops);
+          importStatus('Gemini: отправляем в Google только вырезанные области, одним запросом…',true);
+          var result=await recognizeGeminiPage(regionSheet);
           results.push({label:pages[j].label,data:result.data||null,raw:result.raw||''});
           done++;renderRoutewayResults(results,'gemini-results');
         }
       }
-      importStatus('Эксперимент Gemini завершён: обработано страниц '+done+'. Результат показан отдельно; журнал и локальный OCR не изменены.',false);
+      importStatus('Эксперимент Gemini завершён: обработано страниц '+done+'. Передавались только вырезанные области; журнал и локальный OCR не изменены.',false);
     }catch(e){
       console.error(e);
       importStatus('Gemini: '+(e.message||e),false);
