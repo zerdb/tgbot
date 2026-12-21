@@ -1644,6 +1644,7 @@
     var button=$('btn-gemini-test'),results=[],allPages=[],done=0;
     button.disabled=true;button.textContent='Подготавливаем области…';
     $('gemini-results').innerHTML='';
+    importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
     setGeminiProgress(0,'Подготовка файлов',false,false);
     try{
       for(var i=0;i<files.length;i++){
@@ -1664,9 +1665,23 @@
         var regionSheet=await composeGeminiRegionSheet(crops);
         setGeminiProgress((done+0.22)/total*100,'Страница '+(p+1)+' из '+total+': отправляем вырезки в Gemini',true,false);
         var result=await recognizeGeminiPage(regionSheet);
-        results.push({label:page.label,data:result.data||null,raw:result.raw||''});
+        var geminiData=result.data&&typeof result.data==='object'?result.data:{};
+        var geminiDate=String(geminiData.date||'').trim();
+        var isoDate=geminiDate.match(/^(20\\d{2})-([01]?\\d)-([0-3]?\\d)$/);
+        if(isoDate)geminiData.date=isoDate[1]+'-'+String(isoDate[2]).padStart(2,'0')+'-'+String(isoDate[3]).padStart(2,'0');
+        else {
+          var ruDate=geminiDate.match(/([0-3]?\\d)[.\\/-]([01]?\\d)[.\\/-](20\\d{2})/);
+          if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
+        }
+        var mapped=importGuessesFromRegions({
+          date:(function(){var m=String(geminiData.date||'').match(/^(20\\d{2})-(\\d{2})-(\\d{2})$/);return m?m[3]+'.'+m[2]+'.'+m[1]:geminiData.date;})(),
+          car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
+          fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
+        });
+        importRecords.push(Object.assign({label:page.label,src:page.src,text:result.raw||JSON.stringify(geminiData,null,2),ocrModel:'Google Gemini',source:'gemini'},mapped));
         done++;
-        renderRoutewayResults(results,'gemini-results');
+        renderImportRecords();
+        $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
         setGeminiProgress(done/total*100,'Распознано страниц: '+done+' из '+total,false,done===total);
       }
       setGeminiProgress(100,'Готово: обработано страниц '+done,false,true);
