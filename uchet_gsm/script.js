@@ -4,6 +4,8 @@
 
   var STORAGE_KEY = 'waybills_v2';
   var IMPORT_REGION_KEY = 'uchet_gsm_import_regions_v1';
+  var CAMERA_IMPORT_REGION_KEY = 'uchet_gsm_camera_regions_v1';
+  var activeImportRegionKey = IMPORT_REGION_KEY;
   var importRegions = loadImportRegions();
   var calibrationSrc = '';
   var calibrationZoom = 1;
@@ -1172,10 +1174,10 @@
   var importRecords=[];
   var cameraStream=null,cameraTimer=null,cameraPreviousFrame=null,cameraStableSince=0,cameraBusy=false;
 
-  function loadImportRegions(){
-    try{return JSON.parse(localStorage.getItem(IMPORT_REGION_KEY)||'{}')||{};}catch(e){return {};}
+  function loadImportRegions(key){
+    try{return JSON.parse(localStorage.getItem(key||IMPORT_REGION_KEY)||'{}')||{};}catch(e){return {};}
   }
-  function saveImportRegions(){localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));}
+  function saveImportRegions(){localStorage.setItem(activeImportRegionKey,JSON.stringify(importRegions));}
   function importRegionsComplete(){return importFieldDefs.every(function(f){var r=importRegions[f.key];return r&&r.w>0.005&&r.h>0.005;});}
   var importRegionLabels = {};
   var IMPORT_REGION_LABEL_KEY = 'uchet_gsm_import_region_labels_v1';
@@ -1675,6 +1677,7 @@
       var transfer=new DataTransfer();transfer.items.add(file);$('import-files').files=transfer.files;
       $('import-file-list').textContent='Автоматический кадр с камеры ('+Math.round(file.size/1024)+' КБ).';
       cameraStatus('Кадр захвачен автоматически. Подготавливаем распознавание…',true);
+      activeImportRegionKey=CAMERA_IMPORT_REGION_KEY;importRegions=loadImportRegions(CAMERA_IMPORT_REGION_KEY);
       await prepareImportCalibration();
       if(importRegionsComplete()){
         cameraStatus('Кадр получен. Запускаем локальное распознавание…',true);
@@ -1874,7 +1877,7 @@
   // ==== привязка событий ====
   function bindEvents() {
     document.querySelectorAll('.tab-btn').forEach(function (b) {
-      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+      b.addEventListener('click', function () { if(b.dataset.tab!=='import'&&cameraStream)stopImportCamera(true); switchTab(b.dataset.tab); });
     });
 
     var editor = $('screen-add');
@@ -1903,7 +1906,7 @@
     $('btn-camera-start').addEventListener('click',startImportCamera);
     $('btn-camera-stop').addEventListener('click',function(){stopImportCamera(true);});
     window.addEventListener('pagehide',function(){stopImportCamera(false);});
-    $('import-files').addEventListener('change',function(){$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
+    $('import-files').addEventListener('change',function(){activeImportRegionKey=IMPORT_REGION_KEY;importRegions=loadImportRegions(IMPORT_REGION_KEY);$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
     bindCalibrationEvents();
     $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};importRegionLabels={};saveImportRegions();saveImportRegionLabels();renderCalibration();});
     $('import-zoom-in').addEventListener('click',function(){calibrationZoom=Math.min(3,Math.round((calibrationZoom+.25)*100)/100);renderCalibration();});
