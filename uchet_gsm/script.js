@@ -1714,10 +1714,10 @@
         });
         var geminiData=result.data&&typeof result.data==='object'?result.data:{};
         var geminiDate=String(geminiData.date||'').trim();
-        var isoDate=geminiDate.match(/^(20\\d{2})-([01]?\\d)-([0-3]?\\d)$/);
+        var isoDate=geminiDate.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);
         if(isoDate)geminiData.date=isoDate[1]+'-'+String(isoDate[2]).padStart(2,'0')+'-'+String(isoDate[3]).padStart(2,'0');
         else {
-          var ruDate=geminiDate.match(/([0-3]?\\d)[.\\/-]([01]?\\d)[.\\/-](20\\d{2})/);
+          var ruDate=geminiDate.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})/);
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
         var mapped=importGuessesFromRegions({
