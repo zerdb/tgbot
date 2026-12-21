@@ -284,7 +284,7 @@
         else if(act==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});
       }
     });
-    document.body.appendChild(menu);
+    document.documentElement.appendChild(menu);
     activeRowActionMenu=menu;
     var left=Math.min(x,window.innerWidth-menu.offsetWidth-8);
     var top=Math.min(y,window.innerHeight-menu.offsetHeight-8);
