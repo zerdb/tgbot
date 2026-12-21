@@ -310,7 +310,7 @@
     var s = state.filters.search.toLowerCase().trim();
     return state.waybills.filter(function (w) {
       if (s) {
-        var hay = ((w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '')).toLowerCase();
+        var hay = ((w.number || '') + ' ' + (w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '')).toLowerCase();
         if (hay.indexOf(s) === -1) return false;
       }
       if (state.filters.from && (w.date || '') < state.filters.from) return false;
@@ -455,7 +455,7 @@
     if (!w) return;
     showConfirm(
       'Удалить путевой лист?',
-      'Запись от ' + fmtDate(w.date) + ' (' + (w.driver || '') + ', ' + (w.car || '') + ') будет удалена без возможности восстановления.',
+      'Путевой лист ' + (w.number || '') + ' от ' + fmtDate(w.date) + ' (' + (w.driver || '') + ', ' + (w.car || '') + ') будет удалён без возможности восстановления.',
       'Удалить',
       function () {
         state.waybills = state.waybills.filter(function (x) { return x.id !== id; });
@@ -713,7 +713,7 @@
     }
     saveToStorage();
     state.editingId = null;
-    showToast('Путевой лист сохранён');
+    showToast('Путевой лист ' + rec.number + ' сохранён');
     $('screen-add').classList.remove('inline-editor-open','form-modal-open');
     $('screen-add').style.display = 'none';
     switchTab('list');
