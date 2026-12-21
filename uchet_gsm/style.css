@@ -1378,3 +1378,15 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     margin-top:0 !important;
   }
 }
+
+
+/* Тонкие разделители строк справочников вместо двойных толстых рамок */
+@media screen {
+  #screen-dicts .dict-list > li {
+    border:0.5px solid #e3e9ee !important;
+    border-radius:0 !important;
+  }
+  #screen-dicts .dict-list > li + li {
+    border-top:0 !important;
+  }
+}
