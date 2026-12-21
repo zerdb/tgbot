@@ -663,7 +663,7 @@
       var image = model && model.image
         ? '<img class="driver-waybill-car-image" src="' + esc(model.image) + '" alt="">'
         : '<span class="driver-waybill-car-image driver-waybill-car-placeholder" aria-hidden="true">🚘</span>';
-      return '<label class="driver-waybill-car">' + image + '<input type="checkbox" value="' + c.id + '"' + (checked ? ' checked' : '') + '><span><b>' + esc(c.name) + '</b><small>' + esc(model ? model.name : 'Модель не указана') + (assigned ? ' · закреплённый автомобиль' : '') + '</small></span></label>';
+      return '<label class="driver-waybill-car">' + image + '<input type="checkbox" value="' + c.id + '"' + (checked ? ' checked' : '') + '><span><b>' + esc(c.name) + '</b><small>' + esc(model ? model.name : 'Модель не указана') + '</small>' + (assigned ? '<small class="driver-waybill-car-assigned">Закреплённый автомобиль</small>' : '') + '</span></label>';
     }).join('') : '<span>Сначала добавьте автомобили в справочник.</span>';
 
     driverSelect.onchange = function() {
