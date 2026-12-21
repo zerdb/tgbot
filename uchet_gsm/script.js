@@ -19,6 +19,7 @@
 
   var state = {
     waybills: [],
+    waybillCounters: {},
     repairs: [],
     editingRepairId: null,
     cars: [],
@@ -109,6 +110,71 @@
     return result;
   }
 
+  function waybillYear(date) {
+    var match = String(date || '').match(/^(\d{4})-/);
+    return match ? match[1] : String(new Date().getFullYear());
+  }
+  function formatWaybillNumber(year, sequence) {
+    return 'ПЛ-' + year + '-' + String(sequence).padStart(6, '0');
+  }
+  function nextWaybillNumber(date) {
+    var year = waybillYear(date);
+    var counters = state.waybillCounters && typeof state.waybillCounters === 'object' ? state.waybillCounters : {};
+    var max = Number(counters[year]) || 0;
+    state.waybills.forEach(function (w) {
+      var match = String(w.number || '').match(/^ПЛ-(\d{4})-(\d{6})$/i);
+      if (match && match[1] === year) max = Math.max(max, Number(match[2]) || 0);
+    });
+    max += 1;
+    counters[year] = max;
+    state.waybillCounters = counters;
+    return formatWaybillNumber(year, max);
+  }
+  function normalizeWaybillNumbers() {
+    var changed = false;
+    var counters = state.waybillCounters && typeof state.waybillCounters === 'object' ? Object.assign({}, state.waybillCounters) : {};
+    Object.keys(counters).forEach(function (year) {
+      var value = parseInt(counters[year], 10);
+      if (!/^\d{4}$/.test(year) || !isFinite(value) || value < 0) delete counters[year];
+      else counters[year] = value;
+    });
+    var used = {};
+    state.waybills.forEach(function (w) {
+      var match = String(w.number || '').match(/^ПЛ-(\d{4})-(\d{6})$/i);
+      if (!match || used[String(w.number).toUpperCase()]) {
+        if (w.number) changed = true;
+        w.number = '';
+        return;
+      }
+      w.number = formatWaybillNumber(match[1], Number(match[2]));
+      used[w.number] = true;
+      counters[match[1]] = Math.max(Number(counters[match[1]]) || 0, Number(match[2]) || 0);
+    });
+    state.waybills.filter(function (w) { return !w.number; }).sort(function (a, b) {
+      return String(a.date || '').localeCompare(String(b.date || '')) || ((Number(a.id) || 0) - (Number(b.id) || 0));
+    }).forEach(function (w) {
+      var year = waybillYear(w.date);
+      counters[year] = (Number(counters[year]) || 0) + 1;
+      w.number = formatWaybillNumber(year, counters[year]);
+      used[w.number] = true;
+      changed = true;
+    });
+    if (JSON.stringify(counters) !== JSON.stringify(state.waybillCounters || {})) changed = true;
+    state.waybillCounters = counters;
+    return changed;
+  }
+  function mergeWaybillCounters(first, second) {
+    var merged = {};
+    [first, second].forEach(function (source) {
+      if (!source || typeof source !== 'object') return;
+      Object.keys(source).forEach(function (year) {
+        var value = parseInt(source[year], 10);
+        if (/^\d{4}$/.test(year) && isFinite(value) && value >= 0) merged[year] = Math.max(merged[year] || 0, value);
+      });
+    });
+    return merged;
+  }
+
   // ==== storage ====
   function loadFromStorage() {
     try {
@@ -116,6 +182,7 @@
       if (!raw) return;
       var p = JSON.parse(raw);
       state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
+      state.waybillCounters = p.waybillCounters && typeof p.waybillCounters === 'object' ? p.waybillCounters : {};
       state.repairs = Array.isArray(p.repairs) ? p.repairs.filter(function(r){return r && typeof r === 'object';}) : [];
       state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
       state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
@@ -129,7 +196,7 @@
   var storageWarningShown = false;
   function saveToStorage() {
     try {
-      var payload=JSON.stringify({waybills:state.waybills,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
+      var payload=JSON.stringify({waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
       var approximateBytes=(STORAGE_KEY.length+payload.length)*2;
       if(approximateBytes>=3.5*1024*1024&&!storageWarningShown){storageWarningShown=true;showToast('Данных накопилось много. Скачайте резервную копию: хранилище браузера ограничено.',true);}
       else if(approximateBytes<3.2*1024*1024)storageWarningShown=false;
@@ -141,7 +208,7 @@
   }
 
   function exportBackup(){
-    var payload={format:'uchet-gsm-backup',version:1,exportedAt:new Date().toISOString(),waybills:state.waybills,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
+    var payload={format:'uchet-gsm-backup',version:1,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     var url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='uchet-gsm-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -170,7 +237,7 @@
       var badDriver=p.drivers.some(function(d){return !validId(d.id)||typeof d.name!=='string'||!d.name.trim();});
       if(badWaybill||badRepair||badCar||badModel||badDriver){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
-        state.waybills=p.waybills;state.repairs=p.repairs;state.cars=p.cars;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||'',executor:p.organization.executor||'ИП Гасанов Аббас Анварович',executorInn:p.organization.executorInn||'050706315452',contractNumber:p.organization.contractNumber||'1',contractDate:p.organization.contractDate||'2026-04-20'}:{name:'',director:'',chief:'',executor:'ИП Гасанов Аббас Анварович',executorInn:'050706315452',contractNumber:'1',contractDate:'2026-04-20'};
+        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||'',executor:p.organization.executor||'ИП Гасанов Аббас Анварович',executorInn:p.organization.executorInn||'050706315452',contractNumber:p.organization.contractNumber||'1',contractDate:p.organization.contractDate||'2026-04-20'}:{name:'',director:'',chief:'',executor:'ИП Гасанов Аббас Анварович',executorInn:'050706315452',contractNumber:'1',contractDate:'2026-04-20'};
         state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
       });
@@ -252,7 +319,9 @@
     }).sort(function (a, b) {
       var da = a.date || '', db = b.date || '';
       if (da !== db) return db.localeCompare(da);
-      return (b.id || 0) - (a.id || 0);
+      var carOrder = String(a.car || '').localeCompare(String(b.car || ''), 'ru', { sensitivity: 'base' });
+      if (carOrder) return carOrder;
+      return String(b.number || '').localeCompare(String(a.number || ''));
     });
   }
 
@@ -322,6 +391,7 @@
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
       html += '<tr data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
+        '<td>' + esc(w.number || '') + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
         '<td>' + esc(w.route || '') + '</td>' +
@@ -361,10 +431,10 @@
     var dateRu = dateParts.length===3 ? dateParts[2]+'.'+dateParts[1]+'.'+dateParts[0] : '';
     var routeMarker = 'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111';
     var routeText = w.route ? routeMarker + '<br>' + esc(w.route) : routeMarker;
-    var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист № ' + esc(w.id) + '</title><style>' +
+    var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист № ' + esc(w.number || '') + '</title><style>' +
       '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;margin:0 auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm;vertical-align:top;padding-top:2mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px;text-align:center}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb;padding:4mm}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0;padding:0}}' +
       '</style></head><body><section class="waybill-sheet">' +
-      '<div class="heading-row"><h1>Путевой лист № ' + esc(w.id) + ' <span>от «' + esc(dateParts.length===3?dateParts[2]:'____') + '» ' + esc(dateParts.length===3?new Date(Number(dateParts[0]),Number(dateParts[1])-1,1).toLocaleString('ru-RU',{month:'long'}):'__________') + ' ' + esc(dateParts.length===3?dateParts[0]:'20____') + ' г.</span></h1><div class="validity">Дата путевого листа: ' + esc(dateRu) + '</div></div>' +
+      '<div class="heading-row"><h1>Путевой лист № ' + esc(w.number || '') + ' <span>от «' + esc(dateParts.length===3?dateParts[2]:'____') + '» ' + esc(dateParts.length===3?new Date(Number(dateParts[0]),Number(dateParts[1])-1,1).toLocaleString('ru-RU',{month:'long'}):'__________') + ' ' + esc(dateParts.length===3?dateParts[0]:'20____') + ' г.</span></h1><div class="validity">Дата путевого листа: ' + esc(dateRu) + '</div></div>' +
       '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model?model.name:'') + '<br>Государственный регистрационный знак: ' + esc(car?car.name:(w.car||'')) + '</td><td><b>Сведения о водителе</b><br>' + esc(driverName) + '<br>Табельный номер: ' + esc(driver&&driver.personnelNumber?driver.personnelNumber:'__________________') + '<br>Номер водительского удостоверения: ' + esc(driver&&driver.licenseNumber?driver.licenseNumber:'__________________') + '</td></tr></table>' +
       '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
       '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
@@ -619,6 +689,7 @@
 
     var rec = {
       id: state.editingId != null ? state.editingId : nextId(),
+      number: (state.waybills.find(function (x) { return String(x.id) === String(state.editingId); }) || {}).number || nextWaybillNumber(date),
       date: date,
       carId: parseInt(carId, 10),
       car: car ? car.name : '',
@@ -1557,7 +1628,7 @@
         errors.push(label+': '+problems.join(' '));return;
       }
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
-      state.waybills.push({id:nextEntityId(),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
+      state.waybills.push({id:nextEntityId(),number:nextWaybillNumber(v.date),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
       added++;
     });
     if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
@@ -1595,7 +1666,11 @@
       if (r.to && (w.date || '') > r.to) return false;
       return true;
     }).sort(function (a, b) {
-      return (b.date || '').localeCompare(a.date || '') || ((b.id || 0) - (a.id || 0));
+      var dateOrder = (b.date || '').localeCompare(a.date || '');
+      if (dateOrder) return dateOrder;
+      var carOrder = String(a.car || '').localeCompare(String(b.car || ''), 'ru', { sensitivity: 'base' });
+      if (carOrder) return carOrder;
+      return String(b.number || '').localeCompare(String(a.number || ''));
     });
   }
 
@@ -1624,7 +1699,7 @@
       card('Отклонение газа', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
 
     if (rows.length === 0) {
-      $('report-body').innerHTML = '<tr><td colspan="16" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
+      $('report-body').innerHTML = '<tr><td colspan="17" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
       return;
     }
     var html = '';
@@ -1634,6 +1709,7 @@
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
       html += '<tr>' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
+        '<td>' + esc(w.number || '') + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td>' + esc(w.car) + '</td>' +
         '<td>' + esc(w.route || '') + '</td>' +
@@ -1665,11 +1741,11 @@
     var sep = ';';
     var lines = [];
     var petrolMap = petrolByWaybill(state.waybills);
-    lines.push(['Дата','Водитель','Автомобиль','Пробег, км','Газ факт, л','Газ по норме, л','Отклонение газа, л','Бензин, л','Одометр выезд','Одометр возврат','Остаток газа выезд, л','Выдано газа, л','Остаток газа возврат, л','Норма газа л/100км','Маршрут','Примечание'].join(sep));
+    lines.push(['Дата','№ путевого листа','Водитель','Автомобиль','Пробег, км','Газ факт, л','Газ по норме, л','Отклонение газа, л','Бензин, л','Одометр выезд','Одометр возврат','Остаток газа выезд, л','Выдано газа, л','Остаток газа возврат, л','Норма газа л/100км','Маршрут','Примечание'].join(sep));
     rows.forEach(function (w) {
       var c = calc(w);
       var row = [
-        fmtDate(w.date), w.driver || '', w.car || '',
+        fmtDate(w.date), w.number || '', w.driver || '', w.car || '',
         String(c.distance).replace('.', ','),
         String(c.fuelFact).replace('.', ','),
         String(c.fuelNormTotal).replace('.', ','),
@@ -1842,6 +1918,7 @@
 
   // ==== старт ====
   loadFromStorage();
+  if (normalizeWaybillNumbers()) saveToStorage();
 
   // Автосохранение реквизитов: обработчики назначаются напрямую существующим полям
   // сразу при запуске, а не во время перерисовки справочников.
