@@ -324,14 +324,19 @@
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
+        '<td>' + esc(w.route || '') + '</td>' +
         '<td>' + fmtNum(w.odoStart) + '</td>' +
         '<td>' + fmtNum(w.odoEnd) + '</td>' +
         '<td>' + fmtNum(c.distance) + '</td>' +
+        '<td>' + fmtNum(w.fuelStart) + '</td>' +
+        '<td>' + fmtNum(w.fuelIssued) + '</td>' +
+        '<td>' + fmtNum(w.fuelEnd) + '</td>' +
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
+        '<td>' + fmtNum(w.fuelNorm) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '' +
+        '<td>' + esc(w.note || '') + '</td>' +
       '</tr>';
     });
     $('list-body').innerHTML = html;
@@ -1630,12 +1635,19 @@
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td>' + esc(w.car) + '</td>' +
+        '<td>' + esc(w.route || '') + '</td>' +
+        '<td>' + fmtNum(w.odoStart) + '</td>' +
+        '<td>' + fmtNum(w.odoEnd) + '</td>' +
         '<td>' + fmtNum(c.distance) + '</td>' +
+        '<td>' + fmtNum(w.fuelStart) + '</td>' +
+        '<td>' + fmtNum(w.fuelIssued) + '</td>' +
+        '<td>' + fmtNum(w.fuelEnd) + '</td>' +
         '<td>' + fmtNum(c.fuelFact) + '</td>' +
+        '<td>' + fmtNum(w.fuelNorm) + '</td>' +
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '<td>' + esc(w.route || '') + '</td>' +
+        '<td>' + esc(w.note || '') + '</td>' +
       '</tr>';
     });
     $('report-body').innerHTML = html;
