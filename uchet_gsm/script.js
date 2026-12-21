@@ -1172,7 +1172,6 @@
 
   // ==== OCR-импорт путевых листов ====
   var importRecords=[];
-  var cameraStream=null,cameraTimer=null,cameraPreviousFrame=null,cameraStableSince=0,cameraBusy=false;
 
   function loadImportRegions(key){
     try{return JSON.parse(localStorage.getItem(key||IMPORT_REGION_KEY)||'{}')||{};}catch(e){return {};}
@@ -1596,188 +1595,6 @@
     }catch(e){console.error(e);importStatus('Ошибка: '+(e.message||e),false);showToast('Локальное распознавание не выполнено',true);}
     finally{button.disabled=!importRegionsComplete();button.textContent='Распознать сканы';}
   }
-  function cameraStatus(message,working){
-    var el=$('camera-import-status');if(!el)return;
-    el.textContent=message;el.className='camera-import-status'+(working?' is-working':'');
-  }
-  function stopImportCamera(updateStatus){
-    if(cameraTimer){clearInterval(cameraTimer);cameraTimer=null;}
-    if(cameraStream){cameraStream.getTracks().forEach(function(track){track.stop();});cameraStream=null;}
-    cameraPreviousFrame=null;cameraStableSince=0;
-    var video=$('import-camera-video');if(video)video.srcObject=null;
-    var start=$('btn-camera-start'),stop=$('btn-camera-stop');
-    if(start)start.disabled=false;if(stop)stop.disabled=true;
-    if(updateStatus!==false)cameraStatus('Камера выключена.',false);
-  }
-  async function startImportCamera(){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-      cameraStatus('Браузер не предоставляет доступ к камере. Откройте приложение через HTTPS или localhost.',false);return;
-    }
-    if(!window.isSecureContext){
-      cameraStatus('Для доступа к камере нужен защищённый адрес HTTPS или localhost.',false);return;
-    }
-    try{
-      $('btn-camera-start').disabled=true;cameraStatus('Запрашиваем доступ к камере…',true);
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440},frameRate:{ideal:30}},audio:false});
-      var videoTrack=cameraStream.getVideoTracks()[0];
-      if(videoTrack&&videoTrack.getCapabilities){var capabilities=videoTrack.getCapabilities();if(capabilities.focusMode&&capabilities.focusMode.indexOf('continuous')>=0){try{await videoTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(focusError){}}}
-      var video=$('import-camera-video');video.srcObject=cameraStream;
-      await video.play();
-      $('btn-camera-stop').disabled=false;
-      var settings=videoTrack&&videoTrack.getSettings?videoTrack.getSettings():{};
-      cameraStatus('Камера '+(settings.width||video.videoWidth)+'×'+(settings.height||video.videoHeight)+'. Держите лист целиком в кадре, примерно в 30–50 см от объектива. Дождитесь автофокуса и неподвижности.',true);
-      cameraPreviousFrame=null;cameraStableSince=0;
-      cameraTimer=setInterval(checkImportCameraStability,350);
-    }catch(error){
-      stopImportCamera(false);
-      cameraStatus('Не удалось включить камеру: '+(error&&error.message?error.message:'доступ отклонён')+'. Проверьте разрешение браузера.',false);
-    }
-  }
-  function checkImportCameraStability(){
-    if(cameraBusy||!cameraStream)return;
-    var video=$('import-camera-video');
-    if(!video||video.readyState<2||!video.videoWidth||!video.videoHeight)return;
-    var canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
-    var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,320,180);
-    var pixels=ctx.getImageData(0,0,320,180).data,current=new Uint8Array(320*180);
-    var total=0;
-    for(var i=0,j=0;i<pixels.length;i+=4,j++){
-      var gray=Math.round(pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114);
-      current[j]=gray;total+=gray;
-    }
-    var average=total/current.length,min=255,max=0;
-    // Оценка резкости по дисперсии лапласиана: размытый кадр не захватываем.
-    var sharpSum=0,sharpSumSq=0,sharpCount=0;
-    for(var sy=1;sy<179;sy+=2){for(var sx=1;sx<319;sx+=2){
-      var si=sy*320+sx;
-      var lap=4*current[si]-current[si-1]-current[si+1]-current[si-320]-current[si+320];
-      sharpSum+=lap;sharpSumSq+=lap*lap;sharpCount++;
-    }}
-    var sharpness=sharpSumSq/sharpCount-Math.pow(sharpSum/sharpCount,2);
-    for(var k=0;k<current.length;k++){if(current[k]<min)min=current[k];if(current[k]>max)max=current[k];}
-    if(max-min<28||average<35||average>245){
-      cameraStableSince=0;cameraPreviousFrame=current;
-      cameraStatus('Наведите камеру на лист целиком. Нужно больше света и контраста.',true);return;
-    }
-    if(cameraPreviousFrame){
-      var difference=0;
-      for(var n=0;n<current.length;n++)difference+=Math.abs(current[n]-cameraPreviousFrame[n]);
-      difference/=current.length;
-      if(difference<5.2&&sharpness>=55){
-        if(!cameraStableSince)cameraStableSince=Date.now();
-        var stableFor=Date.now()-cameraStableSince;
-        cameraStatus('Резкость '+Math.round(sharpness)+'. Кадр стабилен: '+(stableFor/1000).toFixed(1)+' / 1.8 сек. Не двигайте камеру…',true);
-        if(stableFor>=1800)captureImportCameraFrame();
-      }else{
-        cameraStableSince=0;
-        cameraStatus(sharpness<55?'Изображение размыто (резкость '+Math.round(sharpness)+'). Подождите автофокус или отведите камеру немного дальше.':'Камера движется — удерживайте её неподвижно над листом…',true);
-      }
-    }
-    cameraPreviousFrame=current;
-  }
-  var openCvPromise=null;
-  function loadOpenCv(){
-    if(window.cv&&window.cv.Mat)return Promise.resolve(window.cv);
-    if(openCvPromise)return openCvPromise;
-    openCvPromise=new Promise(function(resolve,reject){
-      var script=document.createElement('script'),timer=setTimeout(function(){reject(new Error('Не удалось загрузить модуль обработки изображения OpenCV. Проверьте подключение к интернету и повторите попытку.'));},30000);
-      window.cv=window.cv||{};
-      window.cv.onRuntimeInitialized=function(){clearTimeout(timer);resolve(window.cv);};
-      script.async=true;
-      script.src='https://docs.opencv.org/4.x/opencv.js';
-      script.onerror=function(){clearTimeout(timer);reject(new Error('Не удалось загрузить OpenCV.js.'));};
-      document.head.appendChild(script);
-    }).catch(function(error){openCvPromise=null;throw error;});
-    return openCvPromise;
-  }
-  function distanceBetweenPoints(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
-  function orderPageCorners(points){
-    var sums=points.map(function(p){return p.x+p.y;}),diffs=points.map(function(p){return p.x-p.y;});
-    var tl=points[sums.indexOf(Math.min.apply(Math,sums))],br=points[sums.indexOf(Math.max.apply(Math,sums))];
-    var tr=points[diffs.indexOf(Math.max.apply(Math,diffs))],bl=points[diffs.indexOf(Math.min.apply(Math,diffs))];
-    return [tl,tr,br,bl];
-  }
-  function rectifyAndEnhanceCameraFrame(sourceCanvas,cv){
-    var src=cv.imread(sourceCanvas),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),contours=new cv.MatVector(),hierarchy=new cv.Mat();
-    var best=null,bestArea=0,warped=null,output=new cv.Mat(),clahe=null,enhanced=new cv.Mat(),soft=new cv.Mat(),rgba=new cv.Mat(),resultCanvas=document.createElement('canvas'),detected=false;
-    try{
-      cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
-      cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
-      cv.Canny(blur,edges,45,135);
-      var kernel=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5));
-      cv.morphologyEx(edges,edges,cv.MORPH_CLOSE,kernel);
-      kernel.delete();
-      cv.findContours(edges,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
-      for(var i=0;i<contours.size();i++){
-        var contour=contours.get(i),approx=new cv.Mat();
-        var perimeter=cv.arcLength(contour,true);
-        cv.approxPolyDP(contour,approx,.02*perimeter,true);
-        if(approx.rows===4&&cv.isContourConvex(approx)){
-          var area=Math.abs(cv.contourArea(approx));
-          if(area>bestArea&&area>src.cols*src.rows*.16){
-            bestArea=area;if(best)best.delete();best=approx;approx=null;
-          }
-        }
-        if(approx)approx.delete();contour.delete();
-      }
-      if(best){
-        var points=[];for(var p=0;p<4;p++)points.push({x:best.data32S[p*2],y:best.data32S[p*2+1]});
-        var corners=orderPageCorners(points);
-        var width=Math.max(distanceBetweenPoints(corners[0],corners[1]),distanceBetweenPoints(corners[3],corners[2]));
-        var height=Math.max(distanceBetweenPoints(corners[0],corners[3]),distanceBetweenPoints(corners[1],corners[2]));
-        var scale=Math.min(2400/Math.max(width,height),1.8);
-        var outW=Math.max(900,Math.round(width*scale)),outH=Math.max(900,Math.round(height*scale));
-        var srcPts=cv.matFromArray(4,1,cv.CV_32FC2,[corners[0].x,corners[0].y,corners[1].x,corners[1].y,corners[2].x,corners[2].y,corners[3].x,corners[3].y]);
-        var dstPts=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,outW-1,0,outW-1,outH-1,0,outH-1]);
-        var transform=cv.getPerspectiveTransform(srcPts,dstPts);
-        warped=new cv.Mat();cv.warpPerspective(src,warped,transform,new cv.Size(outW,outH),cv.INTER_CUBIC,cv.BORDER_REPLICATE);
-        srcPts.delete();dstPts.delete();transform.delete();detected=true;
-      }else{
-        warped=src.clone();
-      }
-      var workGray=new cv.Mat();
-      cv.cvtColor(warped,workGray,cv.COLOR_RGBA2GRAY);
-      clahe=cv.createCLAHE(2.0,new cv.Size(8,8));clahe.apply(workGray,enhanced);
-      cv.GaussianBlur(enhanced,soft,new cv.Size(0,0),1.15);
-      cv.addWeighted(enhanced,1.35,soft,-.35,0,enhanced);
-      cv.cvtColor(enhanced,rgba,cv.COLOR_GRAY2RGBA);
-      resultCanvas.width=rgba.cols;resultCanvas.height=rgba.rows;cv.imshow(resultCanvas,rgba);
-      workGray.delete();
-      return {canvas:resultCanvas,detected:detected,width:resultCanvas.width,height:resultCanvas.height};
-    }finally{
-      src.delete();gray.delete();blur.delete();edges.delete();contours.delete();hierarchy.delete();
-      if(best)best.delete();if(warped)warped.delete();output.delete();if(clahe)clahe.delete();enhanced.delete();soft.delete();rgba.delete();
-    }
-  }
-  async function captureImportCameraFrame(){
-    if(cameraBusy)return;cameraBusy=true;
-    try{
-      cameraStatus('Загружаем локальный модуль коррекции документа…',true);
-      var cv=await loadOpenCv(),video=$('import-camera-video'),source=document.createElement('canvas');
-      source.width=video.videoWidth;source.height=video.videoHeight;
-      source.getContext('2d').drawImage(video,0,0,source.width,source.height);
-      cameraStatus('Ищем границы листа и выравниваем перспективу…',true);
-      var processed=rectifyAndEnhanceCameraFrame(source,cv),blob=await new Promise(function(resolve){processed.canvas.toBlob(resolve,'image/jpeg',.97);});
-      if(!blob)throw new Error('Не удалось подготовить изображение документа.');
-      stopImportCamera(false);
-      var file=new File([blob],'Путевой лист с камеры.jpg',{type:'image/jpeg',lastModified:Date.now()});
-      var transfer=new DataTransfer();transfer.items.add(file);$('import-files').files=transfer.files;
-      $('import-file-list').textContent='Автоматический скан '+(processed.detected?'(лист найден, перспектива выровнена)':'(границы листа не найдены — сохранён полный кадр)')+' · '+processed.width+'×'+processed.height+' · '+Math.round(file.size/1024)+' КБ.';
-      cameraStatus(processed.detected?'Лист выровнен, обрезан и улучшен. Передаём в локальный OCR…':'Границы листа не удалось уверенно определить. Изображение улучшено без обрезки; проверьте его перед OCR.',true);
-      activeImportRegionKey=CAMERA_IMPORT_REGION_KEY;importRegions=loadImportRegions(CAMERA_IMPORT_REGION_KEY);
-      await prepareImportCalibration();
-      if(importRegionsComplete()){
-        cameraStatus('Изображение подготовлено. Запускаем локальное распознавание…',true);
-        await recognizeImportFiles();
-      }else{
-        cameraStatus('Изображение подготовлено. Проверьте кадр и один раз настройте области полей.',false);
-        $('import-calibration-status').textContent='Разметьте поля на выровненном изображении. Для следующих документов эта разметка будет использоваться автоматически.';
-      }
-    }catch(error){
-      console.error(error);cameraStatus('Ошибка обработки изображения: '+(error.message||error),false);
-    }finally{cameraBusy=false;}
-  }
-
   function commitImportRecords(){
     var added=0,errors=[];
     Array.prototype.slice.call($('import-results').querySelectorAll('[data-import-index]')).forEach(function(card){
@@ -1990,8 +1807,6 @@
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRepairDetails();if($('repair-editor').classList.contains('modal-editor-open')){$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');state.editingRepairId=null;}if($('screen-add').classList.contains('form-modal-open')){$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}}});
     $('btn-backup-export').addEventListener('click',exportBackup);
-    $('btn-camera-start').addEventListener('click',startImportCamera);
-    $('btn-camera-stop').addEventListener('click',function(){stopImportCamera(true);});
     window.addEventListener('pagehide',function(){stopImportCamera(false);});
     $('import-files').addEventListener('change',function(){activeImportRegionKey=IMPORT_REGION_KEY;importRegions=loadImportRegions(IMPORT_REGION_KEY);$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
     bindCalibrationEvents();
