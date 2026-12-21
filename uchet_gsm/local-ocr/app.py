@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import os
+import re
+import urllib.error
+import urllib.request
 from typing import Any
 
 import numpy as np
@@ -42,6 +46,125 @@ async def allow_local_browser_access(request, call_next):
 
 class ImagePayload(BaseModel):
     image: str
+
+
+ROUTEWAY_MODEL = "gemma-4-31b-it-gembrain-heretic"
+ROUTEWAY_API_URL = "https://api.routeway.ai/v1/chat/completions"
+ROUTEWAY_KEY_FILE = os.path.join(os.path.dirname(__file__), "routeway_api_key.txt")
+
+
+def get_routeway_key() -> str:
+    key = os.environ.get("ROUTEWAY_API_KEY", "").strip()
+    if not key and os.path.isfile(ROUTEWAY_KEY_FILE):
+        with open(ROUTEWAY_KEY_FILE, "r", encoding="utf-8") as key_file:
+            key = key_file.read().strip()
+    return key
+
+
+@app.get("/routeway/health")
+def routeway_health() -> dict[str, Any]:
+    return {
+        "ok": True,
+        "configured": bool(get_routeway_key()),
+        "model": ROUTEWAY_MODEL,
+    }
+
+
+@app.post("/routeway/recognize")
+def recognize_with_routeway(payload: ImagePayload) -> dict[str, Any]:
+    api_key = get_routeway_key()
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Не найден API-ключ Routeway. Сохраните его одной строкой "
+                "в файле local-ocr/routeway_api_key.txt и перезапустите локальный сервис."
+            ),
+        )
+
+    image_data = payload.image.strip()
+    if not image_data.startswith("data:image/") or "," not in image_data:
+        raise HTTPException(status_code=400, detail="Ожидалось изображение в формате data:image/...;base64,...")
+
+    prompt = (
+        "Ты распознаёшь заполненный российский путевой лист. Внимательно прочитай изображение, "
+        "включая рукописные значения. Верни ТОЛЬКО один JSON-объект без Markdown и пояснений. "
+        "Ключи строго такие: date, car, driver, odoStart, odoEnd, fuelStart, fuelIssued, "
+        "fuelEnd, route. date укажи в формате YYYY-MM-DD, если дату можно уверенно прочитать; "
+        "числовые поля верни строками с цифрами и десятичной точкой, без единиц измерения; "
+        "car — госномер/название автомобиля как написано; driver — ФИО; route — маршрут/задание. "
+        "Если поле отсутствует или его нельзя уверенно прочитать, верни null. "
+        "Не додумывай цифры и не используй значения из адреса/шапки документа как пробег. "
+        "Проверь, что odoStart — показание при выезде, а odoEnd — при возврате."
+    )
+    request_body = {
+        "model": ROUTEWAY_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": image_data}},
+                ],
+            }
+        ],
+        "temperature": 0,
+        "max_tokens": 1200,
+    }
+    request = urllib.request.Request(
+        ROUTEWAY_API_URL,
+        data=json.dumps(request_body).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            api_result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace")[:1800]
+        raise HTTPException(
+            status_code=502,
+            detail=f"Routeway API вернул HTTP {exc.code}: {details}",
+        )
+    except urllib.error.URLError as exc:
+        raise HTTPException(status_code=502, detail=f"Не удалось подключиться к Routeway: {exc.reason}")
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="Routeway не ответил за 120 секунд.")
+
+    try:
+        content = api_result["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise HTTPException(status_code=502, detail="Routeway вернул ответ неожиданного формата.")
+
+    if isinstance(content, list):
+        raw_text = "\\n".join(
+            str(part.get("text", "")) for part in content if isinstance(part, dict)
+        ).strip()
+    else:
+        raw_text = str(content or "").strip()
+
+    cleaned = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", raw_text, flags=re.IGNORECASE)
+    parsed = None
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\\{.*\\}", cleaned, flags=re.DOTALL)
+        if match:
+            try:
+                parsed = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                parsed = None
+
+    if isinstance(parsed, dict):
+        expected = ("date", "car", "driver", "odoStart", "odoEnd", "fuelStart", "fuelIssued", "fuelEnd", "route")
+        parsed = {key: parsed.get(key) for key in expected}
+    else:
+        parsed = None
+
+    return {"model": ROUTEWAY_MODEL, "data": parsed, "raw": raw_text}
 
 
 def get_engine() -> RapidOCR:
