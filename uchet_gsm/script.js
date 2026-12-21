@@ -256,16 +256,45 @@
     });
   }
 
-  var waybillActionOutsideBound = false;
-  function closeWaybillActionMenus(){
-    var body=$('list-body');
-    if(!body)return;
-    body.querySelectorAll('.waybill-actions-menu.is-open').forEach(function(x){
-      x.classList.remove('is-open');
-      x.querySelector('.waybill-menu-trigger').setAttribute('aria-expanded','false');
-      x.querySelector('.waybill-menu-popup').hidden=true;
-    });
+  var activeRowActionMenu = null;
+  function closeRowActionMenu(){
+    if(activeRowActionMenu&&activeRowActionMenu.parentNode)activeRowActionMenu.parentNode.removeChild(activeRowActionMenu);
+    activeRowActionMenu=null;
   }
+  function openRowActionMenu(type,id,x,y){
+    closeRowActionMenu();
+    var menu=document.createElement('div');
+    menu.className='row-action-context-menu';
+    var actions=type==='waybill'
+      ? [{act:'print',label:'Распечатать'},{act:'edit',label:'Изменить'},{act:'del',label:'Удалить',danger:true}]
+      : [{act:'print',label:'Распечатать служебку'},{act:'edit',label:'Изменить'},{act:'delete',label:'Удалить',danger:true}];
+    menu.innerHTML=actions.map(function(a){return '<button type="button" data-context-act="'+a.act+'"'+(a.danger?' class="danger"':'')+'>'+a.label+'</button>';}).join('');
+    menu.addEventListener('click',function(e){
+      var button=e.target.closest('button[data-context-act]');
+      if(!button)return;
+      var act=button.dataset.contextAct;
+      closeRowActionMenu();
+      if(type==='waybill'){
+        if(act==='print')printWaybill(id);
+        else if(act==='edit')openEdit(id);
+        else if(act==='del')confirmDelete(id);
+      }else{
+        if(act==='print')printRepair(id);
+        else if(act==='edit')openRepairEditor(id);
+        else if(act==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});
+      }
+    });
+    document.body.appendChild(menu);
+    activeRowActionMenu=menu;
+    var left=Math.min(x,window.innerWidth-menu.offsetWidth-8);
+    var top=Math.min(y,window.innerHeight-menu.offsetHeight-8);
+    menu.style.left=Math.max(8,left)+'px';
+    menu.style.top=Math.max(8,top)+'px';
+  }
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('.row-action-context-menu'))closeRowActionMenu();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRowActionMenu();});
 
   function renderList() {
     var rows = getFiltered();
@@ -290,7 +319,7 @@
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
-      html += '<tr>' +
+      html += '<tr data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
@@ -299,31 +328,15 @@
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '<td class="actions no-print waybill-actions-cell"><div class="waybill-actions-menu"><button type="button" class="waybill-menu-trigger" aria-label="Действия с путевым листом" aria-expanded="false" title="Действия">⋯</button><div class="waybill-menu-popup" hidden><button type="button" data-act="print" data-id="' + w.id + '">Распечатать</button><button type="button" data-act="edit" data-id="' + w.id + '">Изменить</button><button type="button" class="waybill-menu-danger" data-act="del" data-id="' + w.id + '">Удалить</button></div></div></td>' +
+        '' +
       '</tr>';
     });
     $('list-body').innerHTML = html;
     $('list-body').onclick = function(e){
-      var trigger=e.target.closest('.waybill-menu-trigger');
-      if(trigger){
-        var menu=trigger.closest('.waybill-actions-menu'),wasOpen=menu.classList.contains('is-open');
-        closeWaybillActionMenus();
-        if(!wasOpen){menu.classList.add('is-open');trigger.setAttribute('aria-expanded','true');menu.querySelector('.waybill-menu-popup').hidden=false;}
-        return;
-      }
-      var action=e.target.closest('button[data-act]');
-      if(!action)return;
-      var id=parseInt(action.dataset.id,10),act=action.dataset.act;
-      closeWaybillActionMenus();
-      if(act==='edit')openEdit(id);
-      else if(act==='del')confirmDelete(id);
-      else if(act==='print')printWaybill(id);
+      var row=e.target.closest('tr[data-waybill-id]');
+      if(!row||e.target.closest('button,a,input,select,textarea,label'))return;
+      openRowActionMenu('waybill',parseInt(row.dataset.waybillId,10),e.clientX,e.clientY);
     };
-    if(!waybillActionOutsideBound){
-      document.addEventListener('click',function(e){if(!e.target.closest('#list-body .waybill-actions-menu'))closeWaybillActionMenus();});
-      document.addEventListener('keydown',function(e){if(e.key==='Escape')closeWaybillActionMenus();});
-      waybillActionOutsideBound=true;
-    }
   }
 
 
@@ -949,38 +962,13 @@
     var rows=state.repairs.filter(function(r){return(!c||String(r.carId)===c)&&(!st||r.status===st)&&(!s||((r.car||'')+' '+(r.description||'')+' '+(r.items||[]).map(function(x){return x.name;}).join(' ')).toLowerCase().indexOf(s)>=0);}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});
     $('repairs-empty').style.display=rows.length?'none':'block';
     $('repairs-body').innerHTML=rows.map(function(r){
-      return '<tr><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td><td class="actions no-print repair-actions-cell"><div class="repair-actions-menu"><button type="button" class="repair-menu-trigger" aria-label="Действия с записью" aria-expanded="false" title="Действия">⋯</button><div class="repair-menu-popup" hidden><button type="button" data-repair-act="edit" data-id="'+r.id+'">Изменить</button><button type="button" data-repair-act="print" data-id="'+r.id+'">Распечатать служебку</button><button type="button" class="repair-menu-danger" data-repair-act="delete" data-id="'+r.id+'">Удалить</button></div></div></td></tr>';
+      return '<tr data-repair-id="'+r.id+'"><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td></tr>';
     }).join('');
   }
   $('repairs-body').addEventListener('click',function(e){
-    var trigger=e.target.closest('.repair-menu-trigger');
-    if(trigger){
-      var wrap=trigger.closest('.repair-actions-menu');
-      var wasOpen=wrap.classList.contains('is-open');
-      $('repairs-body').querySelectorAll('.repair-actions-menu.is-open').forEach(function(x){x.classList.remove('is-open');x.querySelector('.repair-menu-trigger').setAttribute('aria-expanded','false');x.querySelector('.repair-menu-popup').hidden=true;});
-      if(!wasOpen){wrap.classList.add('is-open');trigger.setAttribute('aria-expanded','true');wrap.querySelector('.repair-menu-popup').hidden=false;}
-      return;
-    }
-    var action=e.target.closest('[data-repair-act]');
-    if(!action)return;
-    var id=action.dataset.id,act=action.dataset.repairAct;
-    var menu=action.closest('.repair-actions-menu');
-    if(menu){menu.classList.remove('is-open');menu.querySelector('.repair-menu-trigger').setAttribute('aria-expanded','false');menu.querySelector('.repair-menu-popup').hidden=true;}
-    if(act==='edit')openRepairEditor(id);
-    if(act==='print')printRepair(id);
-    if(act==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});
-  });
-  document.addEventListener('click',function(e){
-    if(e.target.closest('#repairs-body .repair-actions-menu'))return;
-    var body=$('repairs-body');
-    if(!body)return;
-    body.querySelectorAll('.repair-actions-menu.is-open').forEach(function(x){x.classList.remove('is-open');x.querySelector('.repair-menu-trigger').setAttribute('aria-expanded','false');x.querySelector('.repair-menu-popup').hidden=true;});
-  });
-  document.addEventListener('keydown',function(e){
-    if(e.key!=='Escape')return;
-    var body=$('repairs-body');
-    if(!body)return;
-    body.querySelectorAll('.repair-actions-menu.is-open').forEach(function(x){x.classList.remove('is-open');x.querySelector('.repair-menu-trigger').setAttribute('aria-expanded','false');x.querySelector('.repair-menu-popup').hidden=true;});
+    var row=e.target.closest('tr[data-repair-id]');
+    if(!row||e.target.closest('button,a,input,select,textarea,label'))return;
+    openRowActionMenu('repair',row.dataset.repairId,e.clientX,e.clientY);
   });
 
   function closeRepairDetails(){ $('repair-detail-overlay').classList.remove('show'); }
