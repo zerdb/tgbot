@@ -7,3 +7,6 @@ telegram-bot/sueta05.db
 
 # Routeway API key for local OCR experiments
 uchet_gsm/local-ocr/routeway_api_key.txt
+
+# Google Gemini API key for local OCR experiments
+uchet_gsm/local-ocr/gemini_api_key.txt
