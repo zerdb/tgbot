@@ -373,6 +373,7 @@ td.actions button { margin:1px 3px 1px 0; }
 .driver-waybill-car input { width:18px; height:18px; }
 .driver-waybill-car span { display:flex; flex-direction:column; gap:2px; }
 .driver-waybill-car small { color:#718596; font-size:11px; }
+.driver-waybill-car .driver-waybill-car-assigned { color:#4f718e; font-size:10px; }
 @media(max-width:750px){.driver-waybill-controls{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:480px){.driver-waybill-controls{grid-template-columns:1fr;}}
 
