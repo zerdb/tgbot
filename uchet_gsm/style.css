@@ -1639,3 +1639,12 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 @media (max-width:760px) {
   .routeway-result-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Отдельная кнопка эксперимента Google Gemini */
+.btn-gemini {
+  background: #e8f0fe;
+  color: #174ea6;
+  border: 1px solid #c5d7f5;
+}
+.btn-gemini:hover:not(:disabled) { background: #d7e5fb; }
