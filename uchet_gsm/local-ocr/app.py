@@ -265,12 +265,12 @@ def recognize_with_gemini(payload: ImagePayload) -> dict[str, Any]:
         feedback = api_result.get("promptFeedback", {})
         raise HTTPException(status_code=502, detail=f"Gemini не вернул текстовый ответ: {json.dumps(feedback, ensure_ascii=False)[:700]}")
 
-    cleaned = re.sub(r"^\\s*\`\`\`(?:json)?\\s*|\\s*\`\`\`\\s*$", "", raw_text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw_text, flags=re.IGNORECASE)
     parsed = None
     try:
         parsed = json.loads(cleaned)
     except json.JSONDecodeError:
-        match = re.search(r"\\{.*\\}", cleaned, flags=re.DOTALL)
+        match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
         if match:
             try:
                 parsed = json.loads(match.group(0))
