@@ -1352,3 +1352,29 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .dict-menu-popup button:hover { background:#edf4f9 !important; }
   .dict-menu-popup .dict-menu-danger { color:#b54c55 !important; }
 }
+
+
+/* Финальная жёсткая фиксация: строки справочников без промежутков */
+@media screen {
+  #dict-cars-list,
+  #dict-models-list,
+  #dict-drivers-list {
+    display:flex !important;
+    flex-direction:column !important;
+    gap:0 !important;
+    row-gap:0 !important;
+    padding:0 !important;
+  }
+  #dict-cars-list > li,
+  #dict-models-list > li,
+  #dict-drivers-list > li {
+    margin:0 !important;
+    margin-block:0 !important;
+    border-radius:0 !important;
+  }
+  #dict-cars-list > li + li,
+  #dict-models-list > li + li,
+  #dict-drivers-list > li + li {
+    margin-top:0 !important;
+  }
+}
