@@ -1548,3 +1548,19 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     overflow-wrap:anywhere;
   }
 }
+
+/* Цветовое разделение топливных показателей в журнале и отчёте */
+@media screen {
+  #list-table-wrap th:nth-child(n+9):nth-child(-n+15),
+  #list-table-wrap td:nth-child(n+9):nth-child(-n+15),
+  #screen-report .card:last-child th:nth-child(n+9):nth-child(-n+15),
+  #screen-report .card:last-child td:nth-child(n+9):nth-child(-n+15) {
+    background-color:#eaf5ff !important;
+  }
+  #list-table-wrap th:nth-child(16),
+  #list-table-wrap td:nth-child(16),
+  #screen-report .card:last-child th:nth-child(16),
+  #screen-report .card:last-child td:nth-child(16) {
+    background-color:#fff5d9 !important;
+  }
+}
