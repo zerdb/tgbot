@@ -197,6 +197,10 @@
       <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary" disabled>Распознать сканы</button><button type="button" id="btn-routeway-test" class="btn-routeway" disabled>Эксперимент: Routeway AI</button><button type="button" id="btn-gemini-test" class="btn-gemini" disabled>Эксперимент: Google Gemini</button><button type="button" id="btn-import-clear">Очистить</button></div>
       <p class="routeway-privacy-note">Эксперимент Routeway отправляет исходные изображения во внешний сервис Routeway AI. Эксперимент Gemini вырезает отмеченные области и отправляет в Google Gemini только их, собранные в одно изображение. Оба режима отдельные: не заменяют локальный OCR и не изменяют поля импорта.</p>
       <div id="import-progress" class="import-progress" aria-live="polite"></div>
+      <div id="gemini-progress" class="gemini-progress" hidden aria-live="polite">
+        <div class="gemini-progress-head"><span id="gemini-progress-label">Gemini: подготовка</span><strong id="gemini-progress-percent">0%</strong></div>
+        <div class="gemini-progress-track" role="progressbar" aria-label="Прогресс распознавания Gemini" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="gemini-progress-bar"><span id="gemini-progress-fill"></span></div>
+      </div>
     </div>
     <div id="routeway-results" class="routeway-results"></div>
     <div id="gemini-results" class="routeway-results"></div>
@@ -385,6 +389,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261221-gemini-regions"></script>
+<script src="script.js?v=20261221-gemini-progress"></script>
 </body>
 </html>
