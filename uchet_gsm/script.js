@@ -1345,6 +1345,7 @@
       if(image&&image.decode){try{await image.decode();}catch(ignore){}}
       if(!importRegionsComplete())$('import-calibration-status').textContent='Разметьте области на первом листе. Сохранённая разметка применяется автоматически, если формат бланка тот же.';
       importStatus('Скан готов — можно проверять и настраивать области.',false);
+      if(importRegionsComplete())scrollImportSection('btn-import-recognize');
     }catch(e){
       importStatus('Не удалось показать первый лист: '+e.message,false);
     }
