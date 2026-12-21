@@ -46,10 +46,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .btn-danger:hover { background:#a84952; }
 .btn-small { min-height:27px; padding:4px 8px; font-size:12px; }
 .app-header {
+  position:sticky;
+  top:0;
+  z-index:1000;
   padding:14px 22px 12px;
-  background:#e6f1f9;
-  border-bottom:1px solid #c7dbe9;
-  box-shadow:0 2px 6px rgba(40,70,95,.05);
+  background:#dceaf5;
+  border-bottom:1px solid #bfd3e2;
+  box-shadow:0 2px 7px rgba(40,70,95,.09);
 }
 .app-header h1 { margin:0 0 11px; color:#315f82; font-size:23px; font-weight:700; }
 .tabs { display:flex; flex-wrap:wrap; gap:6px; }
