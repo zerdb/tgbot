@@ -1266,3 +1266,81 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   text-align:center;
   vertical-align:-1px;
 }
+
+ 
+/* Компактные строки справочников и меню действий вместо красных кнопок */
+@media screen {
+  #dict-cars-list,
+  #dict-models-list,
+  #dict-drivers-list {
+    padding:2px !important;
+    margin-top:5px !important;
+    margin-bottom:2px !important;
+  }
+  #dict-cars-list > li,
+  #dict-models-list > li,
+  #dict-drivers-list > li {
+    margin:0 !important;
+    padding:4px 6px !important;
+    border-radius:3px !important;
+    gap:6px !important;
+  }
+  .dict-menu-wrap {
+    position:relative;
+    display:inline-flex;
+    flex:0 0 28px;
+    align-items:center;
+    justify-content:center;
+    margin-left:auto;
+  }
+  .dict-menu-trigger {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:26px;
+    height:23px;
+    min-height:23px !important;
+    padding:0 !important;
+    border:1px solid #d5e0e9 !important;
+    border-radius:5px !important;
+    background:#f7fafc !important;
+    color:#49677f !important;
+    font-size:19px !important;
+    line-height:1 !important;
+    cursor:pointer;
+  }
+  .dict-menu-trigger:hover,
+  .dict-menu-wrap.is-open .dict-menu-trigger {
+    background:#eaf2f8 !important;
+    border-color:#b9cddd !important;
+  }
+  .dict-menu-popup[hidden] { display:none !important; }
+  .dict-menu-popup {
+    position:absolute;
+    z-index:40;
+    top:calc(100% + 3px);
+    right:0;
+    display:flex;
+    flex-direction:column;
+    min-width:105px;
+    padding:4px;
+    background:#fff;
+    border:1px solid #d5e0e9;
+    border-radius:6px;
+    box-shadow:0 5px 16px rgba(35,55,75,.18);
+  }
+  .dict-menu-popup button {
+    width:100%;
+    min-height:27px !important;
+    padding:5px 8px !important;
+    border:0 !important;
+    border-radius:4px !important;
+    background:transparent !important;
+    color:#35536d !important;
+    font-size:11px !important;
+    line-height:1.2 !important;
+    text-align:left;
+  }
+  .dict-menu-popup button:hover { background:#edf4f9 !important; }
+  .dict-menu-popup .dict-menu-danger { color:#b54c55 !important; }
+}
