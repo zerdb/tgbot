@@ -1618,13 +1618,26 @@
     });
     return canvas.toDataURL('image/jpeg',.94);
   }
-  async function recognizeGeminiPage(src){
-    var response=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await imageToDataUrl(src)})
-    },150000);
-    var result=await response.json();
-    if(!response.ok)throw new Error(result.detail||'Gemini API вернул ошибку.');
-    return result;
+  async function recognizeGeminiPage(src,onRetry){
+    var payload=JSON.stringify({image:await imageToDataUrl(src)});
+    var retryDelays=[2000,5000,10000],attempt=0;
+    while(true){
+      try{
+        var response=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize',{
+          method:'POST',headers:{'Content-Type':'application/json'},body:payload
+        },150000);
+        var result=await response.json();
+        if(!response.ok)throw new Error(result.detail||'Gemini API вернул HTTP '+response.status+'.');
+        return result;
+      }catch(error){
+        var message=String(error&&error.message||error);
+        var temporary=/(?:HTTP\\s*(?:502|503|504)\\b|UNAVAILABLE|high demand|temporarily unavailable)/i.test(message);
+        if(!temporary||attempt>=retryDelays.length)throw error;
+        var delay=retryDelays[attempt++];
+        if(typeof onRetry==='function')onRetry(attempt,retryDelays.length,delay,message);
+        await new Promise(function(resolve){setTimeout(resolve,delay);});
+      }
+    }
   }
   function setGeminiProgress(percent,label,waiting,done){
     var panel=$('gemini-progress'),bar=$('gemini-progress-bar'),fill=$('gemini-progress-fill'),value=Math.max(0,Math.min(100,Math.round(percent)));
@@ -1664,7 +1677,9 @@
         }
         var regionSheet=await composeGeminiRegionSheet(crops);
         setGeminiProgress((done+0.22)/total*100,'Страница '+(p+1)+' из '+total+': отправляем вырезки в Gemini',true,false);
-        var result=await recognizeGeminiPage(regionSheet);
+        var result=await recognizeGeminiPage(regionSheet,function(retry,totalRetries,delay){
+          setGeminiProgress((done+0.22)/total*100,'Страница '+(p+1)+' из '+total+': Google перегружен, повтор '+retry+' из '+totalRetries+' через '+(delay/1000)+' сек.',true,false);
+        });
         var geminiData=result.data&&typeof result.data==='object'?result.data:{};
         var geminiDate=String(geminiData.date||'').trim();
         var isoDate=geminiDate.match(/^(20\\d{2})-([01]?\\d)-([0-3]?\\d)$/);
@@ -1689,8 +1704,8 @@
       console.error(e);
       $('gemini-progress-label').textContent='Ошибка: '+(e.message||e);
       $('gemini-progress-bar').classList.remove('is-waiting');
-      importStatus('Gemini: '+(e.message||e),false);
-      showToast('Эксперимент Gemini не выполнен',true);
+      importStatus('Gemini: '+(e.message||e)+'. Загруженные файлы сохранены — можно запустить распознавание ещё раз.',false);
+      showToast('Gemini не ответил. Сканы остались загружены.',true);
     }finally{
       button.disabled=!$('import-files').files.length;
       button.textContent='Эксперимент: Google Gemini';
