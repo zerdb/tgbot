@@ -1584,9 +1584,15 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 .camera-import-panel{margin:16px 0;padding:14px;border:1px solid #c8d9e6;border-radius:10px;background:#f2f7fb}
 .camera-import-panel h3{margin:0 0 6px;font-size:16px;color:#294b63}
 .camera-import-panel>p{margin:0 0 10px;color:#536b7b;font-size:13px;line-height:1.45}
-.import-camera-video{display:block;width:100%;max-width:760px;max-height:430px;min-height:180px;margin:0 auto;background:#17232c;border:1px solid #b8cbd8;border-radius:8px;object-fit:contain}
+.import-camera-video{display:block;width:100%;max-width:900px;max-height:520px;min-height:220px;margin:0 auto;background:#17232c;border:1px solid #b8cbd8;border-radius:8px;object-fit:contain}
 .camera-import-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .camera-import-status{margin-top:9px;padding:8px 10px;border-radius:7px;background:#e8eef3;color:#526777;font-size:12px;line-height:1.45}
 .camera-import-status.is-working{background:#e8f3fb;color:#175b85;font-weight:600}
 .camera-import-actions button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:650px){.camera-import-panel{padding:9px}.import-camera-video{min-height:150px}}
+
+
+/* Подсказки режима сканирования документа с веб-камеры */
+.camera-import-panel .import-camera-video{background:#101820;object-fit:contain}
+.camera-import-panel .camera-import-status{min-height:36px}
+@media(min-width:900px){.camera-import-panel{padding:16px 18px}.camera-import-panel>p{max-width:900px}}
