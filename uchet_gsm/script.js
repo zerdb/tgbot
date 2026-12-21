@@ -1687,7 +1687,7 @@
   }
   function clearImportFiles(){
     importRecords.forEach(function(r){if(r.objectUrl)URL.revokeObjectURL(r.src);});
-    importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
+    importRecords=[];$('import-results').innerHTML='';$('routeway-results').innerHTML='';$('btn-routeway-test').disabled=true;$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
     if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();
   }
 
