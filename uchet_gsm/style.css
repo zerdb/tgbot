@@ -1564,3 +1564,16 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     background-color:#fff5d9 !important;
   }
 }
+
+/* Дополнительное затемнение шапки и более светлая подложка журнала */
+.app-header {
+  background:#cbddea;
+  border-bottom-color:#aebfd0;
+  box-shadow:0 2px 8px rgba(35,60,82,.14);
+}
+@media screen {
+  #list-table-wrap {
+    background:#f9fcff;
+    padding:4px;
+  }
+}
