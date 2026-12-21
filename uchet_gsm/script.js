@@ -1626,38 +1626,54 @@
     if(!response.ok)throw new Error(result.detail||'Gemini API вернул ошибку.');
     return result;
   }
+  function setGeminiProgress(percent,label,waiting,done){
+    var panel=$('gemini-progress'),bar=$('gemini-progress-bar'),fill=$('gemini-progress-fill'),value=Math.max(0,Math.min(100,Math.round(percent)));
+    panel.hidden=false;
+    $('gemini-progress-label').textContent=label||'Gemini';
+    $('gemini-progress-percent').textContent=value+'%';
+    fill.style.width=value+'%';
+    bar.setAttribute('aria-valuenow',String(value));
+    bar.classList.toggle('is-waiting',!!waiting);
+    bar.classList.toggle('is-done',!!done);
+  }
   async function testGeminiImport(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
     if(!importRegionsComplete()){showToast('Сначала задайте области полей на первом листе',true);return;}
     saveImportRegions();
-    var button=$('btn-gemini-test'),results=[];
+    var button=$('btn-gemini-test'),results=[],allPages=[],done=0;
     button.disabled=true;button.textContent='Подготавливаем области…';
     $('gemini-results').innerHTML='';
+    setGeminiProgress(0,'Подготовка файлов',false,false);
     try{
-      var total=0,done=0;
       for(var i=0;i<files.length;i++){
-        importStatus('Gemini: подготовка файла '+(i+1)+' из '+files.length+'…',true);
-        var pages=await importPages(files[i]);total+=pages.length;
-        for(var j=0;j<pages.length;j++){
-          var crops=[];
-          for(var k=0;k<importFieldDefs.length;k++){
-            var field=importFieldDefs[k];
-            importStatus('Gemini: вырезаем область «'+field.label+'» на странице '+(done+1)+' из '+total+'…',true);
-            await new Promise(function(resolve){requestAnimationFrame(resolve);});
-            crops.push({key:field.key,src:await cropImportRegion(pages[j].src,importRegions[field.key])});
-          }
-          importStatus('Gemini: объединяем '+crops.length+' размеченных областей в один лист…',true);
-          var regionSheet=await composeGeminiRegionSheet(crops);
-          importStatus('Gemini: отправляем в Google только вырезанные области, одним запросом…',true);
-          var result=await recognizeGeminiPage(regionSheet);
-          results.push({label:pages[j].label,data:result.data||null,raw:result.raw||''});
-          done++;renderRoutewayResults(results,'gemini-results');
-        }
+        setGeminiProgress(0,'Читаем файл '+(i+1)+' из '+files.length,false,false);
+        var pages=await importPages(files[i]);
+        pages.forEach(function(page){allPages.push(page);});
       }
-      importStatus('Эксперимент Gemini завершён: обработано страниц '+done+'. Передавались только вырезанные области; журнал и локальный OCR не изменены.',false);
+      var total=allPages.length;
+      if(!total)throw new Error('В выбранных файлах не найдено страниц.');
+      for(var p=0;p<total;p++){
+        var page=allPages[p],crops=[];
+        setGeminiProgress((done/total)*100,'Страница '+(p+1)+' из '+total+': вырезаем области',false,false);
+        for(var k=0;k<importFieldDefs.length;k++){
+          var field=importFieldDefs[k];
+          crops.push({key:field.key,src:await cropImportRegion(page.src,importRegions[field.key])});
+          setGeminiProgress((done+(k+1)/importFieldDefs.length*0.18)/total*100,'Страница '+(p+1)+' из '+total+': подготовлено областей '+(k+1)+' из '+importFieldDefs.length,false,false);
+        }
+        var regionSheet=await composeGeminiRegionSheet(crops);
+        setGeminiProgress((done+0.22)/total*100,'Страница '+(p+1)+' из '+total+': отправляем вырезки в Gemini',true,false);
+        var result=await recognizeGeminiPage(regionSheet);
+        results.push({label:page.label,data:result.data||null,raw:result.raw||''});
+        done++;
+        renderRoutewayResults(results,'gemini-results');
+        setGeminiProgress(done/total*100,'Распознано страниц: '+done+' из '+total,false,done===total);
+      }
+      setGeminiProgress(100,'Готово: обработано страниц '+done,false,true);
     }catch(e){
       console.error(e);
+      $('gemini-progress-label').textContent='Ошибка: '+(e.message||e);
+      $('gemini-progress-bar').classList.remove('is-waiting');
       importStatus('Gemini: '+(e.message||e),false);
       showToast('Эксперимент Gemini не выполнен',true);
     }finally{
