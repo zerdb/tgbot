@@ -172,7 +172,7 @@
       <p>Загрузите фотографии или PDF со сканами заполненных бланков. Распознавание поможет перенести текст, но рукописные цифры и записи обязательно проверьте перед добавлением в журнал.</p>
       <div class="camera-import-panel">
         <h3>Автораспознавание с веб-камеры</h3>
-        <p>Направьте камеру на весь путевой лист и удерживайте её неподвижно. Программа сама захватит устойчивый кадр и передаст его локальному OCR.</p>
+        <p>Направьте камеру на весь лист с расстояния примерно 30–50 см. Программа дождётся фокуса, найдёт края бумаги, выровняет перспективу, улучшит контраст и передаст готовый скан локальному OCR.</p>
         <video id="import-camera-video" class="import-camera-video" autoplay muted playsinline></video>
         <div class="camera-import-actions">
           <button type="button" id="btn-camera-start" class="btn-primary">Включить камеру</button>
@@ -392,6 +392,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261221-webcam-sharpness"></script>
+<script src="script.js?v=20261221-webcam-document-scan"></script>
 </body>
 </html>
