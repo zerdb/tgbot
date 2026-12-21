@@ -1321,7 +1321,7 @@
       importStatus('Загружаем изображение и подготавливаем предпросмотр…',true);
       await new Promise(function(resolve){requestAnimationFrame(function(){setTimeout(resolve,0);});});
       var file=files[0],preview;
-      if(file.type==='application/pdf'||/\\.pdf$/i.test(file.name)){
+      if(file.type==='application/pdf'||String(file.name||'').toLowerCase().endsWith('.pdf')){
         if(!window.pdfjsLib)throw new Error('Модуль PDF не загрузился. Проверьте подключение к интернету.');
         importStatus('Открываем PDF и загружаем первую страницу…',true);
         await new Promise(function(resolve){requestAnimationFrame(resolve);});
