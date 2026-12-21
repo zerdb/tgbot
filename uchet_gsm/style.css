@@ -1455,7 +1455,7 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 @media screen {
   #list-table-wrap table,
   #screen-report .card:last-child table {
-    min-width: 1500px;
+    min-width: 1650px;
     table-layout: auto;
   }
   #list-table-wrap th,
