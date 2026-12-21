@@ -292,7 +292,8 @@
     menu.style.top=Math.max(8,top)+'px';
   }
   document.addEventListener('click',function(e){
-    if(!e.target.closest('.row-action-context-menu'))closeRowActionMenu();
+    if(e.target.closest('.row-action-context-menu, tr[data-waybill-id], tr[data-repair-id]'))return;
+    closeRowActionMenu();
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRowActionMenu();});
 
