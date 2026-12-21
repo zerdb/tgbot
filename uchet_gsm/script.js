@@ -1631,7 +1631,7 @@
         return result;
       }catch(error){
         var message=String(error&&error.message||error);
-        var temporary=/(?:HTTP *(?:502|503|504)\\b|UNAVAILABLE|high demand|temporarily unavailable)/i.test(message);
+        var temporary=/(?:HTTP *(?:502|503|504)|UNAVAILABLE|high demand|temporarily unavailable)/i.test(message);
         if(!temporary||attempt>=retryDelays.length)throw error;
         var delay=retryDelays[attempt++];
         if(typeof onRetry==='function')onRetry(attempt,retryDelays.length,delay,message);
