@@ -1449,3 +1449,21 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     cursor:auto;
   }
 }
+
+
+/* Полная ширина таблиц журнала и отчёта с горизонтальной прокруткой */
+@media screen {
+  #list-table-wrap table,
+  #screen-report .card:last-child table {
+    min-width: 1500px;
+    table-layout: auto;
+  }
+  #list-table-wrap th,
+  #screen-report .card:last-child th {
+    white-space: nowrap;
+  }
+  #screen-report .card:last-child {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
