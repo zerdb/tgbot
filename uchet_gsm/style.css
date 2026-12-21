@@ -1429,3 +1429,22 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .row-action-context-menu button:focus-visible { background:#edf4f9; outline:none; }
   .row-action-context-menu button.danger { color:#b54c55; }
 }
+
+
+/* Указатель-рука на строках с контекстными действиями */
+@media screen and (hover:hover) and (pointer:fine) {
+  #list-body tr[data-waybill-id],
+  #repairs-body tr[data-repair-id] {
+    cursor:pointer;
+  }
+  #list-body tr[data-waybill-id] button,
+  #list-body tr[data-waybill-id] a,
+  #list-body tr[data-waybill-id] input,
+  #list-body tr[data-waybill-id] select,
+  #repairs-body tr[data-repair-id] button,
+  #repairs-body tr[data-repair-id] a,
+  #repairs-body tr[data-repair-id] input,
+  #repairs-body tr[data-repair-id] select {
+    cursor:auto;
+  }
+}
