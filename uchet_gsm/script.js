@@ -1618,14 +1618,14 @@
     }
     try{
       $('btn-camera-start').disabled=true;cameraStatus('Запрашиваем доступ к камере…',true);
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false});
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440},frameRate:{ideal:30}},audio:false});
       var videoTrack=cameraStream.getVideoTracks()[0];
       if(videoTrack&&videoTrack.getCapabilities){var capabilities=videoTrack.getCapabilities();if(capabilities.focusMode&&capabilities.focusMode.indexOf('continuous')>=0){try{await videoTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(focusError){}}}
       var video=$('import-camera-video');video.srcObject=cameraStream;
       await video.play();
       $('btn-camera-stop').disabled=false;
       var settings=videoTrack&&videoTrack.getSettings?videoTrack.getSettings():{};
-      cameraStatus('Камера '+(settings.width||video.videoWidth)+'×'+(settings.height||video.videoHeight)+'. Направьте её на весь лист. Дождитесь автофокуса и удерживайте изображение неподвижно.',true);
+      cameraStatus('Камера '+(settings.width||video.videoWidth)+'×'+(settings.height||video.videoHeight)+'. Держите лист целиком в кадре, примерно в 30–50 см от объектива. Дождитесь автофокуса и неподвижности.',true);
       cameraPreviousFrame=null;cameraStableSince=0;
       cameraTimer=setInterval(checkImportCameraStability,350);
     }catch(error){
@@ -1675,30 +1675,106 @@
     }
     cameraPreviousFrame=current;
   }
+  var openCvPromise=null;
+  function loadOpenCv(){
+    if(window.cv&&window.cv.Mat)return Promise.resolve(window.cv);
+    if(openCvPromise)return openCvPromise;
+    openCvPromise=new Promise(function(resolve,reject){
+      var script=document.createElement('script'),timer=setTimeout(function(){reject(new Error('Не удалось загрузить модуль обработки изображения OpenCV. Проверьте подключение к интернету и повторите попытку.'));},30000);
+      window.cv=window.cv||{};
+      window.cv.onRuntimeInitialized=function(){clearTimeout(timer);resolve(window.cv);};
+      script.async=true;
+      script.src='https://docs.opencv.org/4.x/opencv.js';
+      script.onerror=function(){clearTimeout(timer);reject(new Error('Не удалось загрузить OpenCV.js.'));};
+      document.head.appendChild(script);
+    }).catch(function(error){openCvPromise=null;throw error;});
+    return openCvPromise;
+  }
+  function distanceBetweenPoints(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
+  function orderPageCorners(points){
+    var sums=points.map(function(p){return p.x+p.y;}),diffs=points.map(function(p){return p.x-p.y;});
+    var tl=points[sums.indexOf(Math.min.apply(Math,sums))],br=points[sums.indexOf(Math.max.apply(Math,sums))];
+    var tr=points[diffs.indexOf(Math.max.apply(Math,diffs))],bl=points[diffs.indexOf(Math.min.apply(Math,diffs))];
+    return [tl,tr,br,bl];
+  }
+  function rectifyAndEnhanceCameraFrame(sourceCanvas,cv){
+    var src=cv.imread(sourceCanvas),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),contours=new cv.MatVector(),hierarchy=new cv.Mat();
+    var best=null,bestArea=0,warped=null,output=new cv.Mat(),clahe=null,enhanced=new cv.Mat(),soft=new cv.Mat(),rgba=new cv.Mat(),resultCanvas=document.createElement('canvas'),detected=false;
+    try{
+      cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
+      cv.Canny(blur,edges,45,135);
+      var kernel=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5));
+      cv.morphologyEx(edges,edges,cv.MORPH_CLOSE,kernel);
+      kernel.delete();
+      cv.findContours(edges,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+      for(var i=0;i<contours.size();i++){
+        var contour=contours.get(i),approx=new cv.Mat();
+        var perimeter=cv.arcLength(contour,true);
+        cv.approxPolyDP(contour,approx,.02*perimeter,true);
+        if(approx.rows===4&&cv.isContourConvex(approx)){
+          var area=Math.abs(cv.contourArea(approx));
+          if(area>bestArea&&area>src.cols*src.rows*.16){
+            bestArea=area;if(best)best.delete();best=approx;approx=null;
+          }
+        }
+        if(approx)approx.delete();contour.delete();
+      }
+      if(best){
+        var points=[];for(var p=0;p<4;p++)points.push({x:best.data32S[p*2],y:best.data32S[p*2+1]});
+        var corners=orderPageCorners(points);
+        var width=Math.max(distanceBetweenPoints(corners[0],corners[1]),distanceBetweenPoints(corners[3],corners[2]));
+        var height=Math.max(distanceBetweenPoints(corners[0],corners[3]),distanceBetweenPoints(corners[1],corners[2]));
+        var scale=Math.min(2400/Math.max(width,height),1.8);
+        var outW=Math.max(900,Math.round(width*scale)),outH=Math.max(900,Math.round(height*scale));
+        var srcPts=cv.matFromArray(4,1,cv.CV_32FC2,[corners[0].x,corners[0].y,corners[1].x,corners[1].y,corners[2].x,corners[2].y,corners[3].x,corners[3].y]);
+        var dstPts=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,outW-1,0,outW-1,outH-1,0,outH-1]);
+        var transform=cv.getPerspectiveTransform(srcPts,dstPts);
+        warped=new cv.Mat();cv.warpPerspective(src,warped,transform,new cv.Size(outW,outH),cv.INTER_CUBIC,cv.BORDER_REPLICATE);
+        srcPts.delete();dstPts.delete();transform.delete();detected=true;
+      }else{
+        warped=src.clone();
+      }
+      var workGray=new cv.Mat();
+      cv.cvtColor(warped,workGray,cv.COLOR_RGBA2GRAY);
+      clahe=new cv.CLAHE(2.0,new cv.Size(8,8));clahe.apply(workGray,enhanced);
+      cv.GaussianBlur(enhanced,soft,new cv.Size(0,0),1.15);
+      cv.addWeighted(enhanced,1.35,soft,-.35,0,enhanced);
+      cv.cvtColor(enhanced,rgba,cv.COLOR_GRAY2RGBA);
+      resultCanvas.width=rgba.cols;resultCanvas.height=rgba.rows;cv.imshow(resultCanvas,rgba);
+      workGray.delete();
+      return {canvas:resultCanvas,detected:detected,width:resultCanvas.width,height:resultCanvas.height};
+    }finally{
+      src.delete();gray.delete();blur.delete();edges.delete();contours.delete();hierarchy.delete();
+      if(best)best.delete();if(warped)warped.delete();output.delete();if(clahe)clahe.delete();enhanced.delete();soft.delete();rgba.delete();
+    }
+  }
   async function captureImportCameraFrame(){
     if(cameraBusy)return;cameraBusy=true;
     try{
-      var video=$('import-camera-video'),canvas=document.createElement('canvas');
-      canvas.width=video.videoWidth;canvas.height=video.videoHeight;
-      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
-      var blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/jpeg',.94);});
-      if(!blob)throw new Error('Не удалось получить кадр с камеры.');
+      cameraStatus('Загружаем локальный модуль коррекции документа…',true);
+      var cv=await loadOpenCv(),video=$('import-camera-video'),source=document.createElement('canvas');
+      source.width=video.videoWidth;source.height=video.videoHeight;
+      source.getContext('2d').drawImage(video,0,0,source.width,source.height);
+      cameraStatus('Ищем границы листа и выравниваем перспективу…',true);
+      var processed=rectifyAndEnhanceCameraFrame(source,cv),blob=await new Promise(function(resolve){processed.canvas.toBlob(resolve,'image/jpeg',.97);});
+      if(!blob)throw new Error('Не удалось подготовить изображение документа.');
       stopImportCamera(false);
       var file=new File([blob],'Путевой лист с камеры.jpg',{type:'image/jpeg',lastModified:Date.now()});
       var transfer=new DataTransfer();transfer.items.add(file);$('import-files').files=transfer.files;
-      $('import-file-list').textContent='Автоматический кадр с камеры ('+Math.round(file.size/1024)+' КБ).';
-      cameraStatus('Кадр захвачен автоматически. Подготавливаем распознавание…',true);
+      $('import-file-list').textContent='Автоматический скан '+(processed.detected?'(лист найден, перспектива выровнена)':'(границы листа не найдены — сохранён полный кадр)')+' · '+processed.width+'×'+processed.height+' · '+Math.round(file.size/1024)+' КБ.';
+      cameraStatus(processed.detected?'Лист выровнен, обрезан и улучшен. Передаём в локальный OCR…':'Границы листа не удалось уверенно определить. Изображение улучшено без обрезки; проверьте его перед OCR.',true);
       activeImportRegionKey=CAMERA_IMPORT_REGION_KEY;importRegions=loadImportRegions(CAMERA_IMPORT_REGION_KEY);
       await prepareImportCalibration();
       if(importRegionsComplete()){
-        cameraStatus('Кадр получен. Запускаем локальное распознавание…',true);
+        cameraStatus('Изображение подготовлено. Запускаем локальное распознавание…',true);
         await recognizeImportFiles();
       }else{
-        cameraStatus('Кадр получен. Один раз настройте области полей на изображении ниже — после этого камера сможет распознавать документы автоматически.',false);
-        $('import-calibration-status').textContent='Разметьте поля на кадре с камеры и сохраните разметку. Следующие документы будут распознаваться автоматически.';
+        cameraStatus('Изображение подготовлено. Проверьте кадр и один раз настройте области полей.',false);
+        $('import-calibration-status').textContent='Разметьте поля на выровненном изображении. Для следующих документов эта разметка будет использоваться автоматически.';
       }
     }catch(error){
-      console.error(error);cameraStatus('Ошибка обработки кадра: '+(error.message||error),false);
+      console.error(error);cameraStatus('Ошибка обработки изображения: '+(error.message||error),false);
     }finally{cameraBusy=false;}
   }
 
