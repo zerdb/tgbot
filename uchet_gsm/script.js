@@ -122,7 +122,7 @@
     var counters = state.waybillCounters && typeof state.waybillCounters === 'object' ? state.waybillCounters : {};
     var max = Number(counters[year]) || 0;
     state.waybills.forEach(function (w) {
-      var match = String(w.number || '').match(/^ПЛ-(\d{4})-(\d{6})$/i);
+      var match = String(w.number || '').match(/^ПЛ-(\d{4})-(\d{6,})$/i);
       if (match && match[1] === year) max = Math.max(max, Number(match[2]) || 0);
     });
     max += 1;
@@ -140,13 +140,15 @@
     });
     var used = {};
     state.waybills.forEach(function (w) {
-      var match = String(w.number || '').match(/^ПЛ-(\d{4})-(\d{6})$/i);
+      var match = String(w.number || '').match(/^ПЛ-(\d{4})-(\d{6,})$/i);
       if (!match || used[String(w.number).toUpperCase()]) {
         if (w.number) changed = true;
         w.number = '';
         return;
       }
-      w.number = formatWaybillNumber(match[1], Number(match[2]));
+      var canonicalNumber = formatWaybillNumber(match[1], Number(match[2]));
+      if (w.number !== canonicalNumber) changed = true;
+      w.number = canonicalNumber;
       used[w.number] = true;
       counters[match[1]] = Math.max(Number(counters[match[1]]) || 0, Number(match[2]) || 0);
     });
