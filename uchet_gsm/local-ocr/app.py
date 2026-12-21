@@ -260,7 +260,7 @@ def recognize_with_gemini(payload: ImagePayload) -> dict[str, Any]:
 
     try:
         parts = api_result["candidates"][0]["content"]["parts"]
-        raw_text = "\\n".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
+        raw_text = "\n".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
     except (KeyError, IndexError, TypeError):
         feedback = api_result.get("promptFeedback", {})
         raise HTTPException(status_code=502, detail=f"Gemini не вернул текстовый ответ: {json.dumps(feedback, ensure_ascii=False)[:700]}")
