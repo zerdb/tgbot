@@ -993,8 +993,8 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     grid-template-columns:minmax(105px,1.1fr) minmax(100px,1fr) minmax(125px,1.2fr) auto;
     align-items:center !important;
     gap:6px !important;
-    margin:3px 0 !important;
-    padding:4px 6px !important;
+    margin:0 !important;
+    padding:2px 6px !important;
     min-width:0;
   }
   #dict-cars-list .car-dict-identity {
