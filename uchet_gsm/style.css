@@ -825,6 +825,14 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #list-table-wrap td.actions { white-space:nowrap; }
   #list-table-wrap td.actions button { min-height:20px !important; margin:1px 1px !important; padding:2px 4px !important; font-size:10px !important; line-height:1.1 !important; }
 
+  /* Убираем вертикальные промежутки именно между строками трёх справочников */
+  #dict-cars-list > li.car-dict-item,
+  #dict-models-list > li,
+  #dict-drivers-list > li.driver-dict-item {
+    margin-top:0 !important;
+    margin-bottom:0 !important;
+  }
+
   /* Все списки справочников: компактные строки, поля, подписи, изображения и действия */
   #screen-dicts .dict-list { padding:2px !important; margin:4px 0 6px !important; }
   #screen-dicts .dict-list > li {
