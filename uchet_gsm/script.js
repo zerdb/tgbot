@@ -635,7 +635,9 @@
     var driverSelect = $('blank-waybill-driver'), carsBox = $('blank-waybill-cars');
     if (!driverSelect || !carsBox) return;
     var selectedDriver = driverSelect.value;
-    driverSelect.innerHTML = '<option value="">— выберите водителя —</option>' + state.drivers.map(function(d) {
+    driverSelect.innerHTML = '<option value="">— выберите водителя —</option>' + state.drivers.slice().sort(function(a, b) {
+      return (a.name || '').localeCompare(b.name || '', 'ru', { sensitivity: 'base' });
+    }).map(function(d) {
       return '<option value="' + d.id + '">' + esc(d.name) + '</option>';
     }).join('');
     driverSelect.value = selectedDriver;
