@@ -4,3 +4,6 @@ token.txt
 # Telegram bot runtime data
 telegram-bot/users.json
 telegram-bot/sueta05.db
+
+# Routeway API key for local OCR experiments
+uchet_gsm/local-ocr/routeway_api_key.txt
