@@ -140,18 +140,18 @@ def recognize_with_routeway(payload: ImagePayload) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail="Routeway вернул ответ неожиданного формата.")
 
     if isinstance(content, list):
-        raw_text = "\\n".join(
+        raw_text = "\n".join(
             str(part.get("text", "")) for part in content if isinstance(part, dict)
         ).strip()
     else:
         raw_text = str(content or "").strip()
 
-    cleaned = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", raw_text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw_text, flags=re.IGNORECASE)
     parsed = None
     try:
         parsed = json.loads(cleaned)
     except json.JSONDecodeError:
-        match = re.search(r"\\{.*\\}", cleaned, flags=re.DOTALL)
+        match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
         if match:
             try:
                 parsed = json.loads(match.group(0))
