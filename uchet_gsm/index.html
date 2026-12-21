@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261221-journal-bg-visible">
+<link rel="stylesheet" href="style.css?v=20261221-webcam-auto-capture">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -170,6 +170,16 @@
       <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">📥</span>Импорт путевых листов со сканов <span class="beta-badge beta-badge-heading">БЕТА-ФУНКЦИЯ</span></h2>
       <p class="beta-notice">Функция находится в разработке. Распознавание может ошибаться — внимательно проверяйте все данные перед добавлением в журнал.</p>
       <p>Загрузите фотографии или PDF со сканами заполненных бланков. Распознавание поможет перенести текст, но рукописные цифры и записи обязательно проверьте перед добавлением в журнал.</p>
+      <div class="camera-import-panel">
+        <h3>Автораспознавание с веб-камеры</h3>
+        <p>Направьте камеру на весь путевой лист и удерживайте её неподвижно. Программа сама захватит устойчивый кадр и передаст его локальному OCR.</p>
+        <video id="import-camera-video" class="import-camera-video" autoplay muted playsinline></video>
+        <div class="camera-import-actions">
+          <button type="button" id="btn-camera-start" class="btn-primary">Включить камеру</button>
+          <button type="button" id="btn-camera-stop" disabled>Выключить камеру</button>
+        </div>
+        <div id="camera-import-status" class="camera-import-status" aria-live="polite">Камера выключена. Для начала нажмите «Включить камеру».</div>
+      </div>
       <label class="import-upload">Выберите файлы (JPG, PNG, WEBP или PDF)
         <input id="import-files" type="file" accept="image/*,.pdf,application/pdf" multiple>
       </label>
