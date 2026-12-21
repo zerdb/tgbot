@@ -1781,7 +1781,7 @@
   // ==== привязка событий ====
   function bindEvents() {
     document.querySelectorAll('.tab-btn').forEach(function (b) {
-      b.addEventListener('click', function () { if(b.dataset.tab!=='import'&&cameraStream)stopImportCamera(true); switchTab(b.dataset.tab); });
+      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
     });
 
     var editor = $('screen-add');
