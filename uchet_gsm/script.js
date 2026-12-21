@@ -1313,9 +1313,41 @@
   }
   async function prepareImportCalibration(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
-    if(!files.length){if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();return;}
-    try{var pages=await importPages(files[0]);if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl=pages[0].objectUrl?pages[0].src:'';calibrationSrc=pages[0].src;renderCalibration();if(!importRegionsComplete())$('import-calibration-status').textContent='Разметьте области на первом листе. Сохранённая разметка применяется автоматически, если формат бланка тот же.';}
-    catch(e){importStatus('Не удалось показать первый лист: '+e.message,false);}
+    if(!files.length){
+      if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);
+      calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();importStatus('',false);return;
+    }
+    try{
+      importStatus('Загружаем изображение и подготавливаем предпросмотр…',true);
+      await new Promise(function(resolve){requestAnimationFrame(function(){setTimeout(resolve,0);});});
+      var file=files[0],preview;
+      if(file.type==='application/pdf'||/\\.pdf$/i.test(file.name)){
+        if(!window.pdfjsLib)throw new Error('Модуль PDF не загрузился. Проверьте подключение к интернету.');
+        importStatus('Открываем PDF и загружаем первую страницу…',true);
+        await new Promise(function(resolve){requestAnimationFrame(resolve);});
+        pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        var pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+        importStatus('Рендерим страницу 1 из '+pdf.numPages+' для настройки областей…',true);
+        await new Promise(function(resolve){requestAnimationFrame(resolve);});
+        var page=await pdf.getPage(1),vp=page.getViewport({scale:1.7}),canvas=document.createElement('canvas');
+        canvas.width=vp.width;canvas.height=vp.height;
+        await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+        preview={src:canvas.toDataURL('image/jpeg',.88),objectUrl:false};
+      }else{
+        preview={src:URL.createObjectURL(file),objectUrl:true};
+      }
+      if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);
+      calibrationPreviewObjectUrl=preview.objectUrl?preview.src:'';
+      calibrationSrc=preview.src;
+      importStatus('Изображение загружено. Подготавливаем области…',true);
+      renderCalibration();
+      var image=$('import-calibration-image');
+      if(image&&image.decode){try{await image.decode();}catch(ignore){}}
+      if(!importRegionsComplete())$('import-calibration-status').textContent='Разметьте области на первом листе. Сохранённая разметка применяется автоматически, если формат бланка тот же.';
+      importStatus('Скан готов — можно проверять и настраивать области.',false);
+    }catch(e){
+      importStatus('Не удалось показать первый лист: '+e.message,false);
+    }
   }
   function cropImportRegion(src,region){
     return new Promise(function(resolve,reject){
