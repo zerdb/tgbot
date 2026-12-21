@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261221-routeway-experiment">
+<link rel="stylesheet" href="style.css?v=20261221-gemini-experiment">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -194,11 +194,12 @@
         <div id="import-calibration-status" class="import-calibration-status" aria-live="polite"></div>
       </div>
       <div id="import-local-status" class="import-local-status is-offline">Проверяем локальный OCR…</div>
-      <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary" disabled>Распознать сканы</button><button type="button" id="btn-routeway-test" class="btn-routeway" disabled>Эксперимент: Routeway AI</button><button type="button" id="btn-import-clear">Очистить</button></div>
-      <p class="routeway-privacy-note">Экспериментальный режим отправляет исходные изображения в Routeway AI (внешний сервис). Он не заменяет локальный OCR и не изменяет поля импорта.</p>
+      <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary" disabled>Распознать сканы</button><button type="button" id="btn-routeway-test" class="btn-routeway" disabled>Эксперимент: Routeway AI</button><button type="button" id="btn-gemini-test" class="btn-gemini" disabled>Эксперимент: Google Gemini</button><button type="button" id="btn-import-clear">Очистить</button></div>
+      <p class="routeway-privacy-note">Эксперимент Routeway отправляет исходные изображения во внешний сервис Routeway AI. Эксперимент Gemini отправляет их в Google Gemini. Оба режима отдельные: не заменяют локальный OCR и не изменяют поля импорта.</p>
       <div id="import-progress" class="import-progress" aria-live="polite"></div>
     </div>
     <div id="routeway-results" class="routeway-results"></div>
+    <div id="gemini-results" class="routeway-results"></div>
     <div id="import-results" class="import-results"></div>
     <div id="import-confirm-wrap" class="card import-confirm" style="display:none;">
       <p>Проверьте каждую карточку и исправьте сомнительные значения. В журнал попадут только отмеченные записи с заполненными обязательными полями.</p>
@@ -384,6 +385,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261221-routeway-experiment-v2-v3"></script>
+<script src="script.js?v=20261221-gemini-experiment"></script>
 </body>
 </html>
