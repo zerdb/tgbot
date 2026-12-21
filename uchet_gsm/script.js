@@ -1547,6 +1547,52 @@
     });
   }
 
+  async function recognizeRoutewayPage(src){
+    var response=await fetchWithTimeout('http://127.0.0.1:8765/routeway/recognize',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await imageToDataUrl(src)})
+    },150000);
+    var result=await response.json();
+    if(!response.ok)throw new Error(result.detail||'Routeway AI вернул ошибку.');
+    return result;
+  }
+  function renderRoutewayResults(results){
+    var labels={date:'Дата',car:'Автомобиль / госномер',driver:'Водитель',odoStart:'Одометр при выезде',odoEnd:'Одометр при возврате',fuelStart:'Остаток газа при выезде',fuelIssued:'Выдано газа',fuelEnd:'Остаток газа при возврате',route:'Маршрут'};
+    $('routeway-results').innerHTML=results.map(function(r){
+      var fields=r.data&&typeof r.data==='object'?Object.keys(labels).map(function(key){
+        var value=r.data[key];
+        return '<div class="routeway-result-field"><b>'+esc(labels[key])+'</b><span>'+esc(value==null||value===''?'—':String(value))+'</span></div>';
+      }).join(''):'<p class="routeway-raw">'+esc(r.raw||'Модель не вернула распознаваемый JSON.')+'</p>';
+      return '<article class="routeway-result-card"><h3>'+esc(r.label)+'</h3><div class="routeway-result-grid">'+fields+'</div><details><summary>Ответ модели целиком</summary><pre>'+esc(r.raw||JSON.stringify(r.data,null,2)||'')+'</pre></details></article>';
+    }).join('');
+  }
+  async function testRoutewayImport(){
+    var files=Array.prototype.slice.call($('import-files').files||[]);
+    if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
+    var button=$('btn-routeway-test'),results=[];
+    button.disabled=true;button.textContent='Отправляем в Routeway…';
+    $('routeway-results').innerHTML='';
+    try{
+      var total=0,done=0;
+      for(var i=0;i<files.length;i++){
+        importStatus('Routeway AI: подготовка файла '+(i+1)+' из '+files.length+'…',true);
+        var pages=await importPages(files[i]);total+=pages.length;
+        for(var j=0;j<pages.length;j++){
+          importStatus('Routeway AI: распознаём страницу '+(done+1)+' из '+total+'. Изображение отправляется внешнему сервису.',true);
+          var result=await recognizeRoutewayPage(pages[j].src);
+          results.push({label:pages[j].label,data:result.data||null,raw:result.raw||''});
+          done++;renderRoutewayResults(results);
+        }
+      }
+      importStatus('Эксперимент Routeway завершён: обработано страниц '+done+'. Результат показан отдельно; журнал и локальный OCR не изменены.',false);
+    }catch(e){
+      console.error(e);
+      importStatus('Routeway AI: '+(e.message||e),false);
+      showToast('Эксперимент Routeway не выполнен',true);
+    }finally{
+      button.disabled=!$('import-files').files.length;
+      button.textContent='Эксперимент: Routeway AI';
+    }
+  }
   async function recognizeImportFiles(){
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
@@ -1807,7 +1853,7 @@
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRepairDetails();if($('repair-editor').classList.contains('modal-editor-open')){$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');state.editingRepairId=null;}if($('screen-add').classList.contains('form-modal-open')){$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}}});
     $('btn-backup-export').addEventListener('click',exportBackup);
-    $('import-files').addEventListener('change',function(){activeImportRegionKey=IMPORT_REGION_KEY;importRegions=loadImportRegions(IMPORT_REGION_KEY);$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';prepareImportCalibration();});
+    $('import-files').addEventListener('change',function(){activeImportRegionKey=IMPORT_REGION_KEY;importRegions=loadImportRegions(IMPORT_REGION_KEY);$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';$('btn-routeway-test').disabled=!fs.length;$('routeway-results').innerHTML='';prepareImportCalibration();});
     bindCalibrationEvents();
     $('btn-import-regions-reset').addEventListener('click',function(){importRegions={};importRegionLabels={};saveImportRegions();saveImportRegionLabels();renderCalibration();});
     $('import-zoom-in').addEventListener('click',function(){calibrationZoom=Math.min(3,Math.round((calibrationZoom+.25)*100)/100);renderCalibration();});
@@ -1815,6 +1861,7 @@
     $('import-zoom-reset').addEventListener('click',function(){calibrationZoom=1;renderCalibration();});
     localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR пока не запущен. Инструкция — в папке local-ocr.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
     $('btn-import-recognize').addEventListener('click',recognizeImportFiles);
+    $('btn-routeway-test').addEventListener('click',testRoutewayImport);
     $('btn-import-clear').addEventListener('click',clearImportFiles);
     $('btn-import-commit').addEventListener('click',commitImportRecords);
     $('btn-backup-import').addEventListener('click',function(){$('backup-file').click();});
