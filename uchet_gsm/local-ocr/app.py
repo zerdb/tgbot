@@ -167,6 +167,124 @@ def recognize_with_routeway(payload: ImagePayload) -> dict[str, Any]:
     return {"model": ROUTEWAY_MODEL, "data": parsed, "raw": raw_text}
 
 
+
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+GEMINI_KEY_FILE = os.path.join(os.path.dirname(__file__), "gemini_api_key.txt")
+
+
+def get_gemini_key() -> str:
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key and os.path.isfile(GEMINI_KEY_FILE):
+        with open(GEMINI_KEY_FILE, "r", encoding="utf-8") as key_file:
+            key = key_file.read().strip()
+    return key
+
+
+@app.get("/gemini/health")
+def gemini_health() -> dict[str, Any]:
+    return {
+        "ok": True,
+        "configured": bool(get_gemini_key()),
+        "model": GEMINI_MODEL,
+    }
+
+
+@app.post("/gemini/recognize")
+def recognize_with_gemini(payload: ImagePayload) -> dict[str, Any]:
+    api_key = get_gemini_key()
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Не найден API-ключ Gemini. Сохраните его одной строкой "
+                "в файле local-ocr/gemini_api_key.txt и перезапустите локальный сервис."
+            ),
+        )
+
+    image_data = payload.image.strip()
+    if not image_data.startswith("data:image/") or "," not in image_data:
+        raise HTTPException(status_code=400, detail="Ожидалось изображение в формате data:image/...;base64,...")
+    header, encoded = image_data.split(",", 1)
+    mime_type = header[5:].split(";", 1)[0].strip()
+    if mime_type not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        raise HTTPException(status_code=400, detail="Gemini: неподдерживаемый формат изображения.")
+
+    prompt = (
+        "Ты распознаёшь заполненный российский путевой лист. Внимательно прочитай изображение, "
+        "включая рукописные значения. Верни ТОЛЬКО один JSON-объект без Markdown и пояснений. "
+        "Ключи строго такие: date, car, driver, odoStart, odoEnd, fuelStart, fuelIssued, "
+        "fuelEnd, route. date укажи в формате YYYY-MM-DD, если дату можно уверенно прочитать; "
+        "числовые поля верни строками с цифрами и десятичной точкой, без единиц измерения; "
+        "car — госномер/название автомобиля как написано; driver — ФИО; route — маршрут/задание. "
+        "Если поле отсутствует или его нельзя уверенно прочитать, верни null. "
+        "Не додумывай цифры и не используй значения из адреса/шапки документа как пробег. "
+        "Проверь, что odoStart — показание при выезде, а odoEnd — при возврате."
+    )
+    request_body = {
+        "contents": [{
+            "role": "user",
+            "parts": [
+                {"text": prompt},
+                {"inlineData": {"mimeType": mime_type, "data": encoded}},
+            ],
+        }],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": 1200,
+            "responseMimeType": "application/json",
+        },
+    }
+    request = urllib.request.Request(
+        GEMINI_API_URL,
+        data=json.dumps(request_body).encode("utf-8"),
+        headers={
+            "x-goog-api-key": api_key,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            api_result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace")[:1800]
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gemini API вернул HTTP {exc.code}: {details}",
+        )
+    except urllib.error.URLError as exc:
+        raise HTTPException(status_code=502, detail=f"Не удалось подключиться к Gemini API: {exc.reason}")
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="Gemini API не ответил за 120 секунд.")
+
+    try:
+        parts = api_result["candidates"][0]["content"]["parts"]
+        raw_text = "\\n".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
+    except (KeyError, IndexError, TypeError):
+        feedback = api_result.get("promptFeedback", {})
+        raise HTTPException(status_code=502, detail=f"Gemini не вернул текстовый ответ: {json.dumps(feedback, ensure_ascii=False)[:700]}")
+
+    cleaned = re.sub(r"^\\s*\`\`\`(?:json)?\\s*|\\s*\`\`\`\\s*$", "", raw_text, flags=re.IGNORECASE)
+    parsed = None
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\\{.*\\}", cleaned, flags=re.DOTALL)
+        if match:
+            try:
+                parsed = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                parsed = None
+
+    if isinstance(parsed, dict):
+        expected = ("date", "car", "driver", "odoStart", "odoEnd", "fuelStart", "fuelIssued", "fuelEnd", "route")
+        parsed = {key: parsed.get(key) for key in expected}
+    else:
+        parsed = None
+
+    return {"model": GEMINI_MODEL, "data": parsed, "raw": raw_text}
+
 def get_engine() -> RapidOCR:
     global ocr_engine
     if ocr_engine is None:
