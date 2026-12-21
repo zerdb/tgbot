@@ -1778,6 +1778,22 @@
       }
     });
 
+    // При создании нового путевого листа выбор водителя подставляет закреплённый за ним автомобиль.
+    $('f-driver').addEventListener('change', function () {
+      if (state.editingId != null) return;
+      var driverId = $('f-driver').value;
+      if (!driverId) return;
+      var assignedCar = state.cars.find(function (car) {
+        return car.driverId != null && String(car.driverId) === String(driverId);
+      });
+      if (!assignedCar) return;
+      $('f-car').value = String(assignedCar.id);
+      suggestFuelStart();
+      var model = state.models.find(function (m) { return String(m.id) === String(assignedCar.modelId); });
+      if (model && model.norm != null) $('f-fuelNorm').value = model.norm;
+      updateCalc();
+    });
+
     $('f-date').addEventListener('change', suggestFuelStart);
 
     $('btn-save').addEventListener('click', saveForm);
