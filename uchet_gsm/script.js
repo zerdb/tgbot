@@ -2034,72 +2034,83 @@
     var headerRow = table.querySelector('thead tr:first-child');
     if (!headerRow) return;
     var headers = Array.prototype.slice.call(headerRow.children).filter(function(cell){return cell.tagName==='TH';});
-    if (headers.length < 2) return;
+    // Таблицы со сложными объединёнными ячейками не трогаем: у них другая сетка колонок.
+    if (headers.length < 2 || headers.some(function(th){return th.colSpan!==1;})) return;
     var key = tableColumnKey(table);
     if (!key) return;
     var cols = table.querySelectorAll(':scope > colgroup > col');
-    if (!cols.length) {
+    if (cols.length !== headers.length) {
+      var oldWidths = Array.prototype.map.call(headers,function(th){return Math.max(45,Math.round(th.getBoundingClientRect().width));});
       var group = document.createElement('colgroup');
-      headers.forEach(function(){ group.appendChild(document.createElement('col')); });
-      table.insertBefore(group, table.firstChild);
+      headers.forEach(function(){group.appendChild(document.createElement('col'));});
+      table.insertBefore(group,table.firstChild);
       cols = table.querySelectorAll(':scope > colgroup > col');
+      oldWidths.forEach(function(width,index){cols[index].style.width=width+'px';});
     }
     headers.forEach(function(th,index){
-      if (th.querySelector('.table-column-resizer')) return;
+      var existing=th.querySelector('.table-column-resizer');
+      if(existing){existing.dataset.columnIndex=String(index);return;}
+      // Ручка на правой границе; у последнего столбца пары справа нет.
+      if(index===headers.length-1)return;
       th.classList.add('table-column-resizable');
-      var handle = document.createElement('span');
-      handle.className = 'table-column-resizer';
+      var handle=document.createElement('span');
+      handle.className='table-column-resizer';
       handle.setAttribute('role','separator');
       handle.setAttribute('aria-orientation','vertical');
       handle.setAttribute('aria-label','Изменить ширину столбца');
-      handle.dataset.columnIndex = String(index);
+      handle.dataset.columnIndex=String(index);
       th.appendChild(handle);
     });
-    var saved = tableWidthSettings[key];
-    if (Array.isArray(saved) && saved.length === headers.length) {
-      saved.forEach(function(width,index){ if (cols[index] && Number(width)>=45) cols[index].style.width=Number(width)+'px'; });
-      table.dataset.columnResizeKey = key;
-      if (saved.every(function(width){return Number(width)>=45;})) {
-        table.style.tableLayout='fixed';
-        table.style.width=saved.reduce(function(sum,width){return sum+Number(width);},0)+'px';
-      }
+    var saved=tableWidthSettings[key];
+    if(Array.isArray(saved)&&saved.length===headers.length&&saved.every(function(w){return Number(w)>=45;})){
+      saved.forEach(function(width,index){cols[index].style.width=Math.round(Number(width))+'px';});
+      table.style.tableLayout='fixed';
+      table.style.width=saved.reduce(function(sum,width){return sum+Number(width);},0)+'px';
     }
-    table.dataset.columnResizeKey = key;
+    table.dataset.columnResizeKey=key;
   }
 
-  function saveTableColumnWidths(table, cols) {
+  function saveTableColumnWidths(table,cols) {
     var key=table.dataset.columnResizeKey;
     if(!key)return;
     tableWidthSettings[key]=Array.prototype.map.call(cols,function(col){
-      return Math.max(45,Math.round(col.getBoundingClientRect().width));
+      return Math.max(45,Math.round(parseFloat(col.style.width)||col.getBoundingClientRect().width));
     });
     try{localStorage.setItem(tableWidthStorageKey,JSON.stringify(tableWidthSettings));}catch(_){}
   }
 
-  var activeColumnResize = null;
+  var activeColumnResize=null;
   document.addEventListener('pointerdown',function(event){
-    var handle=event.target.closest && event.target.closest('.table-column-resizer');
+    var handle=event.target.closest&&event.target.closest('.table-column-resizer');
     if(!handle)return;
-    var table=handle.closest('table'),index=Number(handle.dataset.columnIndex);
-    var cols=table ? table.querySelectorAll(':scope > colgroup > col') : [];
-    if(!table||!cols[index])return;
-    var headers=table.querySelectorAll('thead tr:first-child th');
-    var width=headers[index].getBoundingClientRect().width;
-    if(!table.dataset.columnResizeKey)table.dataset.columnResizeKey=tableColumnKey(table);
+    var table=handle.closest('table');
+    var index=Number(handle.dataset.columnIndex);
+    var headers=table?table.querySelectorAll('thead tr:first-child th'):[];
+    var cols=table?table.querySelectorAll(':scope > colgroup > col'):[];
+    if(!table||index<0||index>=headers.length-1||cols.length!==headers.length)return;
+
+    // Фиксируем исходную фактическую ширину всех столбцов до начала перетаскивания.
+    var widths=Array.prototype.map.call(headers,function(th){return Math.max(45,th.getBoundingClientRect().width);});
+    var total=widths.reduce(function(sum,width){return sum+width;},0);
+    widths.forEach(function(width,i){cols[i].style.width=Math.round(width)+'px';});
     table.style.tableLayout='fixed';
-    activeColumnResize={table:table,cols:cols,index:index,startX:event.clientX,startWidth:width};
+    table.style.width=Math.round(total)+'px';
+    if(!table.dataset.columnResizeKey)table.dataset.columnResizeKey=tableColumnKey(table);
+
+    activeColumnResize={table:table,cols:cols,index:index,startX:event.clientX,leftWidth:widths[index],rightWidth:widths[index+1],total:total};
     document.body.classList.add('table-column-resizing');
+    if(handle.setPointerCapture&&event.pointerId!==undefined){try{handle.setPointerCapture(event.pointerId);}catch(_){}}
     event.preventDefault();
   });
   document.addEventListener('pointermove',function(event){
     if(!activeColumnResize)return;
     var state=activeColumnResize;
-    var width=Math.max(45,Math.round(state.startWidth+event.clientX-state.startX));
-    state.cols[state.index].style.width=width+'px';
-    var total=Array.prototype.reduce.call(state.cols,function(sum,col){
-      return sum+(parseFloat(col.style.width)||col.getBoundingClientRect().width);
-    },0);
-    state.table.style.width=Math.round(total)+'px';
+    var delta=event.clientX-state.startX;
+    var min=45;
+    var left=Math.max(min,Math.min(state.total-min,state.leftWidth+delta));
+    var right=state.total-left;
+    state.cols[state.index].style.width=Math.round(left)+'px';
+    state.cols[state.index+1].style.width=Math.round(right)+'px';
   });
   function finishColumnResize(){
     if(!activeColumnResize)return;
@@ -2112,11 +2123,11 @@
 
   function initTableColumnResizers(){
     document.querySelectorAll('table').forEach(prepareResizableTable);
-    if(!window.__uchetTableResizeObserver && document.body){
+    if(!window.__uchetTableResizeObserver&&document.body){
       window.__uchetTableResizeObserver=new MutationObserver(function(records){
         var needsScan=records.some(function(record){
           return Array.prototype.some.call(record.addedNodes,function(node){
-            return node.nodeType===1 && (node.tagName==='TABLE' || (node.querySelector && node.querySelector('table')));
+            return node.nodeType===1&&(node.tagName==='TABLE'||(node.querySelector&&node.querySelector('table')));
           });
         });
         if(needsScan)document.querySelectorAll('table').forEach(prepareResizableTable);
