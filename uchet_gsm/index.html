@@ -152,7 +152,7 @@
       <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">🖨️</span>Печать путевых листов по водителю</h2>
       <p>Выберите водителя и один или несколько автомобилей. Для каждой машины будет сформирован отдельный бланк по образцу организации.</p>
       <div class="driver-waybill-controls">
-        <label>Водитель<select id="blank-waybill-driver"><option value="">— выберите водителя —</option></select></label>
+        <label class="driver-waybill-required">Водитель <span class="required-tag">обязательно</span><select id="blank-waybill-driver" required><option value="">— выберите водителя —</option></select></label>
         <label>Номер путевого листа<input id="blank-waybill-number" type="text" placeholder="Например, 001"></label>
         <label>Срок действия с<input id="blank-waybill-from" type="date"></label>
         <label>по<input id="blank-waybill-to" type="date"></label>
@@ -396,6 +396,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261222-compact-print-cars"></script>
+<script src="script.js?v=20261222-driver-required"></script>
 </body>
 </html>
