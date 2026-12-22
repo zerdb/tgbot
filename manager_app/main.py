@@ -145,9 +145,9 @@ class OrganizationDialog(QDialog):
         hint.setObjectName("mutedHint")
         hint.setWordWrap(True)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
-        buttons.button(QDialogButtonBox.Save).setText("Сохранить")
-        buttons.button(QDialogButtonBox.Cancel).setText("Отмена")
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Сохранить")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Отмена")
         buttons.accepted.connect(self.validate_and_accept)
         buttons.rejected.connect(self.reject)
 
@@ -283,7 +283,7 @@ class MainWindow(QMainWindow):
                 item = QTableWidgetItem(value or "—")
                 item.setData(Qt.UserRole, record["id"])
                 if col == 0:
-                    item.setFont(QFont("Segoe UI", 10, QFont.DemiBold))
+                    item.setFont(QFont("Segoe UI", 10, QFont.Weight.DemiBold))
                 self.table.setItem(row_index, col, item)
         self.count_label.setText(f"Организаций: {len(visible)} из {len(self.rows)}")
 
@@ -328,9 +328,9 @@ class MainWindow(QMainWindow):
             self, "Удаление организации",
             f"Удалить организацию «{record['name']}»?\n"
             "Связи других организаций с ней будут очищены.",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             return
         try:
             self.db.delete_organization(record["id"])
