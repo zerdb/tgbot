@@ -158,6 +158,12 @@
         <label>по<input id="blank-waybill-to" type="date"></label>
       </div>
       <div class="driver-waybill-car-title">Автомобили для печати</div>
+      <div class="driver-waybill-list-tools">
+        <input type="search" id="blank-waybill-car-search" placeholder="Поиск по номеру, модели или водителю">
+        <button type="button" id="btn-waybill-cars-visible">Выбрать показанные</button>
+        <button type="button" id="btn-waybill-cars-clear">Снять все отметки</button>
+        <span id="blank-waybill-car-count" class="driver-waybill-car-count">Выбрано: 0</span>
+      </div>
       <div id="blank-waybill-cars" class="driver-waybill-cars"></div>
       <button type="button" id="btn-print-driver-waybills" class="btn-success">Печать выбранных путевых листов</button>
     </div>
@@ -390,6 +396,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261221-saved-regions-scroll"></script>
+<script src="script.js?v=20261222-compact-print-cars"></script>
 </body>
 </html>
