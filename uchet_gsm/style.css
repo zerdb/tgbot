@@ -1693,3 +1693,11 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 
 .driver-waybill-controls .driver-waybill-label-text{display:inline;align-self:flex-start;line-height:1.35}
 .driver-waybill-controls .driver-waybill-asterisk{display:inline;color:#c18a45;font-size:12px;font-weight:700;vertical-align:baseline;margin-left:2px}
+
+/* Компактная высота строк таблицы выбора автомобилей для печати */
+#blank-waybill-cars .driver-waybill-table{font-size:10px}
+#blank-waybill-cars .driver-waybill-table thead th{padding:1px 6px;line-height:1.05;height:20px}
+#blank-waybill-cars .driver-waybill-table tbody td{padding:0 6px;line-height:1.05;height:19px}
+#blank-waybill-cars .driver-waybill-table tbody tr{height:19px}
+#blank-waybill-cars .driver-waybill-table input[type="checkbox"]{width:12px;height:12px}
+#blank-waybill-cars .driver-waybill-table small{margin:0;line-height:1}
