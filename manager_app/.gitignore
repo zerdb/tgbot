@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local runtime data (never commit real organization records)
+manager.db
+manager.db-*
+backups/
