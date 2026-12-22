@@ -307,7 +307,8 @@
     if (name === 'dicts') renderDicts();
     if (name === 'add') refreshFormSelects();
     if(name!=='list'||!editor||editor.style.display==='none')window.scrollTo(0, 0);
-    requestAnimationFrame(function(){initTableColumnResizers();});
+    requestAnimationFrame(function(){
+});
   }
 
   // ==== список ====
@@ -2015,135 +2016,6 @@
     showToast('Файл CSV скачан');
   }
 
-  // ==== Excel-like fixed column sizing ====
-  // Column geometry is frozen when a visible table is rendered, never on pointerdown.
-  var tableWidthStorageKey='uchetGsmTableColumnWidthsV3';
-  var tableWidthSettings={};
-  try{tableWidthSettings=JSON.parse(localStorage.getItem(tableWidthStorageKey)||'{}')||{};}catch(_){tableWidthSettings={};}
-
-  function tableColumnKey(table){
-    var screen=table.closest('.screen');
-    var heads=Array.prototype.slice.call(table.querySelectorAll('thead tr:first-child th')).map(function(th){
-      return (th.textContent||'').replace(/\\s+/g,' ').trim();
-    });
-    if(!heads.length)return '';
-    return (screen&&screen.id?screen.id:'global')+'|'+(table.id||table.className||'table')+'|'+heads.join('|');
-  }
-
-  function prepareResizableTable(table){
-    if(!(table instanceof HTMLTableElement)||table.closest('.print-only'))return;
-    if(table.dataset.columnsFrozen==='v3')return;
-    var row=table.querySelector('thead tr:first-child');
-    if(!row)return;
-    var heads=Array.prototype.slice.call(row.children).filter(function(cell){return cell.tagName==='TH';});
-    if(heads.length<2||heads.some(function(th){return th.colSpan!==1;}))return;
-    var rect=table.getBoundingClientRect();
-    if(rect.width<20||heads.some(function(th){return th.getBoundingClientRect().width<5;}))return;
-    var key=tableColumnKey(table);
-    if(!key)return;
-    var cols=table.querySelectorAll(':scope > colgroup > col');
-    if(cols.length!==heads.length){
-      var group=document.createElement('colgroup');
-      heads.forEach(function(){group.appendChild(document.createElement('col'));});
-      table.insertBefore(group,table.firstChild);
-      cols=table.querySelectorAll(':scope > colgroup > col');
-    }
-
-    var saved=tableWidthSettings[key];
-    var widths,tableWidth;
-    if(saved&&Array.isArray(saved.widths)&&saved.widths.length===heads.length&&saved.widths.every(function(w){return Number(w)>=40;})){
-      widths=saved.widths.map(function(w){return Math.round(Number(w));});
-      tableWidth=Math.max(80,Math.round(Number(saved.tableWidth)||widths.reduce(function(sum,w){return sum+w;},0)));
-    }else{
-      tableWidth=Math.round(rect.width);
-      widths=Array.prototype.map.call(heads,function(th){return th.getBoundingClientRect().width;});
-      var sum=widths.reduce(function(total,w){return total+w;},0);
-      if(sum>0)widths=widths.map(function(w){return Math.max(40,Math.round(w*tableWidth/sum));});
-      var diff=tableWidth-widths.reduce(function(total,w){return total+w;},0);
-      widths[widths.length-1]+=diff;
-    }
-
-    table.style.setProperty('table-layout','fixed','important');
-    table.style.setProperty('width',tableWidth+'px','important');
-    table.style.setProperty('min-width','0','important');
-    cols.forEach(function(col,index){col.style.width=widths[index]+'px';});
-    heads.forEach(function(th,index){
-      th.classList.add('table-column-resizable');
-      if(!th.querySelector('.table-column-resizer')){
-        var handle=document.createElement('span');
-        handle.className='table-column-resizer';
-        handle.dataset.columnIndex=String(index);
-        handle.setAttribute('role','separator');
-        handle.setAttribute('aria-orientation','vertical');
-        handle.setAttribute('aria-label','Изменить ширину столбца');
-        th.appendChild(handle);
-      }
-    });
-    table.dataset.columnResizeKey=key;
-    table.dataset.columnsFrozen='v3';
-  }
-
-  function persistTableWidths(table,cols){
-    var key=table.dataset.columnResizeKey;
-    if(!key)return;
-    tableWidthSettings[key]={
-      widths:Array.prototype.map.call(cols,function(col){return Math.max(40,Math.round(parseFloat(col.style.width)||col.getBoundingClientRect().width));}),
-      tableWidth:Math.round(table.getBoundingClientRect().width)
-    };
-    try{localStorage.setItem(tableWidthStorageKey,JSON.stringify(tableWidthSettings));}catch(_){}
-  }
-
-  var activeColumnResize=null;
-  document.addEventListener('pointerdown',function(event){
-    var handle=event.target.closest&&event.target.closest('.table-column-resizer');
-    if(!handle)return;
-    var table=handle.closest('table');
-    if(!table||table.dataset.columnsFrozen!=='v3')return;
-    var index=Number(handle.dataset.columnIndex);
-    var cols=table.querySelectorAll(':scope > colgroup > col');
-    if(index<0||index>=cols.length)return;
-    // At capture time geometry is already frozen: no measurements or style changes here.
-    activeColumnResize={
-      table:table,cols:cols,index:index,startX:event.clientX,
-      startWidth:parseFloat(cols[index].style.width)||cols[index].getBoundingClientRect().width,
-      startTableWidth:table.getBoundingClientRect().width
-    };
-    document.body.classList.add('table-column-resizing');
-    if(handle.setPointerCapture&&event.pointerId!==undefined){try{handle.setPointerCapture(event.pointerId);}catch(_){}}
-    event.preventDefault();
-  });
-  document.addEventListener('pointermove',function(event){
-    if(!activeColumnResize)return;
-    var state=activeColumnResize;
-    var width=Math.max(40,Math.round(state.startWidth+event.clientX-state.startX));
-    var delta=width-state.startWidth;
-    state.cols[state.index].style.width=width+'px';
-    state.table.style.setProperty('width',Math.max(80,Math.round(state.startTableWidth+delta))+'px','important');
-  });
-  function finishColumnResize(){
-    if(!activeColumnResize)return;
-    persistTableWidths(activeColumnResize.table,activeColumnResize.cols);
-    activeColumnResize=null;
-    document.body.classList.remove('table-column-resizing');
-  }
-  document.addEventListener('pointerup',finishColumnResize);
-  document.addEventListener('pointercancel',finishColumnResize);
-
-  function initTableColumnResizers(){
-    document.querySelectorAll('table').forEach(prepareResizableTable);
-    if(!window.__uchetTableResizeObserver&&document.body){
-      window.__uchetTableResizeObserver=new MutationObserver(function(records){
-        var changed=records.some(function(record){
-          return Array.prototype.some.call(record.addedNodes,function(node){
-            return node.nodeType===1&&(node.tagName==='TABLE'||(node.querySelector&&node.querySelector('table')));
-          });
-        });
-        if(changed)requestAnimationFrame(function(){document.querySelectorAll('table').forEach(prepareResizableTable);});
-      });
-      window.__uchetTableResizeObserver.observe(document.body,{childList:true,subtree:true});
-    }
-  }
-
   // ==== привязка событий ====
   function bindEvents() {
     document.querySelectorAll('.tab-btn').forEach(function (b) {
@@ -2339,8 +2211,7 @@
 
   nextEntityId();
   refreshFormSelects();
-  initTableColumnResizers();
-  bindEvents();
+bindEvents();
   clearForm();
   renderList();
   renderDicts();
