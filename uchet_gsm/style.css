@@ -1711,3 +1711,11 @@ table th.table-column-resizable:hover .table-column-resizer::after,
 .table-column-resizing .table-column-resizer::after{background:#9aafc1}
 body.table-column-resizing{cursor:col-resize!important;user-select:none!important}
 body.table-column-resizing *{cursor:col-resize!important;user-select:none!important}
+
+/* Более точная зона захвата границы столбца, как в Excel */
+table th.table-column-resizable{overflow:visible}
+.table-column-resizer{right:-5px;width:10px;z-index:10;cursor:col-resize;touch-action:none}
+.table-column-resizer::after{left:4px;width:2px;top:0;bottom:0;background:transparent}
+table th.table-column-resizable:hover .table-column-resizer::after{background:#7896ad}
+body.table-column-resizing{cursor:col-resize!important}
+body.table-column-resizing *{cursor:col-resize!important}
