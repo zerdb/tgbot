@@ -4,6 +4,7 @@ import os
 import re
 import sqlite3
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -45,12 +46,24 @@ class Database:
         connection = sqlite3.connect(str(self.path), timeout=30)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout = 30000")
-        connection.execute("PRAGMA journal_mode = DELETE")
+        # SQLite defaults to DELETE journaling; do not enable WAL on an SMB share.
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
+    @contextmanager
+    def connection(self):
+        con = self.connect()
+        try:
+            yield con
+            con.commit()
+        except Exception:
+            con.rollback()
+            raise
+        finally:
+            con.close()
+
     def initialize(self) -> None:
-        with self.connect() as con:
+        with self.connection() as con:
             con.execute("""
                 CREATE TABLE IF NOT EXISTS organizations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -71,7 +84,7 @@ class Database:
             )
 
     def all_organizations(self) -> list[sqlite3.Row]:
-        with self.connect() as con:
+        with self.connection() as con:
             return con.execute("""
                 SELECT o.id, o.name, o.chief_name, o.responsible_name, o.email,
                        o.linked_organization_id, linked.name AS linked_name
