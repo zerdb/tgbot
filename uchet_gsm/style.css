@@ -1690,3 +1690,6 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 .driver-waybill-controls .driver-waybill-asterisk{color:#c18a45;font-size:14px;font-weight:700}
 .driver-waybill-controls label.driver-waybill-required select{border-color:#d5dee6;background:#fff}
 .driver-waybill-controls label.driver-waybill-required select:focus{outline:2px solid #dce6ee;outline-offset:1px}
+
+.driver-waybill-controls .driver-waybill-label-text{display:inline;align-self:flex-start;line-height:1.35}
+.driver-waybill-controls .driver-waybill-asterisk{display:inline;color:#c18a45;font-size:12px;font-weight:700;vertical-align:baseline;margin-left:2px}
