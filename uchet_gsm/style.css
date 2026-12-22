@@ -1719,3 +1719,17 @@ table th.table-column-resizable{overflow:visible}
 table th.table-column-resizable:hover .table-column-resizer::after{background:#7896ad}
 body.table-column-resizing{cursor:col-resize!important}
 body.table-column-resizing *{cursor:col-resize!important}
+
+
+/* Ручки изменения ширины столбцов: геометрия таблицы заранее фиксируется скриптом */
+table th.table-column-resizable{position:relative}
+.table-column-resizer{
+  position:absolute;top:0;right:-5px;bottom:0;width:10px;z-index:20;
+  display:block;cursor:col-resize;touch-action:none;user-select:none;
+}
+.table-column-resizer::after{
+  content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;
+  background:transparent;transition:background .12s;
+}
+table th.table-column-resizable:hover .table-column-resizer::after{background:#7896ad}
+body.table-column-resizing,body.table-column-resizing *{cursor:col-resize!important;user-select:none!important}
