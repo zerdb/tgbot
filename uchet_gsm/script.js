@@ -2088,7 +2088,7 @@
     var total=widths.reduce(function(sum,width){return sum+width;},0);
     widths.forEach(function(width,i){cols[i].style.width=Math.round(width)+'px';});
     table.style.tableLayout='fixed';
-    table.style.width=Math.round(total)+'px';
+    table.style.setProperty('width',Math.round(total)+'px','important');
     if(!table.dataset.columnResizeKey)table.dataset.columnResizeKey=tableColumnKey(table);
     activeColumnResize={table:table,cols:cols,index:index,startX:event.clientX,startWidth:widths[index],total:total};
     document.body.classList.add('table-column-resizing');
@@ -2102,7 +2102,7 @@
     var delta=width-state.startWidth;
     state.cols[state.index].style.width=width+'px';
     // Общая ширина таблицы меняется ровно на изменение выбранного столбца.
-    state.table.style.width=Math.max(90,Math.round(state.total+delta))+'px';
+    state.table.style.setProperty('width',Math.max(90,Math.round(state.total+delta))+'px','important');
   });
   function finishColumnResize(){
     if(!activeColumnResize)return;
