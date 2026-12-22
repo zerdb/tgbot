@@ -1685,8 +1685,8 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 }
 
 
-/* Явная подсветка обязательного выбора водителя в печати */
-.driver-waybill-controls label.driver-waybill-required{padding:8px 10px;color:#a33f46;background:#fff2f1;border:1px solid #e8b9b9;border-left:4px solid #c75b61;border-radius:6px}
-.driver-waybill-controls .required-tag{align-self:flex-start;margin-top:-1px;padding:2px 6px;color:#a33f46;background:#f9dddd;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
-.driver-waybill-controls label.driver-waybill-required select{border-color:#d58b90;background-color:#fffafa}
-.driver-waybill-controls label.driver-waybill-required select:focus{outline:2px solid #e8b9b9;outline-offset:1px}
+/* Ненавязчивая отметка обязательного поля водителя */
+.driver-waybill-controls label.driver-waybill-required{padding:0;color:#405d76;background:transparent;border:0}
+.driver-waybill-controls .driver-waybill-asterisk{color:#c18a45;font-size:14px;font-weight:700}
+.driver-waybill-controls label.driver-waybill-required select{border-color:#d5dee6;background:#fff}
+.driver-waybill-controls label.driver-waybill-required select:focus{outline:2px solid #dce6ee;outline-offset:1px}
