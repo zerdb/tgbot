@@ -757,7 +757,7 @@
     var selectedCars=Array.prototype.slice.call(carsBox.querySelectorAll('input:checked')).map(function(x){return String(x.value);});
     var sortedCars=state.cars.slice().sort(function(a,b){
       var an=String(a.name||''),bn=String(b.name||'');
-      var ad=(an.match(/\\d+/g)||[]).join(''),bd=(bn.match(/\\d+/g)||[]).join('');
+      var ad=(an.match(/\d+/g)||[]).join(''),bd=(bn.match(/\d+/g)||[]).join('');
       return ad.localeCompare(bd,'ru',{numeric:true})||an.localeCompare(bn,'ru',{numeric:true,sensitivity:'base'});
     });
     carsBox.innerHTML=sortedCars.length?'<table class="driver-waybill-table"><thead><tr><th class="select-col">✓</th><th>Автомобиль</th><th>Модель</th><th>Закреплённый водитель</th></tr></thead><tbody>'+sortedCars.map(function(c){
