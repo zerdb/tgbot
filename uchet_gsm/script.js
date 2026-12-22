@@ -2320,6 +2320,7 @@
 
   nextEntityId();
   refreshFormSelects();
+  initTableColumnResizers();
   bindEvents();
   clearForm();
   renderList();
