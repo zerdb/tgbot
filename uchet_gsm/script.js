@@ -729,19 +729,22 @@
 
   // ==== Печать пустых путевых листов по водителю и автомобилям ====
   function updateWaybillCarSelectionCount() {
-    var box=$('blank-waybill-cars'),count=$('blank-waybill-car-count');
+    var box=$('blank-waybill-cars'),count=$('blank-waybill-car-count'),driverId=$('blank-waybill-driver').value;
     if(!box||!count)return;
     var visible=Array.prototype.slice.call(box.querySelectorAll('tr[data-car-row]')).filter(function(row){return row.style.display!=='none';});
     var selected=box.querySelectorAll('input[type="checkbox"]:checked').length;
-    count.textContent='Выбрано: '+selected+' · показано: '+visible.length+' из '+state.cars.length;
+    var total=state.cars.filter(function(car){return !driverId||String(car.driverId)===String(driverId);}).length;
+    count.textContent='Выбрано: '+selected+' · показано: '+visible.length+' из '+total;
   }
 
   function filterWaybillCars() {
-    var box=$('blank-waybill-cars'),field=$('blank-waybill-car-search');
+    var box=$('blank-waybill-cars'),field=$('blank-waybill-car-search'),driverId=$('blank-waybill-driver').value;
     if(!box||!field)return;
     var query=field.value.toLocaleLowerCase('ru').trim();
     box.querySelectorAll('tr[data-car-row]').forEach(function(row){
-      row.style.display=!query||row.dataset.search.indexOf(query)>=0?'':'none';
+      var car=state.cars.find(function(c){return String(c.id)===String(row.dataset.carId);});
+      var matchesDriver=!driverId||(car&&String(car.driverId)===String(driverId));
+      row.style.display=matchesDriver&&(!query||row.dataset.search.indexOf(query)>=0)?'':'none';
     });
     updateWaybillCarSelectionCount();
   }
@@ -757,7 +760,7 @@
     var selectedCars=Array.prototype.slice.call(carsBox.querySelectorAll('input:checked')).map(function(x){return String(x.value);});
     var sortedCars=state.cars.slice().sort(function(a,b){
       var an=String(a.name||''),bn=String(b.name||'');
-      var ad=(an.match(/\d+/g)||[]).join(''),bd=(bn.match(/\d+/g)||[]).join('');
+      var ad=(an.match(/\\d+/g)||[]).join(''),bd=(bn.match(/\\d+/g)||[]).join('');
       return ad.localeCompare(bd,'ru',{numeric:true})||an.localeCompare(bn,'ru',{numeric:true,sensitivity:'base'});
     });
     carsBox.innerHTML=sortedCars.length?'<table class="driver-waybill-table"><thead><tr><th class="select-col">✓</th><th>Автомобиль</th><th>Модель</th><th>Закреплённый водитель</th></tr></thead><tbody>'+sortedCars.map(function(c){
@@ -766,7 +769,7 @@
       var assigned=selectedDriver&&String(c.driverId)===String(selectedDriver);
       var checked=selectedCars.length?selectedCars.indexOf(String(c.id))>=0:!!assigned;
       var search=(String(c.name||'')+' '+String(model?model.name:'')+' '+String(assignedDriver?assignedDriver.name:'')).toLocaleLowerCase('ru');
-      return '<tr data-car-row data-search="'+esc(search)+'"><td class="select-col"><input type="checkbox" value="'+c.id+'"'+(checked?' checked':'')+' aria-label="Выбрать автомобиль '+esc(c.name)+'"></td><td class="car-number">'+esc(c.name)+'</td><td>'+esc(model?model.name:'Модель не указана')+'</td><td>'+esc(assignedDriver?assignedDriver.name:'—')+(assigned?'<small class="driver-waybill-car-assigned">Закреплён за выбранным водителем</small>':'')+'</td></tr>';
+      return '<tr data-car-row data-car-id="'+esc(c.id)+'" data-search="'+esc(search)+'"><td class="select-col"><input type="checkbox" value="'+c.id+'"'+(checked?' checked':'')+' aria-label="Выбрать автомобиль '+esc(c.name)+'"></td><td class="car-number">'+esc(c.name)+'</td><td>'+esc(model?model.name:'Модель не указана')+'</td><td>'+esc(assignedDriver?assignedDriver.name:'—')+(assigned?'<small class="driver-waybill-car-assigned">Закреплён за выбранным водителем</small>':'')+'</td></tr>';
     }).join('')+'</tbody></table>':'<div class="driver-waybill-empty">Сначала добавьте автомобили в справочник.</div>';
     var searchField=$('blank-waybill-car-search');
     if(searchField)searchField.value='';
@@ -776,9 +779,12 @@
         var car=state.cars.find(function(c){return String(c.id)===String(input.value);});
         input.checked=!!(id&&car&&String(car.driverId)===String(id));
       });
-      updateWaybillCarSelectionCount();
+      if(searchField)searchField.value='';
+      filterWaybillCars();
+      var noCars=!carsBox.querySelector('tr[data-car-row]:not([style*="display: none"])');
+      if(id&&noCars)showToast('За этим водителем автомобили не закреплены',true);
     };
-    updateWaybillCarSelectionCount();
+    filterWaybillCars();
   }
   function printDriverWaybills() {
     var driverId = $('blank-waybill-driver').value;
