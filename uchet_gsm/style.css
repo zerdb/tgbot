@@ -1701,35 +1701,3 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 #blank-waybill-cars .driver-waybill-table tbody tr{height:19px}
 #blank-waybill-cars .driver-waybill-table input[type="checkbox"]{width:12px;height:12px}
 #blank-waybill-cars .driver-waybill-table small{margin:0;line-height:1}
-
-
-/* Ручная настройка ширины столбцов таблиц */
-table th.table-column-resizable{position:relative}
-.table-column-resizer{position:absolute;z-index:5;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;touch-action:none;user-select:none}
-.table-column-resizer::after{content:"";position:absolute;top:20%;bottom:20%;left:3px;width:1px;background:transparent;transition:background .12s}
-table th.table-column-resizable:hover .table-column-resizer::after,
-.table-column-resizing .table-column-resizer::after{background:#9aafc1}
-body.table-column-resizing{cursor:col-resize!important;user-select:none!important}
-body.table-column-resizing *{cursor:col-resize!important;user-select:none!important}
-
-/* Более точная зона захвата границы столбца, как в Excel */
-table th.table-column-resizable{overflow:visible}
-.table-column-resizer{right:-5px;width:10px;z-index:10;cursor:col-resize;touch-action:none}
-.table-column-resizer::after{left:4px;width:2px;top:0;bottom:0;background:transparent}
-table th.table-column-resizable:hover .table-column-resizer::after{background:#7896ad}
-body.table-column-resizing{cursor:col-resize!important}
-body.table-column-resizing *{cursor:col-resize!important}
-
-
-/* Ручки изменения ширины столбцов: геометрия таблицы заранее фиксируется скриптом */
-table th.table-column-resizable{position:relative}
-.table-column-resizer{
-  position:absolute;top:0;right:-5px;bottom:0;width:10px;z-index:20;
-  display:block;cursor:col-resize;touch-action:none;user-select:none;
-}
-.table-column-resizer::after{
-  content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;
-  background:transparent;transition:background .12s;
-}
-table th.table-column-resizable:hover .table-column-resizer::after{background:#7896ad}
-body.table-column-resizing,body.table-column-resizing *{cursor:col-resize!important;user-select:none!important}
