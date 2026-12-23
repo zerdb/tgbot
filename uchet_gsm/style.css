@@ -1580,67 +1580,6 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 }
 
 
-/* Отдельный эксперимент распознавания через Routeway AI */
-.btn-routeway {
-  color:#fff;
-  background:#6d68a8;
-  border-color:#5e5998;
-}
-.btn-routeway:hover { background:#57528e; border-color:#4d487f; }
-.btn-routeway:disabled { opacity:.5; cursor:not-allowed; }
-.routeway-privacy-note {
-  margin:7px 0 0;
-  color:#8a6540;
-  font-size:11px;
-}
-.routeway-results { margin:0 0 15px; }
-.routeway-result-card {
-  margin:0 0 10px;
-  padding:12px 14px;
-  background:#fbfaff;
-  border:1px solid #dcd9ee;
-  border-radius:8px;
-}
-.routeway-result-card h3 { margin:0 0 9px; color:#514b83; font-size:14px; }
-.routeway-result-grid {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:6px 12px;
-}
-.routeway-result-field {
-  min-width:0;
-  padding:5px 7px;
-  background:#fff;
-  border:1px solid #e8e5f2;
-  border-radius:5px;
-}
-.routeway-result-field b {
-  display:block;
-  margin-bottom:2px;
-  color:#68788a;
-  font-size:10px;
-  font-weight:600;
-}
-.routeway-result-field span {
-  display:block;
-  overflow-wrap:anywhere;
-  font-size:12px;
-}
-.routeway-result-card details { margin-top:8px; color:#64798c; font-size:11px; }
-.routeway-result-card pre {
-  max-height:220px;
-  overflow:auto;
-  padding:8px;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  background:#f2f1f8;
-  border-radius:5px;
-}
-@media (max-width:760px) {
-  .routeway-result-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-
-
 /* Отдельная кнопка эксперимента Google Gemini */
 .btn-gemini {
   background: #e8f0fe;
