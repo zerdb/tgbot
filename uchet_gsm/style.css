@@ -2014,3 +2014,58 @@ textarea,
     line-height:1.08;
   }
 }
+
+
+/* Единая компактная высота фильтров во всех разделах приложения */
+@media screen {
+  .filters,
+  .repair-filters,
+  .driver-waybill-list-tools,
+  .custom-range,
+  .dashboard-period-control {
+    gap:6px;
+  }
+  .filters input,
+  .filters select,
+  .repair-filters input,
+  .repair-filters select,
+  .driver-waybill-list-tools input,
+  .driver-waybill-list-tools select,
+  .custom-range input,
+  .custom-range select,
+  .dashboard-period-control input,
+  .dashboard-period-control select {
+    min-height:29px !important;
+    height:29px;
+    padding:4px 8px !important;
+    font-size:12px !important;
+    line-height:1.2;
+    box-sizing:border-box;
+  }
+  .filters button,
+  .repair-filters button,
+  .driver-waybill-list-tools button,
+  .custom-range button,
+  .dashboard-period-control button,
+  .period-btns .period-btn {
+    min-height:27px !important;
+    height:27px;
+    padding:3px 8px !important;
+    font-size:11px !important;
+    line-height:1.2;
+    box-sizing:border-box;
+  }
+  .filters label,
+  .repair-filters label,
+  .custom-range label {
+    gap:4px;
+    font-size:11px !important;
+    line-height:1.2;
+  }
+  .driver-waybill-list-tools {
+    margin:6px 0;
+  }
+  .dashboard-period-control {
+    gap:3px;
+  }
+}
