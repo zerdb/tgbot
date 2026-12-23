@@ -20,7 +20,28 @@
     <button class="tab-btn" data-tab="report" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="M8 16v-5h3v5M14 16V7h3v9"/></svg></span><span>Отчёты</span></button>
     <button class="tab-btn" data-tab="dicts" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span><span>Справочники</span></button>
   </nav>
-  <div class="app-nav-footer"><button class="tab-btn" data-tab="help" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.4-1.9 3"/><path d="M12 17.5h.01"/></svg></span><span>Справка</span></button><span class="app-local-status"><i></i>Локальные данные</span></div>
+  <div class="app-nav-footer"><button class="tab-btn" data-tab="help" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1.1-1.9 1.4-1.9 3"/><path d="M12 17.5h.01"/></svg></span><span>Справка</span></button>
+    <div class="theme-lab-wrap">
+      <button id="theme-lab-toggle" class="tab-btn theme-lab-toggle" type="button" aria-expanded="false" aria-controls="theme-lab-panel">
+        <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3c0-4.7-4-8.5-9-8.5Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg></span>
+        <span>Эксперимент</span>
+      </button>
+      <div id="theme-lab-panel" class="theme-lab-panel" hidden>
+        <div class="theme-lab-heading">
+          <div><strong>Варианты оформления</strong><small>Мгновенный предпросмотр</small></div>
+          <button id="theme-lab-close" class="theme-lab-close" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <div class="theme-lab-options">
+          <button type="button" class="theme-choice" data-theme-choice="fluent"><span class="theme-swatch theme-swatch-fluent"></span><span><strong>Fluent</strong><small>Текущий стиль</small></span><span class="theme-choice-check">✓</span></button>
+          <button type="button" class="theme-choice" data-theme-choice="blue"><span class="theme-swatch theme-swatch-blue"></span><span><strong>Классический синий</strong><small>Выразительные голубые акценты</small></span><span class="theme-choice-check">✓</span></button>
+          <button type="button" class="theme-choice" data-theme-choice="graphite"><span class="theme-swatch theme-swatch-graphite"></span><span><strong>Графит</strong><small>Тёмная панель, светлая рабочая область</small></span><span class="theme-choice-check">✓</span></button>
+          <button type="button" class="theme-choice" data-theme-choice="green"><span class="theme-swatch theme-swatch-green"></span><span><strong>Спокойный зелёный</strong><small>Мягкие природные оттенки</small></span><span class="theme-choice-check">✓</span></button>
+          <button type="button" class="theme-choice" data-theme-choice="sand"><span class="theme-swatch theme-swatch-sand"></span><span><strong>Тёплый песочный</strong><small>Светлая кремовая палитра</small></span><span class="theme-choice-check">✓</span></button>
+        </div>
+        <div class="theme-lab-foot">Выбор сохраняется в этом браузере. Можно переключаться в любой момент.</div>
+      </div>
+    </div>
+    <span class="app-local-status"><i></i>Локальные данные</span></div>
 </header>
 
 <main>
