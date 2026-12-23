@@ -1781,7 +1781,7 @@
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
         var geminiNumber=String(geminiData.number||'').trim();
-        if(!geminiNumber){
+        if(!/^ПЛ-\d{4}-\d{6}$/.test(geminiNumber)){
           try{
             var numberCrop=crops.find(function(c){return c.key==='number';});
             if(numberCrop){var nr=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await imageToDataUrl(numberCrop.src)})},90000);var nd=await nr.json();if(!nr.ok)throw new Error(nd.detail||'Gemini не смог прочитать номер.');geminiNumber=String(nd.number||'').trim();if(nd.raw)geminiData.numberRaw=nd.raw;}
