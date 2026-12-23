@@ -196,6 +196,44 @@ def gemini_health() -> dict[str, Any]:
     }
 
 
+@app.post("/gemini/recognize-number")
+def recognize_waybill_number_with_gemini(payload: ImagePayload) -> dict[str, Any]:
+    api_key = get_gemini_key()
+    if not api_key:
+        raise HTTPException(status_code=400, detail="Не найден API-ключ Gemini.")
+    image_data = payload.image.strip()
+    if not image_data.startswith("data:image/") or "," not in image_data:
+        raise HTTPException(status_code=400, detail="Ожидалось изображение в формате data:image/...;base64,...")
+    header, encoded = image_data.split(",", 1)
+    mime_type = header[5:].split(";", 1)[0].strip()
+    if mime_type not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        raise HTTPException(status_code=400, detail="Gemini: неподдерживаемый формат изображения.")
+    prompt = ("Это отдельная увеличенная вырезка с номером путевого листа. Прочитай только напечатанный или вписанный номер. "
+              "Верни JSON с ключами number и raw. number: если виден номер, верни только цифры года и порядкового номера, "
+              "например 2026000123; raw: точная строка как прочитана. Не путай 0 и О, 1 и I, 3 и З; "
+              "сохраняй все нули и все цифры. Если часть номера неразборчива, верни прочитанные символы в raw и null в number. "
+              "Не придумывай цифры и не возвращай пояснения.")
+    request_body = {"contents": [{"role": "user", "parts": [{"text": prompt}, {"inlineData": {"mimeType": mime_type, "data": encoded}}]}],
+                    "generationConfig": {"temperature": 0, "maxOutputTokens": 200, "responseMimeType": "application/json"}}
+    request = urllib.request.Request(GEMINI_API_URL, data=json.dumps(request_body).encode("utf-8"),
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace")[:1200]
+        raise HTTPException(status_code=502, detail=f"Gemini API вернул HTTP {exc.code}: {details}")
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise HTTPException(status_code=502, detail=f"Gemini не смог распознать номер: {exc}")
+    try:
+        raw = "\\n".join(str(part.get("text", "")) for part in result["candidates"][0]["content"]["parts"] if isinstance(part, dict)).strip()
+        cleaned = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", raw, flags=re.IGNORECASE)
+        data = json.loads(cleaned)
+        return {"number": data.get("number"), "raw": data.get("raw") or raw}
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        return {"number": None, "raw": raw if "raw" in locals() else ""}
+
+
 @app.post("/gemini/recognize")
 def recognize_with_gemini(payload: ImagePayload) -> dict[str, Any]:
     api_key = get_gemini_key()
