@@ -1926,3 +1926,14 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 @media screen and (max-width:1000px) and (min-width:701px){
   #screen-list .dashboard-stats{width:max-content;grid-template-columns:repeat(4,minmax(112px,160px))}
 }
+
+
+/* Выбор периода статистики журнала */
+#screen-list .dashboard-period-control{display:flex;flex-direction:column;gap:4px;align-self:center;min-width:170px;margin-left:12px;color:var(--fluent-muted,#666);font-size:11px;font-weight:600}
+#screen-list .dashboard-period-control select{width:100%;min-height:36px;padding:7px 28px 7px 10px;border:1px solid var(--fluent-border,#d1d1d1);border-radius:6px;background:#fff;color:var(--fluent-text,#242424);font:inherit;font-size:12px;font-weight:500}
+@media screen and (max-width:1000px) and (min-width:701px){
+  #screen-list .dashboard-period-control{margin-left:0;align-self:flex-start;width:220px}
+}
+@media screen and (max-width:700px){
+  #screen-list .dashboard-period-control{margin:0;width:100%;align-self:stretch}
+}
