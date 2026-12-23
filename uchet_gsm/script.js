@@ -1564,9 +1564,16 @@
     if(label)label.textContent=message;
     el.classList.toggle('is-working',!!working);
     el.classList.toggle('is-done',!working&&/^Готово:/.test(message));
-    var match=message.match(/(?:Страница|Обработано страниц:)\s*(\d+)\s*из\s*(\d+)/i);
+    var pageMatch=message.match(/Страница\s*(\d+)\s*из\s*(\d+)/i);
+    var doneMatch=message.match(/Обработано страниц:\s*(\d+)\s*из\s*(\d+)/i);
     var value=working?8:100;
-    if(match)value=Math.max(2,Math.min(99,Math.round(Number(match[1])/Math.max(1,Number(match[2]))*100)));
+    if(doneMatch)value=Math.min(99,Math.round(Number(doneMatch[1])/Math.max(1,Number(doneMatch[2]))*100));
+    else if(pageMatch){
+      var pageIndex=Number(pageMatch[1])-1,pageTotal=Math.max(1,Number(pageMatch[2]));
+      var phase=/единое распознавание/i.test(message)?.72:/подготавливаем области/i.test(message)?.12:.35;
+      value=Math.max(3,Math.min(98,Math.round((pageIndex+phase)/pageTotal*100)));
+    }else if(/Подготовка файла/i.test(message))value=5;
+    else if(/Подключаемся/i.test(message))value=2;
     if(!working&&!/^Готово:/.test(message))value=0;
     if(fill)fill.style.width=value+'%';
     if(percent)percent.textContent=value+'%';
@@ -1793,9 +1800,10 @@
     saveImportRegions();
     var button=$('btn-import-recognize');importRecords=[];$('import-results').innerHTML='';$('import-confirm-wrap').style.display='none';
     button.disabled=true;button.textContent='Распознаём…';
-    scrollImportSection('import-progress');
     try{
-      importStatus('Подключаемся к локальному OCR…',true);await new Promise(function(resolve){requestAnimationFrame(resolve);});
+      importStatus('Подключаемся к локальному OCR…',true);
+      scrollImportSection('import-progress');
+      await new Promise(function(resolve){requestAnimationFrame(resolve);});
       if(!await localOcrHealth())throw new Error('Локальный OCR не запущен. Запустите start.bat и повторите распознавание.');
       var totalPages=0,donePages=0;
       for(var i=0;i<files.length;i++){
