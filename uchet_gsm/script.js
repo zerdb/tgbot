@@ -2059,7 +2059,7 @@
     var themeClose=$('theme-lab-close');
     var themeChoices=document.querySelectorAll('[data-theme-choice]');
     function applyPreviewTheme(name){
-      var allowed=['fluent','blue','graphite','green','sand'];
+      var allowed=['fluent','blue','graphite','green','sand','night','teal','lavender'];
       var theme=allowed.indexOf(name)>=0?name:'fluent';
       document.body.setAttribute('data-theme',theme);
       try{localStorage.setItem('uchetGsmThemePreviewV1',theme);}catch(e){}
