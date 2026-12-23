@@ -4,33 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261222-restore-before-column-resize">
+<link rel="stylesheet" href="style.css?v=20261223-fluent-shell">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
 
 <header class="app-header no-print">
-  <h1>Учёт путевых листов и ГСМ</h1>
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="list" type="button"><span class="tab-icon" aria-hidden="true">📋</span>Журнал</button>
-    <button class="tab-btn" data-tab="import"><span class="tab-icon" aria-hidden="true">📥</span>Импорт <span class="beta-badge">БЕТА</span></button>
-    <button class="tab-btn" data-tab="waybill-print" type="button"><span class="tab-icon" aria-hidden="true">🖨️</span>Печать</button>
-    <button class="tab-btn" data-tab="repairs" type="button"><span class="tab-icon" aria-hidden="true">🔧</span>Ремонт</button>
-    <button class="tab-btn" data-tab="report" type="button"><span class="tab-icon" aria-hidden="true">📊</span>Отчёты</button>
-    <button class="tab-btn" data-tab="dicts" type="button"><span class="tab-icon" aria-hidden="true">📚</span>Справочники</button>
-    <button class="tab-btn" data-tab="help" type="button"><span class="tab-icon" aria-hidden="true">❔</span>Справка</button>
+  <div class="app-brand"><span class="app-brand-mark" aria-hidden="true">▦</span><span>Учёт автопарка</span></div>
+  <div class="app-nav-caption">РАБОЧЕЕ МЕСТО</div>
+  <nav class="tabs" aria-label="Основная навигация">
+    <button class="tab-btn active" data-tab="list" type="button"><span class="tab-icon" aria-hidden="true">▤</span><span>Журнал</span></button>
+    <button class="tab-btn" data-tab="import" type="button"><span class="tab-icon" aria-hidden="true">⇧</span><span>Импорт</span><span class="beta-badge">БЕТА</span></button>
+    <button class="tab-btn" data-tab="waybill-print" type="button"><span class="tab-icon" aria-hidden="true">▣</span><span>Печать</span></button>
+    <button class="tab-btn" data-tab="repairs" type="button"><span class="tab-icon" aria-hidden="true">⌁</span><span>Ремонт</span></button>
+    <button class="tab-btn" data-tab="report" type="button"><span class="tab-icon" aria-hidden="true">▥</span><span>Отчёты</span></button>
+    <button class="tab-btn" data-tab="dicts" type="button"><span class="tab-icon" aria-hidden="true">▦</span><span>Справочники</span></button>
   </nav>
+  <div class="app-nav-footer"><button class="tab-btn" data-tab="help" type="button"><span class="tab-icon" aria-hidden="true">?</span><span>Справка</span></button><span class="app-local-status"><i></i>Локальные данные</span></div>
 </header>
 
 <main>
   <!-- СПИСОК -->
   <section class="screen active" id="screen-list">
+    <div class="page-heading">
+      <div><div class="page-eyebrow">УПРАВЛЕНИЕ АВТОПАРКОМ</div><h2 class="page-title">Журнал путевых листов</h2><p class="page-subtitle">Поездки, пробег и контроль расхода топлива</p></div>
+      <button id="btn-add-list" class="btn-primary list-add-button" type="button"><span class="button-plus">＋</span> Новая запись</button>
+    </div>
+    <div class="dashboard-stats no-print" aria-label="Сводные показатели">
+      <div class="dashboard-stat"><span class="dashboard-stat-icon">▤</span><div><span class="dashboard-stat-label">Путевых листов</span><strong id="dash-waybills">0</strong></div></div>
+      <div class="dashboard-stat"><span class="dashboard-stat-icon">▣</span><div><span class="dashboard-stat-label">Автомобилей</span><strong id="dash-cars">0</strong></div></div>
+      <div class="dashboard-stat"><span class="dashboard-stat-icon">↗</span><div><span class="dashboard-stat-label">Пробег за месяц</span><strong id="dash-distance">0 км</strong></div></div>
+      <div class="dashboard-stat"><span class="dashboard-stat-icon">◉</span><div><span class="dashboard-stat-label">Расход газа за месяц</span><strong id="dash-fuel">0 л</strong></div></div>
+    </div>
     <div class="filters no-print">
-      <button id="btn-add-list" class="btn-success list-add-button" type="button">+ Новая запись</button>
       <input type="search" id="filter-search" placeholder="Поиск по водителю, машине, маршруту">
       <label>Дата с: <input type="date" id="filter-from"></label>
       <label>Дата по: <input type="date" id="filter-to"></label>
-      <button id="btn-clear-filters" type="button">Очистить фильтры</button>
+      <button id="btn-clear-filters" type="button">Сбросить</button>
       <button id="btn-print-list" type="button">Печать списка</button>
     </div>
     <h2 class="print-title">Журнал путевых листов</h2>
