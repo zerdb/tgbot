@@ -2058,7 +2058,7 @@
     var themePanel=$('theme-lab-panel');
     var themeClose=$('theme-lab-close');
     var themeChoices=document.querySelectorAll('[data-theme-choice]');
-    var allowedPreviewThemes=['fluent','blue','graphite','green','sand','night','teal','lavender','ocean','burgundy','emerald','rose','plum','slate','mint','copper','arctic','cherry'];
+    var allowedPreviewThemes=["fluent","blue","graphite","green","sand","night","teal","lavender","ocean","burgundy","emerald","rose","plum","slate","mint","copper","arctic","cherry","sunset","cobalt","violet","crimson","olive","lemon","aqua","steel","mocha","coral","indigo","forest","ice","charcoal","gold","sky","magenta"];
     var savedPreviewTheme='fluent';
     try{savedPreviewTheme=localStorage.getItem('uchetGsmThemePreviewV1')||'fluent';}catch(e){}
     if(allowedPreviewThemes.indexOf(savedPreviewTheme)<0)savedPreviewTheme='fluent';
