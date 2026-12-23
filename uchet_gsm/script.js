@@ -2058,34 +2058,56 @@
     var themePanel=$('theme-lab-panel');
     var themeClose=$('theme-lab-close');
     var themeChoices=document.querySelectorAll('[data-theme-choice]');
-    function applyPreviewTheme(name){
-      var allowed=['fluent','blue','graphite','green','sand','night','teal','lavender','ocean','burgundy','emerald','rose','plum','slate','mint','copper','arctic','cherry'];
-      var theme=allowed.indexOf(name)>=0?name:'fluent';
+    var allowedPreviewThemes=['fluent','blue','graphite','green','sand','night','teal','lavender','ocean','burgundy','emerald','rose','plum','slate','mint','copper','arctic','cherry'];
+    var savedPreviewTheme='fluent';
+    try{savedPreviewTheme=localStorage.getItem('uchetGsmThemePreviewV1')||'fluent';}catch(e){}
+    if(allowedPreviewThemes.indexOf(savedPreviewTheme)<0)savedPreviewTheme='fluent';
+    function paintPreviewTheme(name){
+      var theme=allowedPreviewThemes.indexOf(name)>=0?name:'fluent';
       document.body.setAttribute('data-theme',theme);
-      try{localStorage.setItem('uchetGsmThemePreviewV1',theme);}catch(e){}
       themeChoices.forEach(function(choice){
         var selected=choice.getAttribute('data-theme-choice')===theme;
         choice.classList.toggle('active',selected);
         choice.setAttribute('aria-pressed',selected?'true':'false');
       });
+      var classicButton=$('theme-classic-button');
+      if(classicButton)classicButton.classList.toggle('active',theme==='fluent');
     }
-    var savedPreviewTheme='fluent';
-    try{savedPreviewTheme=localStorage.getItem('uchetGsmThemePreviewV1')||'fluent';}catch(e){}
-    applyPreviewTheme(savedPreviewTheme);
+    function commitPreviewTheme(name){
+      var theme=allowedPreviewThemes.indexOf(name)>=0?name:'fluent';
+      savedPreviewTheme=theme;
+      paintPreviewTheme(theme);
+      try{localStorage.setItem('uchetGsmThemePreviewV1',theme);}catch(e){}
+    }
+    paintPreviewTheme(savedPreviewTheme);
+    var classicButton=$('theme-classic-button');
+    if(classicButton)classicButton.addEventListener('click',function(){commitPreviewTheme('fluent');});
     if(themeToggle&&themePanel){
       themeToggle.addEventListener('click',function(){
         var open=themePanel.hidden;
         themePanel.hidden=!open;
         themeToggle.setAttribute('aria-expanded',open?'true':'false');
+        if(!open)paintPreviewTheme(savedPreviewTheme);
       });
       if(themeClose)themeClose.addEventListener('click',function(){
+        paintPreviewTheme(savedPreviewTheme);
         themePanel.hidden=true;themeToggle.setAttribute('aria-expanded','false');
       });
       themeChoices.forEach(function(choice){
-        choice.addEventListener('click',function(){applyPreviewTheme(choice.getAttribute('data-theme-choice'));});
+        var themeName=choice.getAttribute('data-theme-choice');
+        choice.addEventListener('pointerenter',function(){paintPreviewTheme(themeName);});
+        choice.addEventListener('focus',function(){paintPreviewTheme(themeName);});
+        choice.addEventListener('click',function(){commitPreviewTheme(themeName);});
+      });
+      themePanel.addEventListener('pointerleave',function(){paintPreviewTheme(savedPreviewTheme);});
+      themePanel.addEventListener('focusout',function(){
+        if(!themePanel.contains(document.activeElement))paintPreviewTheme(savedPreviewTheme);
       });
       document.addEventListener('keydown',function(e){
-        if(e.key==='Escape'&&!themePanel.hidden){themePanel.hidden=true;themeToggle.setAttribute('aria-expanded','false');}
+        if(e.key==='Escape'&&!themePanel.hidden){
+          paintPreviewTheme(savedPreviewTheme);
+          themePanel.hidden=true;themeToggle.setAttribute('aria-expanded','false');
+        }
       });
     }
 
