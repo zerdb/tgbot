@@ -1991,11 +1991,17 @@ textarea,
     white-space:nowrap;
   }
   #screen-waybill-print .driver-waybill-table input[type="checkbox"] {
-    width:15px;
-    height:15px;
-    margin:0;
+    width:15px !important;
+    min-width:15px !important;
+    height:15px !important;
+    min-height:15px !important;
+    padding:0 !important;
+    margin:0 !important;
     vertical-align:middle;
     cursor:pointer;
+  }
+  #screen-waybill-print .driver-waybill-table tbody tr {
+    height:auto !important;
   }
   #screen-waybill-print .driver-waybill-table small {
     display:block;
