@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261223-progress-at-bottom">
+<link rel="stylesheet" href="style.css?v=20261223-remove-import-progress">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -224,10 +224,6 @@
     <div id="import-confirm-wrap" class="card import-confirm" style="display:none;">
       <p>Проверьте каждую карточку и исправьте сомнительные значения. В журнал попадут только отмеченные записи с заполненными обязательными полями.</p>
       <button type="button" id="btn-import-commit" class="btn-success">Добавить отмеченные в журнал</button>
-    </div>
-    <div id="import-progress" class="import-progress" hidden aria-live="polite">
-      <div class="import-progress-head"><span id="import-progress-label">Ожидает распознавания</span><strong id="import-progress-percent">0%</strong></div>
-      <div class="import-progress-track" id="import-progress-bar" role="progressbar" aria-label="Прогресс локального распознавания" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="import-progress-fill"></span></div>
     </div>
   </section>
 
