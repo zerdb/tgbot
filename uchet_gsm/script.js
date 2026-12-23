@@ -1494,6 +1494,11 @@
         fieldLines[range.key].push({text:line.text,confidence:line.confidence,box:box});
       }else unassignedLines.push(line);
     });
+    // В локальном OCR в область номера иногда попадает подпись рядом с ним
+    // (например: «№ ПЛ-2026-000003 от»). Берём только буквальный полный номер;
+    // цифры/буквы не исправляем и недостающие части не восстанавливаем.
+    var exactNumberMatch=String(values.number||'').match(/ПЛ-\\d{4}-\\d{6}/);
+    if(exactNumberMatch)values.number=exactNumberMatch[0];
     return {values:values,text:result.text||'',fieldLines:fieldLines,unassignedLines:unassignedLines};
   }
   function normalizeOcrText(value){
