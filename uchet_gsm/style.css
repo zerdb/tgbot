@@ -1943,7 +1943,7 @@ textarea,
 }
 
 
-/* Таблица под заголовком «Автомобили для печати» — те же правила, что у истории ремонтов */
+/* Таблица «Автомобили для печати»: плотность строк как в истории ремонтов */
 @media screen {
   #screen-waybill-print .driver-waybill-table {
     width:100%;
@@ -1951,7 +1951,7 @@ textarea,
     border-collapse:collapse;
     background:#fff;
     font-size:13px;
-    line-height:normal;
+    line-height:1.08 !important;
   }
   #screen-waybill-print .driver-waybill-table th,
   #screen-waybill-print .driver-waybill-table td {
@@ -1965,6 +1965,15 @@ textarea,
     background:#e4eff7;
     font-weight:700;
     white-space:nowrap;
+    padding-top:2px !important;
+    padding-bottom:2px !important;
+    line-height:1.08 !important;
+  }
+  #screen-waybill-print .driver-waybill-table tbody td {
+    padding-top:1px !important;
+    padding-bottom:1px !important;
+    line-height:1.08 !important;
+    vertical-align:middle !important;
   }
   #screen-waybill-print .driver-waybill-table tbody tr:nth-child(even) td {
     background:#f6f9fc;
@@ -1990,12 +1999,8 @@ textarea,
   }
   #screen-waybill-print .driver-waybill-table small {
     display:block;
-    margin-top:2px;
+    margin-top:1px;
     font-size:10px;
+    line-height:1.08;
   }
-}
-@media(max-width:600px) {
-  #screen-waybill-print .driver-waybill-table { font-size:11px; }
-  #screen-waybill-print .driver-waybill-table th,
-  #screen-waybill-print .driver-waybill-table td { padding:4px 5px; }
 }
