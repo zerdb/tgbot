@@ -1923,3 +1923,27 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   animation:gemini-progress-flow 1.1s linear infinite;
 }
 #import-progress.is-done .import-progress-track span{background:#2e8b57;animation:none}
+
+
+/* Курсор: рука на интерактивных элементах, обычная мышь на фоне и тексте */
+button,
+a,
+[role="button"],
+[onclick],
+[tabindex]:not([tabindex="-1"]),
+summary,
+select,
+input[type="checkbox"],
+input[type="radio"],
+label[for],
+.tab-btn,
+.period-btn,
+.dict-list li,
+tbody tr[onclick] {
+  cursor:pointer;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+[contenteditable="true"] {
+  cursor:text;
+}
