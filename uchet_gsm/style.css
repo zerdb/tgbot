@@ -2167,3 +2167,94 @@ textarea,
 @media screen and (max-width:700px){
   .theme-lab-panel{left:12px;right:12px;bottom:12px;width:auto;max-width:360px}
 }
+
+
+/* Дополнительные темы и контрастная навигация экспериментальных палитр.
+   Классическая тема Fluent намеренно не переопределяется. */
+.theme-swatch-night{background:linear-gradient(135deg,#182b4b 0 48%,#4b91df 49% 100%)}
+.theme-swatch-teal{background:linear-gradient(135deg,#e6f5f3 0 48%,#087e83 49% 100%)}
+.theme-swatch-lavender{background:linear-gradient(135deg,#f1edfa 0 48%,#7660ad 49% 100%)}
+@media screen{
+  body[data-theme="night"]{
+    --fluent-accent:#397fc9;--fluent-accent-hover:#2b6caf;--fluent-accent-soft:#eaf2fb;
+    --fluent-line:#d5dfeb;--fluent-canvas:#f1f4f8;--blue:#397fc9;--blue-dark:#2b6caf;--blue-soft:#eaf2fb
+  }
+  body[data-theme="teal"]{
+    --fluent-accent:#087e83;--fluent-accent-hover:#06676b;--fluent-accent-soft:#e6f5f3;
+    --fluent-line:#cde4e1;--fluent-canvas:#f1f7f6;--blue:#087e83;--blue-dark:#06676b;--blue-soft:#e6f5f3;--green:#287d68
+  }
+  body[data-theme="lavender"]{
+    --fluent-accent:#7660ad;--fluent-accent-hover:#624d96;--fluent-accent-soft:#f1edfa;
+    --fluent-line:#ded7ef;--fluent-canvas:#f6f4fa;--blue:#7660ad;--blue-dark:#624d96;--blue-soft:#f1edfa;--green:#54836e
+  }
+  body[data-theme="night"] .app-header{background:#182b4b;border-right-color:#2d4262}
+  body[data-theme="night"] .app-brand{color:#fff}
+  body[data-theme="night"] .app-nav-caption,body[data-theme="night"] .app-local-status{color:#c3d2e6}
+  body[data-theme="night"] .app-nav-footer{border-top-color:#405572}
+  body[data-theme="night"] .app-local-status i{background:#70c18b}
+  body[data-theme="teal"] .app-header{background:#e5f2f0;border-right-color:#c7dfdc}
+  body[data-theme="lavender"] .app-header{background:#eeeaf7;border-right-color:#d9d1e9}
+
+  /* Все альтернативные темы: текст навигации всегда контрастный, активный пункт выделен заливкой. */
+  body[data-theme="blue"] .app-header .tab-btn,
+  body[data-theme="green"] .app-header .tab-btn,
+  body[data-theme="sand"] .app-header .tab-btn,
+  body[data-theme="teal"] .app-header .tab-btn,
+  body[data-theme="lavender"] .app-header .tab-btn{
+    color:#30343b!important;background:transparent!important;border:1px solid transparent!important;
+    box-shadow:none!important;font-weight:550
+  }
+  body[data-theme="graphite"] .app-header .tab-btn,
+  body[data-theme="night"] .app-header .tab-btn{
+    color:#f1f4f8!important;background:transparent!important;border:1px solid transparent!important;
+    box-shadow:none!important;font-weight:550
+  }
+  body[data-theme="blue"] .app-header .tab-btn:hover,
+  body[data-theme="green"] .app-header .tab-btn:hover,
+  body[data-theme="sand"] .app-header .tab-btn:hover,
+  body[data-theme="teal"] .app-header .tab-btn:hover,
+  body[data-theme="lavender"] .app-header .tab-btn:hover{
+    color:#17191c!important;background:#fff!important;border-color:var(--fluent-line)!important
+  }
+  body[data-theme="graphite"] .app-header .tab-btn:hover,
+  body[data-theme="night"] .app-header .tab-btn:hover{
+    color:#fff!important;background:#ffffff20!important;border-color:#ffffff30!important
+  }
+  body[data-theme="blue"] .app-header .tab-btn.active,
+  body[data-theme="green"] .app-header .tab-btn.active,
+  body[data-theme="sand"] .app-header .tab-btn.active,
+  body[data-theme="teal"] .app-header .tab-btn.active,
+  body[data-theme="lavender"] .app-header .tab-btn.active{
+    color:#fff!important;background:var(--fluent-accent)!important;border-color:var(--fluent-accent)!important;
+    box-shadow:none!important;font-weight:700
+  }
+  body[data-theme="graphite"] .app-header .tab-btn.active,
+  body[data-theme="night"] .app-header .tab-btn.active{
+    color:#fff!important;background:var(--fluent-accent)!important;border-color:var(--fluent-accent)!important;
+    box-shadow:none!important;font-weight:700
+  }
+  body[data-theme="blue"] .app-header .tab-btn .tab-icon,
+  body[data-theme="green"] .app-header .tab-btn .tab-icon,
+  body[data-theme="sand"] .app-header .tab-btn .tab-icon,
+  body[data-theme="teal"] .app-header .tab-btn .tab-icon,
+  body[data-theme="lavender"] .app-header .tab-btn .tab-icon{color:inherit!important}
+  body[data-theme="graphite"] .app-header .tab-btn .tab-icon,
+  body[data-theme="night"] .app-header .tab-btn .tab-icon{color:inherit!important}
+  body[data-theme="night"] .card>h2,body[data-theme="night"] .card>h3,
+  body[data-theme="teal"] .card>h2,body[data-theme="teal"] .card>h3,
+  body[data-theme="lavender"] .card>h2,body[data-theme="lavender"] .card>h3{
+    background:var(--fluent-accent-soft);border-color:var(--fluent-line);border-left-color:var(--fluent-accent);color:var(--ink)
+  }
+  body[data-theme="night"] .filters,body[data-theme="teal"] .filters,body[data-theme="lavender"] .filters{
+    background:var(--fluent-accent-soft);border-color:var(--fluent-line)
+  }
+  body[data-theme="night"] thead th,body[data-theme="teal"] thead th,body[data-theme="lavender"] thead th{
+    background:var(--fluent-accent-soft);color:var(--ink)
+  }
+  body[data-theme="night"] .btn-primary,body[data-theme="teal"] .btn-primary,body[data-theme="lavender"] .btn-primary{
+    background:var(--fluent-accent);border-color:var(--fluent-accent)
+  }
+  body[data-theme="night"] .tab-btn.active{background:#397fc9!important}
+  body[data-theme="teal"] .tab-btn.active{background:#087e83!important}
+  body[data-theme="lavender"] .tab-btn.active{background:#7660ad!important}
+}
