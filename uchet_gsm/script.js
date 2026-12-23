@@ -1531,15 +1531,20 @@
   function normalizeWaybillNumber(value,dateValue){
     var raw=String(value||'').toLocaleUpperCase('ru').replace(/Ё/g,'Е').replace(/[ОO]/g,'0').replace(/[ЗЗ]/g,'3').replace(/[ІI|]/g,'1');
     var groups=raw.match(/[0-9]+/g)||[],year='',serial='';
-    for(var i=0;i<groups.length;i++)if(/^20\\d{2}$/.test(groups[i])){year=groups[i];for(var j=i+1;j<groups.length;j++)if(groups[j].length){serial+=groups[j];}break;}
+    for(var i=0;i<groups.length;i++){
+      if(/^20\d{2}$/.test(groups[i])){
+        year=groups[i];
+        for(var j=i+1;j<groups.length;j++)if(groups[j].length)serial+=groups[j];
+        break;
+      }
+    }
     if(!year){
       var digits=groups.join('');
-      var yearFromDate=String(dateValue||'').match(/(?:^|[^0-9])(20\\d{2})(?:[^0-9]|$)/);
-      if(!yearFromDate&&/^20\\d{2}-/.test(String(dateValue||'')))yearFromDate=String(dateValue).match(/^(20\\d{2})-/);
+      var yearFromDate=String(dateValue||'').match(/(?:^|[^0-9])(20\d{2})(?:[^0-9]|$)/);
       if(yearFromDate&&digits){year=yearFromDate[1];serial=digits.replace(new RegExp('^'+year),'');}
     }
     if(!year||!serial)return '';
-    serial=serial.replace(/^0+(?=\\d)/,'')||'0';
+    serial=serial.replace(/^0+(?=\d)/,'')||'0';
     return 'ПЛ-'+year+'-'+serial.padStart(6,'0');
   }
   function importGuessesFromRegions(values){
