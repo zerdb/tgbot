@@ -805,7 +805,7 @@
     var driver = state.drivers.find(function(d){return String(d.id)===String(driverId);});
     var carIds = Array.prototype.slice.call($('blank-waybill-cars').querySelectorAll('input:checked')).map(function(x){return String(x.value);});
     var cars = state.cars.filter(function(c){return carIds.indexOf(String(c.id))>=0;});
-    var number = $('blank-waybill-number').value.trim(), from = $('blank-waybill-from').value, to = $('blank-waybill-to').value;
+    var from = $('blank-waybill-from').value, to = $('blank-waybill-to').value;
     if (!driver) { showToast('Выберите водителя', true); return; }
     if (!cars.length) { showToast('Отметьте хотя бы один автомобиль', true); return; }
     if (from && to && from > to) { showToast('Дата начала срока действия позже даты окончания', true); return; }
