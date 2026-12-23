@@ -1466,6 +1466,10 @@
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Ошибка дополнительного распознавания чисел.');
     return (result.lines||[]).map(function(line){return {text:line.text,confidence:line.confidence};});
   }
+  function extractExactWaybillNumber(value){
+    var match=String(value||'').toUpperCase().match(/ПЛ-\d{4}-\d{6}/);
+    return match?match[0]:'';
+  }
   async function recognizeImportSheet(crops){
     var images=await Promise.all(crops.map(function(item){return new Promise(function(resolve,reject){
       var img=new Image();img.onload=function(){resolve({key:item.key,img:img});};img.onerror=reject;img.src=item.src;
@@ -1494,11 +1498,8 @@
         fieldLines[range.key].push({text:line.text,confidence:line.confidence,box:box});
       }else unassignedLines.push(line);
     });
-    // В локальном OCR в область номера иногда попадает подпись рядом с ним
-    // (например: «№ ПЛ-2026-000003 от»). Берём только буквальный полный номер;
-    // цифры/буквы не исправляем и недостающие части не восстанавливаем.
-    var exactNumberMatch=String(values.number||'').match(/ПЛ-\\d{4}-\\d{6}/);
-    if(exactNumberMatch)values.number=exactNumberMatch[0];
+    // Отбрасываем соседние подписи «№» и «от», оставляя только полный номер.
+    values.number=extractExactWaybillNumber(values.number);
     return {values:values,text:result.text||'',fieldLines:fieldLines,unassignedLines:unassignedLines};
   }
   function normalizeOcrText(value){
@@ -1555,7 +1556,21 @@
     var waybillNumber=String(values.number||'').trim();
     return {number:waybillNumber,date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
   }
-  function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
+  function importStatus(t,working){
+    var el=$('import-progress');if(!el)return;
+    var label=$('import-progress-label'),fill=$('import-progress-fill'),bar=$('import-progress-bar'),percent=$('import-progress-percent');
+    var message=String(t||'');
+    if(label)label.textContent=message;
+    el.classList.toggle('is-working',!!working);
+    el.classList.toggle('is-done',!working&&/^Готово:/.test(message));
+    var match=message.match(/(?:Страница|Обработано страниц:)\s*(\d+)\s*из\s*(\d+)/i);
+    var value=working?8:100;
+    if(match)value=Math.max(2,Math.min(99,Math.round(Number(match[1])/Math.max(1,Number(match[2]))*100)));
+    if(!working&&!/^Готово:/.test(message))value=0;
+    if(fill)fill.style.width=value+'%';
+    if(percent)percent.textContent=value+'%';
+    if(bar)bar.setAttribute('aria-valuenow',String(value));
+  }
   function scrollImportSection(id){
     var target=$(id);if(!target)return;
     requestAnimationFrame(function(){
@@ -1863,10 +1878,21 @@
               try{
                 var found=await recognizeNumericVariant(variants[nv]);
                 numericAttempts[nf].push({variant:nv===0?'Увеличение + усиленный контраст':'Увеличение + чёрно-белый порог',lines:found});
-                if(found.length){values[nf]=found.map(function(x){return x.text;}).join(' ');sheetResult.fieldLines[nf]=found;if(nf!=='number')break;}
+                if(found.length){
+                  if(nf==='number'){
+                    var exactFound='';
+                    found.some(function(x){exactFound=extractExactWaybillNumber(x.text);return !!exactFound;});
+                    if(exactFound){values.number=exactFound;sheetResult.fieldLines.number=found;}
+                  }else{
+                    values[nf]=found.map(function(x){return x.text;}).join(' ');
+                    sheetResult.fieldLines[nf]=found;
+                    break;
+                  }
+                }
               }catch(variantError){numericAttempts[nf].push({variant:'Ошибка варианта '+(nv+1),error:variantError.message,lines:[]});}
             }
           }
+          values.number=extractExactWaybillNumber(values.number);
           var fullText=importFieldDefs.map(function(f){return f.label+': '+(values[f.key]||'');}).join('\n');
           importRecords.push(Object.assign({label:pageLabel,src:pages[j].src,text:fullText,ocrModel:'PP-OCRv6 Medium Cyrillic',ocrDiagnostics:{fieldLines:sheetResult.fieldLines,unassignedLines:sheetResult.unassignedLines,numericAttempts:numericAttempts},ocrCrops:cropMap},importGuessesFromRegions(values)));
           donePages++;renderImportRecords();importStatus('Обработано страниц: '+donePages+' из '+totalPages+'. '+(donePages<totalPages?'Продолжаем…':'Завершаем…'),true);
