@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261223-fluent-refine">
+<link rel="stylesheet" href="style.css?v=20261223-short-headings">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -27,11 +27,11 @@
   <!-- СПИСОК -->
   <section class="screen active" id="screen-list">
     <div class="page-heading">
-      <div><div class="page-eyebrow">УПРАВЛЕНИЕ АВТОПАРКОМ</div><h2 class="page-title">Журнал путевых листов</h2><p class="page-subtitle">Поездки, пробег и контроль расхода топлива</p></div>
+      <div><div class="page-eyebrow">УПРАВЛЕНИЕ АВТОПАРКОМ</div><h2 class="page-title">Журнал</h2><p class="page-subtitle">Поездки, пробег и контроль расхода топлива</p></div>
       <button id="btn-add-list" class="btn-primary list-add-button" type="button"><span class="button-plus">＋</span> Новая запись</button>
     </div>
     <div class="dashboard-stats no-print" aria-label="Сводные показатели">
-      <div class="dashboard-stat"><span class="dashboard-stat-icon">▤</span><div><span class="dashboard-stat-label">Путевых листов</span><strong id="dash-waybills">0</strong></div></div>
+      <div class="dashboard-stat"><span class="dashboard-stat-icon">▤</span><div><span class="dashboard-stat-label">Записей</span><strong id="dash-waybills">0</strong></div></div>
       <div class="dashboard-stat"><span class="dashboard-stat-icon">▣</span><div><span class="dashboard-stat-label">Автомобилей</span><strong id="dash-cars">0</strong></div></div>
       <div class="dashboard-stat"><span class="dashboard-stat-icon">↗</span><div><span class="dashboard-stat-label">Пробег за месяц</span><strong id="dash-distance">0 км</strong></div></div>
       <div class="dashboard-stat"><span class="dashboard-stat-icon">◉</span><div><span class="dashboard-stat-label">Расход газа за месяц</span><strong id="dash-fuel">0 л</strong></div></div>
@@ -43,7 +43,7 @@
       <button id="btn-clear-filters" type="button">Сбросить</button>
       <button id="btn-print-list" type="button">Печать списка</button>
     </div>
-    <h2 class="print-title">Журнал путевых листов</h2>
+    <h2 class="print-title">Журнал</h2>
     <div id="list-empty" class="empty-state" style="display:none;"></div>
     <div id="list-table-wrap" class="card" style="display:none;">
       <table>
@@ -159,7 +159,7 @@
   <!-- ПЕЧАТЬ ПУТЕВЫХ ЛИСТОВ -->
   <section class="screen" id="screen-waybill-print">
     <div class="card driver-waybill-builder">
-      <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">🖨️</span>Печать путевых листов по водителю</h2>
+      <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">🖨️</span>Печать по водителю</h2>
       <p>Выберите водителя и один или несколько автомобилей. Для каждой машины будет сформирован отдельный бланк по образцу организации.</p>
       <div class="driver-waybill-controls">
         <label class="driver-waybill-required"><span class="driver-waybill-label-text">Водитель <span class="driver-waybill-asterisk" aria-hidden="true">*</span></span><select id="blank-waybill-driver" required><option value="">— выберите водителя —</option></select></label>
@@ -183,7 +183,7 @@
   <!-- ИМПОРТ СКАНОВ -->
   <section class="screen" id="screen-import">
     <div class="card import-card">
-      <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">📥</span>Импорт путевых листов со сканов <span class="beta-badge beta-badge-heading">БЕТА-ФУНКЦИЯ</span></h2>
+      <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">📥</span>Импорт со сканов <span class="beta-badge beta-badge-heading">БЕТА-ФУНКЦИЯ</span></h2>
       <p class="beta-notice">Функция находится в разработке. Распознавание может ошибаться — внимательно проверяйте все данные перед добавлением в журнал.</p>
       <p>Загрузите фотографии или PDF со сканами заполненных бланков. Распознавание поможет перенести текст, но рукописные цифры и записи обязательно проверьте перед добавлением в журнал.</p>
       <label class="import-upload">Выберите файлы (JPG, PNG, WEBP или PDF)
