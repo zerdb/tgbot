@@ -745,22 +745,20 @@
 
   // ==== Печать пустых путевых листов по водителю и автомобилям ====
   function updateWaybillCarSelectionCount() {
-    var box=$('blank-waybill-cars'),count=$('blank-waybill-car-count'),driverId=$('blank-waybill-driver').value;
+    var box=$('blank-waybill-cars'),count=$('blank-waybill-car-count');
     if(!box||!count)return;
     var visible=Array.prototype.slice.call(box.querySelectorAll('tr[data-car-row]')).filter(function(row){return row.style.display!=='none';});
     var selected=box.querySelectorAll('input[type="checkbox"]:checked').length;
-    var total=state.cars.filter(function(car){return !driverId||String(car.driverId)===String(driverId);}).length;
+    var total=state.cars.length;
     count.textContent='Выбрано: '+selected+' · показано: '+visible.length+' из '+total;
   }
 
   function filterWaybillCars() {
-    var box=$('blank-waybill-cars'),field=$('blank-waybill-car-search'),driverId=$('blank-waybill-driver').value;
+    var box=$('blank-waybill-cars'),field=$('blank-waybill-car-search');
     if(!box||!field)return;
     var query=field.value.toLocaleLowerCase('ru').trim();
     box.querySelectorAll('tr[data-car-row]').forEach(function(row){
-      var car=state.cars.find(function(c){return String(c.id)===String(row.dataset.carId);});
-      var matchesDriver=!driverId||(car&&String(car.driverId)===String(driverId));
-      row.style.display=matchesDriver&&(!query||row.dataset.search.indexOf(query)>=0)?'':'none';
+      row.style.display=!query||row.dataset.search.indexOf(query)>=0?'':'none';
     });
     updateWaybillCarSelectionCount();
   }
@@ -797,8 +795,8 @@
       });
       if(searchField)searchField.value='';
       filterWaybillCars();
-      var noCars=!carsBox.querySelector('tr[data-car-row]:not([style*="display: none"])');
-      if(id&&noCars)showToast('За этим водителем автомобили не закреплены',true);
+      var assignedCount=id?state.cars.filter(function(car){return String(car.driverId)===String(id);}).length:0;
+      if(id&&!assignedCount)showToast('За этим водителем автомобили не закреплены',true);
     };
     filterWaybillCars();
   }
