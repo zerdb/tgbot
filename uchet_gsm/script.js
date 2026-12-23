@@ -1780,19 +1780,36 @@
           var ruDate=geminiDate.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})/);
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
-        var geminiNumber=String(geminiData.number||'').trim();
-        if(!/^ПЛ-\d{4}-\d{6}$/.test(geminiNumber)){
+        // Номер всегда отправляем отдельным запросом: не полагаемся на общий коллаж.
+        var numberCrop=crops.find(function(c){return c.key==='number';});
+        var geminiNumber='';
+        var numberRaw='';
+        if(numberCrop){
           try{
-            var numberCrop=crops.find(function(c){return c.key==='number';});
-            if(numberCrop){var nr=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await imageToDataUrl(numberCrop.src)})},90000);var nd=await nr.json();if(!nr.ok)throw new Error(nd.detail||'Gemini не смог прочитать номер.');geminiNumber=String(nd.number||'').trim();if(nd.raw)geminiData.numberRaw=nd.raw;}
-          }catch(numberError){console.warn('Gemini number-only pass:',numberError);}
+            var numberImage=await imageToDataUrl(numberCrop.src);
+            var nr=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize-number',{
+              method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({image:numberImage})
+            },90000);
+            var nd=await nr.json();
+            if(!nr.ok)throw new Error(nd.detail||'Gemini не смог прочитать отдельную область номера.');
+            geminiNumber=String(nd.number||'').trim();
+            numberRaw=String(nd.raw||'').trim();
+          }catch(numberError){
+            numberRaw='Ошибка отдельного распознавания: '+(numberError.message||numberError);
+            console.warn('Gemini number-only pass:',numberError);
+          }
+        }else{
+          numberRaw='Область number не найдена в наборе вырезок.';
         }
+        geminiData.number=geminiNumber||null;
+        geminiData.numberRaw=numberRaw;
         var mapped=importGuessesFromRegions({
           number:geminiNumber||geminiData.number,date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
-        importRecords.push(Object.assign({label:page.label,src:page.src,text:result.raw||JSON.stringify(geminiData,null,2),ocrModel:'Google Gemini',source:'gemini'},mapped));
+        importRecords.push(Object.assign({label:page.label,src:page.src,text:(result.raw||JSON.stringify(geminiData,null,2))+'\\n\\nОтдельное распознавание номера: '+(numberRaw||'ответ пустой'),ocrModel:'Google Gemini',source:'gemini'},mapped));
         done++;
         renderImportRecords();
         $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
