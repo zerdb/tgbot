@@ -1821,3 +1821,24 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .dashboard-stats,.page-heading .list-add-button{display:none!important}
   .page-heading{display:none!important}
 }
+
+/* Тихая типографика и заметный, но сдержанный пункт «Импорт» */
+@media screen{
+  .app-brand{gap:9px;padding:2px 10px 19px;font-size:13px;font-weight:600;letter-spacing:0}
+  .app-brand-mark{width:29px;height:29px;border-radius:7px;font-size:18px}
+  .app-nav-caption{font-size:9px;letter-spacing:.8px;padding-top:6px;padding-bottom:7px}
+  .page-eyebrow{display:none}
+  .page-title{font-size:20px;font-weight:600;letter-spacing:-.25px;line-height:1.3}
+  .page-subtitle{margin-top:3px;font-size:12px;color:#777}
+  .page-heading{margin-bottom:18px}
+  /* Импорт всегда различим на белой панели, но не спорит с активным разделом */
+  .tabs>.tab-btn[data-tab="import"]{color:#0f5fa8;background:#f0f6fc;border:1px solid #d9e8f6;font-weight:600}
+  .tabs>.tab-btn[data-tab="import"] .tab-icon{color:#0f6cbd}
+  .tabs>.tab-btn[data-tab="import"]:hover{background:#e5f1fb;border-color:#c5def2}
+  .tabs>.tab-btn[data-tab="import"].active{color:#0f5fa8;background:#e8f2fb;border-color:#c9dff2;box-shadow:inset 3px 0 0 #0f6cbd}
+  .tabs>.tab-btn[data-tab="import"] .beta-badge{background:#fff;border-color:#d8c28e;color:#765a20}
+}
+@media screen and (max-width:700px){
+  .page-title{font-size:19px}
+  .app-brand{font-size:13px}
+}
