@@ -1859,3 +1859,10 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .dashboard-stat-label{font-size:9px}
   .dashboard-stat strong{font-size:16px}
 }
+
+
+/* Выравнивание заголовка и пунктов боковой навигации по левому краю */
+@media screen and (min-width:701px){
+  .app-nav-caption{text-align:left;padding-left:11px}
+  .tabs>.tab-btn{justify-content:flex-start;text-align:left}
+}
