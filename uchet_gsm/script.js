@@ -810,10 +810,19 @@
     if (!cars.length) { showToast('Отметьте хотя бы один автомобиль', true); return; }
     if (from && to && from > to) { showToast('Дата начала срока действия позже даты окончания', true); return; }
     function dateRu(value) { if (!value) return '____.__.____'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+    var printDate=new Date(),today=printDate.getFullYear()+'-'+String(printDate.getMonth()+1).padStart(2,'0')+'-'+String(printDate.getDate()).padStart(2,'0');
+    var records=cars.map(function(car){
+      var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
+      var rec={id:nextEntityId(),number:nextWaybillNumber(today),date:today,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today};
+      state.waybills.push(rec);return rec;
+    });
+    saveToStorage();
+    renderList();
     function sheet(car, index) {
+      var record=records[index];
       var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
       return '<section class="waybill-sheet">' +
-        '<div class="heading-row"><h1>Путевой лист № ' + esc(number || '________') + ' <span>от «____» __________ 20____ г.</span></h1>' +
+        '<div class="heading-row"><h1>Путевой лист № ' + esc(record.number) + ' <span>от «____» __________ 20____ г.</span></h1>' +
         '<div class="validity">Срок действия: с ' + dateRu(from) + ' по ' + dateRu(to) + '</div></div>' +
         '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: ' + esc(driver.personnelNumber || '__________________') + '<br>Номер водительского удостоверения: ' + esc(driver.licenseNumber || '__________________') + '</td></tr></table>' +
         '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
