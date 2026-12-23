@@ -1866,6 +1866,8 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 
 
 /* Локальный OCR: прогресс под изображением, в едином стиле с Google */
+#import-progress[hidden]{display:none!important}
+
 #import-progress.import-progress{
   display:block;
   min-height:0;
