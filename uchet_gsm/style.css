@@ -1949,40 +1949,44 @@ textarea,
 }
 
 
-/* Таблица автомобилей в разделе «Печать по водителю» — в стиле истории ремонтов */
+/* Таблица автомобилей в разделе «Печать по водителю» — точное оформление как в истории ремонтов */
 @media screen {
-  #screen-waybill-print .driver-waybill-cars {
-    border:1px solid #d5e0e9;
-    border-radius:7px;
-    background:#fff;
-    box-shadow:0 1px 2px rgba(35,55,75,.04);
-  }
   #screen-waybill-print .driver-waybill-table {
     width:100%;
     min-width:0;
     border-collapse:collapse;
-    table-layout:auto;
-    color:#354e63;
-    font-size:12px;
+    background:#fff;
+    color:inherit;
+    font-size:13px;
     line-height:1.08;
   }
-  #screen-waybill-print .driver-waybill-table thead th {
-    padding:5px 8px;
-    color:#435c70;
-    background:#edf3f8;
-    border-bottom:1px solid #d5e0e9;
-    font-weight:700;
+  #screen-waybill-print .driver-waybill-table th,
+  #screen-waybill-print .driver-waybill-table td {
+    padding:7px 8px;
     text-align:left;
+    vertical-align:middle;
+    border:1px solid #dce5ed;
+  }
+  #screen-waybill-print .driver-waybill-table thead th {
+    color:#365a77;
+    background:#e4eff7;
+    font-weight:700;
     white-space:nowrap;
+    padding-top:2px;
+    padding-bottom:2px;
+    line-height:1.08;
   }
   #screen-waybill-print .driver-waybill-table tbody td {
-    padding:4px 8px;
-    border-bottom:1px solid #edf1f4;
-    vertical-align:middle;
-    line-height:1.15;
+    padding-top:1px;
+    padding-bottom:1px;
+    line-height:1.08;
   }
-  #screen-waybill-print .driver-waybill-table tbody tr:last-child td { border-bottom:0; }
-  #screen-waybill-print .driver-waybill-table tbody tr:hover { background:#f5f9fc; }
+  #screen-waybill-print .driver-waybill-table tbody tr:nth-child(even) td {
+    background:#f6f9fc;
+  }
+  #screen-waybill-print .driver-waybill-table tbody tr:hover td {
+    background:#edf5fb;
+  }
   #screen-waybill-print .driver-waybill-table .select-col {
     width:38px;
     min-width:38px;
@@ -2003,13 +2007,13 @@ textarea,
   }
   #screen-waybill-print .driver-waybill-table small {
     display:block;
-    margin-top:2px;
+    margin-top:1px;
     color:#718596;
     font-size:10px;
   }
 }
 @media(max-width:600px) {
   #screen-waybill-print .driver-waybill-table { font-size:11px; }
-  #screen-waybill-print .driver-waybill-table thead th,
-  #screen-waybill-print .driver-waybill-table tbody td { padding:4px 5px; }
+  #screen-waybill-print .driver-waybill-table th,
+  #screen-waybill-print .driver-waybill-table td { padding-left:5px; padding-right:5px; }
 }
