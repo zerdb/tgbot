@@ -2049,9 +2049,45 @@
 
   // ==== привязка событий ====
   function bindEvents() {
-    document.querySelectorAll('.tab-btn').forEach(function (b) {
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(function (b) {
       b.addEventListener('click', function () { switchTab(b.dataset.tab); });
     });
+
+    // Экспериментальные темы: меняют только оформление и не затрагивают данные приложения.
+    var themeToggle=$('theme-lab-toggle');
+    var themePanel=$('theme-lab-panel');
+    var themeClose=$('theme-lab-close');
+    var themeChoices=document.querySelectorAll('[data-theme-choice]');
+    function applyPreviewTheme(name){
+      var allowed=['fluent','blue','graphite','green','sand'];
+      var theme=allowed.indexOf(name)>=0?name:'fluent';
+      document.body.setAttribute('data-theme',theme);
+      try{localStorage.setItem('uchetGsmThemePreviewV1',theme);}catch(e){}
+      themeChoices.forEach(function(choice){
+        var selected=choice.getAttribute('data-theme-choice')===theme;
+        choice.classList.toggle('active',selected);
+        choice.setAttribute('aria-pressed',selected?'true':'false');
+      });
+    }
+    var savedPreviewTheme='fluent';
+    try{savedPreviewTheme=localStorage.getItem('uchetGsmThemePreviewV1')||'fluent';}catch(e){}
+    applyPreviewTheme(savedPreviewTheme);
+    if(themeToggle&&themePanel){
+      themeToggle.addEventListener('click',function(){
+        var open=themePanel.hidden;
+        themePanel.hidden=!open;
+        themeToggle.setAttribute('aria-expanded',open?'true':'false');
+      });
+      if(themeClose)themeClose.addEventListener('click',function(){
+        themePanel.hidden=true;themeToggle.setAttribute('aria-expanded','false');
+      });
+      themeChoices.forEach(function(choice){
+        choice.addEventListener('click',function(){applyPreviewTheme(choice.getAttribute('data-theme-choice'));});
+      });
+      document.addEventListener('keydown',function(e){
+        if(e.key==='Escape'&&!themePanel.hidden){themePanel.hidden=true;themeToggle.setAttribute('aria-expanded','false');}
+      });
+    }
 
     var editor = $('screen-add');
     $('screen-list').insertBefore(editor, $('list-table-wrap'));
