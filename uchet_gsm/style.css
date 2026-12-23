@@ -1987,7 +1987,7 @@ textarea,
     text-align:center;
   }
   #screen-waybill-print .driver-waybill-table .car-number {
-    font-weight:700;
+    font-weight:400;
     white-space:nowrap;
   }
   #screen-waybill-print .driver-waybill-table input[type="checkbox"] {
