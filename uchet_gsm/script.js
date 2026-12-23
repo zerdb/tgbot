@@ -2059,7 +2059,7 @@
     var themeClose=$('theme-lab-close');
     var themeChoices=document.querySelectorAll('[data-theme-choice]');
     function applyPreviewTheme(name){
-      var allowed=['fluent','blue','graphite','green','sand','night','teal','lavender'];
+      var allowed=['fluent','blue','graphite','green','sand','night','teal','lavender','ocean','burgundy','emerald','rose','plum','slate','mint','copper','arctic','cherry'];
       var theme=allowed.indexOf(name)>=0?name:'fluent';
       document.body.setAttribute('data-theme',theme);
       try{localStorage.setItem('uchetGsmThemePreviewV1',theme);}catch(e){}
