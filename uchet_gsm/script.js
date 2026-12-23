@@ -1560,6 +1560,7 @@
     var el=$('import-progress');if(!el)return;
     var label=$('import-progress-label'),fill=$('import-progress-fill'),bar=$('import-progress-bar'),percent=$('import-progress-percent');
     var message=String(t||'');
+    el.hidden=!message;
     if(label)label.textContent=message;
     el.classList.toggle('is-working',!!working);
     el.classList.toggle('is-done',!working&&/^Готово:/.test(message));
