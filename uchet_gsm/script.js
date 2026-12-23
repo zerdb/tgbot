@@ -1799,7 +1799,7 @@
           var ruDate=geminiDate.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})/);
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
-        var geminiDateForNumber=String(geminiData.date||'').replace(/^(20\\d{2})-(\\d{2})-(\\d{2})$/,'$3.$2.$1');
+        var geminiDateForNumber=String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1');
         var geminiNumber=normalizeWaybillNumber(geminiData.number,geminiDateForNumber);
         if(!geminiNumber){
           try{
@@ -1808,7 +1808,7 @@
           }catch(numberError){console.warn('Gemini number-only pass:',numberError);}
         }
         var mapped=importGuessesFromRegions({
-          number:geminiNumber||geminiData.number,date:String(geminiData.date||'').replace(/^(20\\d{2})-(\\d{2})-(\\d{2})$/,'$3.$2.$1'),
+          number:geminiNumber||geminiData.number,date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
