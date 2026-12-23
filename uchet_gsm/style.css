@@ -1594,7 +1594,7 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 .driver-waybill-car-count{margin-left:auto;color:#657b8d;font-size:12px;white-space:nowrap}
 .driver-waybill-cars{display:block;max-height:430px;overflow:auto;margin:0 0 12px;border:1px solid #dce5ed;border-radius:6px;background:#fff}
 .driver-waybill-table{width:100%;min-width:0;max-width:100%;border-collapse:collapse;table-layout:auto;font-size:11px}
-.driver-waybill-cars{display:block;width:100%;max-width:100%;max-height:430px;overflow:auto;margin:0 0 12px;border:1px solid #dce5ed;border-radius:6px;background:#fff}
+.driver-waybill-cars{display:block;width:100%;max-width:100%;max-height:430px;overflow:auto;margin:0 0 12px;border:0;border-radius:0;background:transparent}
 .driver-waybill-table th{position:sticky;top:0;z-index:1;padding:3px 7px;text-align:left;line-height:1.15;color:#435c70;background:#edf3f8;border-bottom:1px solid #d5e0e9}
 .driver-waybill-table td{padding:2px 7px;line-height:1.2;border-bottom:1px solid #edf1f4;vertical-align:middle}
 .driver-waybill-table tbody tr:last-child td{border-bottom:0}
