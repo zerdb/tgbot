@@ -1909,3 +1909,20 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #screen-list .dashboard-stat-icon{flex-basis:32px;width:32px;height:32px;font-size:17px}
   #screen-list .dashboard-stat strong{font-size:17px}
 }
+
+
+/* Журнал: сводные карточки прижаты к левому краю */
+@media screen and (min-width:701px){
+  #screen-list .journal-heading-main{display:none}
+  #screen-list .page-heading{justify-content:flex-start}
+  #screen-list .dashboard-stats{
+    flex:0 1 auto;
+    width:max-content;
+    max-width:100%;
+    margin:0 auto 0 0;
+    grid-template-columns:repeat(4,minmax(112px,160px));
+  }
+}
+@media screen and (max-width:1000px) and (min-width:701px){
+  #screen-list .dashboard-stats{width:max-content;grid-template-columns:repeat(4,minmax(112px,160px))}
+}
