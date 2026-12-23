@@ -1950,8 +1950,12 @@ textarea,
     min-width:0;
     border-collapse:collapse;
     background:#fff;
-    font-size:13px;
+    font-size:11px !important;
     line-height:1.08 !important;
+  }
+  #screen-waybill-print .driver-waybill-table th,
+  #screen-waybill-print .driver-waybill-table td {
+    font-size:11px !important;
   }
   #screen-waybill-print .driver-waybill-table th,
   #screen-waybill-print .driver-waybill-table td {
