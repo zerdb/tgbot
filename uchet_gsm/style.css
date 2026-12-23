@@ -1842,3 +1842,20 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   .page-title{font-size:19px}
   .app-brand{font-size:13px}
 }
+
+
+/* Компактная панель показателей на главной */
+@media screen {
+  .dashboard-stats{gap:8px;margin-bottom:12px}
+  .dashboard-stat{min-height:64px;padding:9px 12px;gap:10px}
+  .dashboard-stat-icon{flex-basis:34px;width:34px;height:34px;font-size:18px}
+  .dashboard-stat-label{margin-bottom:2px;font-size:10px}
+  .dashboard-stat strong{font-size:18px;line-height:1.1}
+}
+@media screen and (max-width:700px){
+  .dashboard-stats{gap:6px;margin-bottom:10px}
+  .dashboard-stat{min-height:58px;padding:8px;gap:7px}
+  .dashboard-stat-icon{flex-basis:29px;width:29px;height:29px;font-size:16px}
+  .dashboard-stat-label{font-size:9px}
+  .dashboard-stat strong{font-size:16px}
+}
