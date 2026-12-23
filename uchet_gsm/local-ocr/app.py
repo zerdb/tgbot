@@ -226,8 +226,8 @@ def recognize_waybill_number_with_gemini(payload: ImagePayload) -> dict[str, Any
     except (urllib.error.URLError, TimeoutError) as exc:
         raise HTTPException(status_code=502, detail=f"Gemini не смог распознать номер: {exc}")
     try:
-        raw = "\\n".join(str(part.get("text", "")) for part in result["candidates"][0]["content"]["parts"] if isinstance(part, dict)).strip()
-        cleaned = re.sub(r"^\\s*```(?:json)?\\s*|\\s*```\\s*$", "", raw, flags=re.IGNORECASE)
+        raw = "\n".join(str(part.get("text", "")) for part in result["candidates"][0]["content"]["parts"] if isinstance(part, dict)).strip()
+        cleaned = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.IGNORECASE)
         data = json.loads(cleaned)
         return {"number": data.get("number"), "raw": data.get("raw") or raw}
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
