@@ -2602,3 +2602,14 @@ textarea,
     border-color:var(--fluent-accent)!important;
   }
 }
+
+
+/* Наведение на пункты левого меню меняет только подсветку, без подпрыгивания */
+@media screen{
+  .app-header .tab-btn,
+  .app-header .tab-btn:hover,
+  .app-header .tab-btn:focus-visible,
+  .app-header .tab-btn.active{
+    transform:none!important;
+  }
+}
