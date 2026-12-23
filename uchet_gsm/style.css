@@ -1879,13 +1879,23 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
 }
 #import-progress .import-progress-head{
   display:flex;
-  align-items:center;
+  align-items:flex-start;
   justify-content:space-between;
   gap:12px;
   margin-bottom:9px;
   font-size:13px;
 }
+#import-progress-label{
+  flex:1 1 auto;
+  min-width:0;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
 #import-progress .import-progress-head strong{
+  flex:0 0 auto;
+  align-self:flex-start;
+  white-space:nowrap;
+  line-height:1.4;
   color:#174e78;
   font-size:14px;
   font-variant-numeric:tabular-nums;
