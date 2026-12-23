@@ -16,7 +16,7 @@
   var calibrationPointer = null;
   var activeRegionField = 'date';
   var importFieldDefs = [
-    {key:'date',label:'Дата'}, {key:'car',label:'Автомобиль'}, {key:'driver',label:'Водитель'},
+    {key:'number',label:'Номер путевого листа'}, {key:'date',label:'Дата'}, {key:'car',label:'Автомобиль'}, {key:'driver',label:'Водитель'},
     {key:'odoStart',label:'Одометр при выезде'}, {key:'odoEnd',label:'Одометр при возврате'},
     {key:'fuelStart',label:'Остаток газа при выезде'}, {key:'fuelIssued',label:'Выдано газа'},
     {key:'fuelEnd',label:'Остаток газа при возврате'}, {key:'route',label:'Маршрут / задание'}
@@ -1532,7 +1532,9 @@
     var dm=String(values.date||'').match(/([0-3]?\d)[.\/-]([01]?\d)[.\/-](20\d{2})/);
     var car=matchOcrDictionaryValue(values.car,state.cars);
     var driver=matchOcrDictionaryValue(values.driver,state.drivers);
-    return {date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
+    var numberMatch=String(values.number||'').match(/(?:ПЛ\s*[-№:]?\s*)?(\d{4})\s*[-/]\s*(\d{1,})/i);
+    var waybillNumber=numberMatch?'ПЛ-'+numberMatch[1]+'-'+String(parseInt(numberMatch[2],10)).padStart(6,'0'):String(values.number||'').match(/ПЛ\s*[-№:]?\s*(\d{4})\s*[-/]\s*(\d+)/i);
+    return {number:typeof waybillNumber==='string'?waybillNumber:(waybillNumber?'ПЛ-'+waybillNumber[1]+'-'+String(parseInt(waybillNumber[2],10)).padStart(6,'0'):''),date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
   }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
   function scrollImportSection(id){
@@ -1598,7 +1600,7 @@
       var unassigned=(r.ocrDiagnostics&&r.ocrDiagnostics.unassignedLines)||[];
       diagnosticHtml+='<p><b>Строки вне областей:</b> '+(unassigned.length?unassigned.map(function(line){return esc(line.text)+' ('+(line.confidence==null?'?':Math.round(Number(line.confidence)*100)+'%')+')';}).join(' · '):'нет')+'</p></details>';
       return '<article class="card import-page" data-import-index="'+i+'"><div class="import-source"><div class="import-record-head"><label><input type="checkbox" data-include checked> Импортировать</label><b>'+esc(r.label)+'</b></div><button type="button" class="import-image-toggle" aria-label="Увеличить скан"><img class="import-preview-image" src="'+esc(r.src)+'" alt="Скан бланка"></button><p class="import-warning">Сверьте рукописные цифры с оригиналом.</p><details><summary>Распознанный текст</summary><textarea readonly>'+esc(r.text)+'</textarea></details>'+diagnosticHtml+'</div><div class="import-data"><h3>Проверьте данные</h3><div class="import-fields">'+
-      '<label>Дата<input type="date" data-field="date" value="'+esc(r.date)+'"></label><label>Автомобиль<select data-field="carId">'+cars+'</select></label><label>Водитель<select data-field="driverId">'+drivers+'</select></label>'+
+      '<label>№ путевого листа<input data-field="number" value="'+esc(r.number||'')+'" placeholder="ПЛ-2026-000001"></label><label>Дата<input type="date" data-field="date" value="'+esc(r.date)+'"></label><label>Автомобиль<select data-field="carId">'+cars+'</select></label><label>Водитель<select data-field="driverId">'+drivers+'</select></label>'+
       '<label>Одометр при выезде, км<input inputmode="decimal" data-field="odoStart" value="'+esc(r.odoStart)+'"></label><label>Одометр при возврате, км<input inputmode="decimal" data-field="odoEnd" value="'+esc(r.odoEnd)+'"></label>'+
       '<label>Остаток газа при выезде, л<input inputmode="decimal" data-field="fuelStart" value="'+esc(r.fuelStart)+'"></label><label>Выдано газа, л<input inputmode="decimal" data-field="fuelIssued" value="'+esc(r.fuelIssued)+'"></label><label>Остаток газа при возврате, л<input inputmode="decimal" data-field="fuelEnd" value="'+esc(r.fuelEnd)+'"></label><label class="wide">Маршрут / задание<input data-field="route" value="'+esc(r.route)+'"></label></div></div></article>';
     }).join('');
@@ -1878,7 +1880,9 @@
       var car=state.cars.find(function(x){return String(x.id)===String(v.carId);}),driver=state.drivers.find(function(x){return String(x.id)===String(v.driverId);});
       if(v.carId&&!car)problem('Выбранный автомобиль не найден в справочнике.',['carId']);
       if(v.driverId&&!driver)problem('Выбранный водитель не найден в справочнике.',['driverId']);
-      if(!problems.length){
+      var printedRecord=v.number?state.waybills.find(function(w){return String(w.number||'').toUpperCase()===String(v.number).trim().toUpperCase()&&w.status==='printed';}):null;
+      if(v.number&&!printedRecord&&state.waybills.some(function(w){return String(w.number||'').toUpperCase()===String(v.number).trim().toUpperCase();}))problem('Путевой лист с таким номером уже заполнен или не является заготовкой.',['number']);
+      if(!problems.length&&!printedRecord){
         var duplicate=state.waybills.find(function(w){return w.date===v.date&&String(w.carId)===String(car.id)&&Number(w.odoStart)===a&&Number(w.odoEnd)===b;});
         if(duplicate)problem('Дубликат: в журнале уже есть лист от '+fmtDate(duplicate.date)+' на автомобиль «'+duplicate.car+'» с одометром '+fmtNum(duplicate.odoStart)+'–'+fmtNum(duplicate.odoEnd)+' км.',['date','carId','odoStart','odoEnd']);
       }
@@ -1891,7 +1895,9 @@
         errors.push(label+': '+problems.join(' '));return;
       }
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
-      state.waybills.push({id:nextEntityId(),number:nextWaybillNumber(v.date),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});
+      if(printedRecord){
+        printedRecord.date=v.date;printedRecord.carId=car.id;printedRecord.car=car.name;printedRecord.driverId=driver.id;printedRecord.driver=driver.name;printedRecord.odoStart=a;printedRecord.odoEnd=b;printedRecord.fuelStart=num(v.fuelStart);printedRecord.fuelIssued=num(v.fuelIssued);printedRecord.fuelEnd=num(v.fuelEnd);printedRecord.fuelNorm=model&&model.norm!=null?num(model.norm):0;printedRecord.route=v.route;printedRecord.note='Заполнен по скану';printedRecord.status='completed';
+      }else{state.waybills.push({id:nextEntityId(),number:v.number||nextWaybillNumber(v.date),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});}
       added++;
     });
     if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
