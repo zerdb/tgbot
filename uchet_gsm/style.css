@@ -2536,3 +2536,69 @@ textarea,
 @media screen and (max-width:700px){
  .theme-lab-options{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 }
+
+
+/* Единая контрастная боковая панель для всех цветных тем.
+   Графит остаётся эталоном; остальные темы получают глубокий оттенок
+   своей акцентной палитры вместо светлого фона, сливающегося с рабочей областью. */
+@media screen{
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-header{
+    background:#26313e!important;
+    background:color-mix(in srgb,var(--fluent-accent) 22%,#202832)!important;
+    border-right-color:#46515e!important;
+    color:#f2f5f8!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-brand{
+    color:#f5f7fa!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-brand-mark{
+    background:var(--fluent-accent)!important;
+    color:#fff!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-nav-caption,
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-local-status{
+    color:#c2cbd5!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-local-status i{
+    background:#70c18b!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-header .tab-btn{
+    color:#e0e6ed!important;
+    background:transparent!important;
+    border:1px solid transparent!important;
+    box-shadow:none!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-header .tab-btn .tab-icon{
+    color:#c1ccd7!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-header .tab-btn:hover{
+    color:#fff!important;
+    background:#ffffff18!important;
+    border-color:#ffffff20!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-header .tab-btn.active{
+    color:#fff!important;
+    background:color-mix(in srgb,var(--fluent-accent) 48%,#263746)!important;
+    border-color:color-mix(in srgb,var(--fluent-accent) 65%,#526171)!important;
+    box-shadow:inset 3px 0 0 var(--fluent-accent)!important;
+    font-weight:700!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-header .tab-btn.active .tab-icon{
+    color:#fff!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .app-nav-footer{
+    border-top-color:#ffffff30!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .theme-controls .tab-btn{
+    color:#e0e6ed!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .theme-controls .tab-btn:hover{
+    background:#ffffff18!important;
+    border-color:#ffffff25!important;
+  }
+  body[data-theme]:not([data-theme="fluent"]):not([data-theme="graphite"]) .theme-classic-button.active{
+    color:#fff!important;
+    background:var(--fluent-accent)!important;
+    border-color:var(--fluent-accent)!important;
+  }
+}
