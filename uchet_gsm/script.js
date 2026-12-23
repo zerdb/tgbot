@@ -1528,20 +1528,25 @@
     for(var i=0;i<matches.length;i++){var digits=matches[i].replace(/\D/g,'');if(digits.length>=1&&digits.length<=7)return digits;}
     return '';
   }
-  function normalizeWaybillNumber(value){
+  function normalizeWaybillNumber(value,dateValue){
     var raw=String(value||'').toLocaleUpperCase('ru').replace(/Ё/g,'Е').replace(/[ОO]/g,'0').replace(/[ЗЗ]/g,'3').replace(/[ІI|]/g,'1');
-    raw=raw.replace(/[^0-9]/g,' ');
-    var match=raw.match(/(?:^|\s)(20\d{2})\s*(\d{1,})/);
-    if(!match){var compact=raw.replace(/\s+/g,'');match=compact.match(/(20\d{2})(\d{1,})/);}
-    if(!match)return '';
-    var serial=parseInt(match[2],10);if(!isFinite(serial)||serial<0)return '';
-    return 'ПЛ-'+match[1]+'-'+String(serial).padStart(6,'0');
+    var groups=raw.match(/[0-9]+/g)||[],year='',serial='';
+    for(var i=0;i<groups.length;i++)if(/^20\\d{2}$/.test(groups[i])){year=groups[i];for(var j=i+1;j<groups.length;j++)if(groups[j].length){serial+=groups[j];}break;}
+    if(!year){
+      var digits=groups.join('');
+      var yearFromDate=String(dateValue||'').match(/(?:^|[^0-9])(20\\d{2})(?:[^0-9]|$)/);
+      if(!yearFromDate&&/^20\\d{2}-/.test(String(dateValue||'')))yearFromDate=String(dateValue).match(/^(20\\d{2})-/);
+      if(yearFromDate&&digits){year=yearFromDate[1];serial=digits.replace(new RegExp('^'+year),'');}
+    }
+    if(!year||!serial)return '';
+    serial=serial.replace(/^0+(?=\\d)/,'')||'0';
+    return 'ПЛ-'+year+'-'+serial.padStart(6,'0');
   }
   function importGuessesFromRegions(values){
     var dm=String(values.date||'').match(/([0-3]?\d)[.\/-]([01]?\d)[.\/-](20\d{2})/);
     var car=matchOcrDictionaryValue(values.car,state.cars);
     var driver=matchOcrDictionaryValue(values.driver,state.drivers);
-    var waybillNumber=normalizeWaybillNumber(values.number);
+    var waybillNumber=normalizeWaybillNumber(values.number,values.date);
     return {number:waybillNumber,date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
   }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
@@ -1789,8 +1794,16 @@
           var ruDate=geminiDate.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})/);
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
+        var geminiDateForNumber=String(geminiData.date||'').replace(/^(20\\d{2})-(\\d{2})-(\\d{2})$/,'$3.$2.$1');
+        var geminiNumber=normalizeWaybillNumber(geminiData.number,geminiDateForNumber);
+        if(!geminiNumber){
+          try{
+            var numberCrop=crops.find(function(c){return c.key==='number';});
+            if(numberCrop){var nr=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:await imageToDataUrl(numberCrop.src)})},90000);var nd=await nr.json();if(!nr.ok)throw new Error(nd.detail||'Gemini не смог прочитать номер.');geminiNumber=normalizeWaybillNumber(nd.number,geminiDateForNumber);if(nd.raw)geminiData.numberRaw=nd.raw;}
+          }catch(numberError){console.warn('Gemini number-only pass:',numberError);}
+        }
         var mapped=importGuessesFromRegions({
-          number:geminiData.number,date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
+          number:geminiNumber||geminiData.number,date:String(geminiData.date||'').replace(/^(20\\d{2})-(\\d{2})-(\\d{2})$/,'$3.$2.$1'),
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
@@ -1842,7 +1855,7 @@
           // Если базовый проход не нашёл цифры в газовых полях, пробуем два варианта
           // увеличения/контраста с белыми полями вокруг фрагмента.
           for(var nf of ['number','odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd']){
-            if(nf==='number'?normalizeWaybillNumber(values.number):String(values[nf]||'').trim())continue;
+            if(nf==='number'?normalizeWaybillNumber(values.number,values.date):String(values[nf]||'').trim())continue;
             var sourceCrop=cropMap[nf];if(!sourceCrop)continue;
             numericAttempts[nf]=[];
             var variants=await numericOcrVariants(sourceCrop);
@@ -1850,7 +1863,7 @@
               try{
                 var found=await recognizeNumericVariant(variants[nv]);
                 numericAttempts[nf].push({variant:nv===0?'Увеличение + усиленный контраст':'Увеличение + чёрно-белый порог',lines:found});
-                if(found.length){values[nf]=found.map(function(x){return x.text;}).join(' ');sheetResult.fieldLines[nf]=found;if(nf==='number'&&normalizeWaybillNumber(values.number))break;if(nf!=='number')break;}
+                if(found.length){values[nf]=found.map(function(x){return x.text;}).join(' ');sheetResult.fieldLines[nf]=found;if(nf==='number'&&normalizeWaybillNumber(values.number,values.date))break;if(nf!=='number')break;}
               }catch(variantError){numericAttempts[nf].push({variant:'Ошибка варианта '+(nv+1),error:variantError.message,lines:[]});}
             }
           }
@@ -1888,8 +1901,9 @@
       var car=state.cars.find(function(x){return String(x.id)===String(v.carId);}),driver=state.drivers.find(function(x){return String(x.id)===String(v.driverId);});
       if(v.carId&&!car)problem('Выбранный автомобиль не найден в справочнике.',['carId']);
       if(v.driverId&&!driver)problem('Выбранный водитель не найден в справочнике.',['driverId']);
-      var printedRecord=v.number?state.waybills.find(function(w){return String(w.number||'').toUpperCase()===String(v.number).trim().toUpperCase()&&w.status==='printed';}):null;
-      if(v.number&&!printedRecord&&state.waybills.some(function(w){return String(w.number||'').toUpperCase()===String(v.number).trim().toUpperCase();}))problem('Путевой лист с таким номером уже заполнен или не является заготовкой.',['number']);
+      var normalizedImportNumber=normalizeWaybillNumber(v.number,v.date)||String(v.number||'').trim().toUpperCase();
+      var printedRecord=normalizedImportNumber?state.waybills.find(function(w){return normalizeWaybillNumber(w.number,w.date)===normalizedImportNumber&&w.status==='printed';}):null;
+      if(v.number&&!printedRecord&&state.waybills.some(function(w){return normalizeWaybillNumber(w.number,w.date)===normalizedImportNumber;}))problem('Путевой лист с таким номером уже заполнен или не является заготовкой.',['number']);
       if(!problems.length&&!printedRecord){
         var duplicate=state.waybills.find(function(w){return w.date===v.date&&String(w.carId)===String(car.id)&&Number(w.odoStart)===a&&Number(w.odoEnd)===b;});
         if(duplicate)problem('Дубликат: в журнале уже есть лист от '+fmtDate(duplicate.date)+' на автомобиль «'+duplicate.car+'» с одометром '+fmtNum(duplicate.odoStart)+'–'+fmtNum(duplicate.odoEnd)+' км.',['date','carId','odoStart','odoEnd']);
@@ -1905,7 +1919,7 @@
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
       if(printedRecord){
         printedRecord.date=v.date;printedRecord.carId=car.id;printedRecord.car=car.name;printedRecord.driverId=driver.id;printedRecord.driver=driver.name;printedRecord.odoStart=a;printedRecord.odoEnd=b;printedRecord.fuelStart=num(v.fuelStart);printedRecord.fuelIssued=num(v.fuelIssued);printedRecord.fuelEnd=num(v.fuelEnd);printedRecord.fuelNorm=model&&model.norm!=null?num(model.norm):0;printedRecord.route=v.route;printedRecord.note='Заполнен по скану';printedRecord.status='completed';
-      }else{state.waybills.push({id:nextEntityId(),number:v.number||nextWaybillNumber(v.date),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});}
+      }else{state.waybills.push({id:nextEntityId(),number:normalizedImportNumber||nextWaybillNumber(v.date),date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'Импортировано со скана'});}
       added++;
     });
     if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
