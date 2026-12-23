@@ -1560,7 +1560,10 @@
     var el=$('import-progress');if(!el)return;
     var label=$('import-progress-label'),fill=$('import-progress-fill'),bar=$('import-progress-bar'),percent=$('import-progress-percent');
     var message=String(t||'');
-    el.hidden=!message||(!working&&/^Готово:/.test(message));
+    // Панель предназначена только для текущего процесса распознавания.
+    // После завершения OCR (в том числе если при добавлении найдены дубликаты)
+    // скрываем её: ошибки импорта остаются в карточках и уведомлении, но 0% не показываем.
+    el.hidden=!working||!message;
     if(label)label.textContent=message;
     el.classList.toggle('is-working',!!working);
     el.classList.toggle('is-done',!working&&/^Готово:/.test(message));
