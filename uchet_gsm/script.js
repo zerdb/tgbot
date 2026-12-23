@@ -1528,13 +1528,21 @@
     for(var i=0;i<matches.length;i++){var digits=matches[i].replace(/\D/g,'');if(digits.length>=1&&digits.length<=7)return digits;}
     return '';
   }
+  function normalizeWaybillNumber(value){
+    var raw=String(value||'').toLocaleUpperCase('ru').replace(/Ё/g,'Е').replace(/[ОO]/g,'0').replace(/[ЗЗ]/g,'3').replace(/[ІI|]/g,'1');
+    raw=raw.replace(/[^0-9]/g,' ');
+    var match=raw.match(/(?:^|\s)(20\d{2})\s*(\d{1,})/);
+    if(!match){var compact=raw.replace(/\s+/g,'');match=compact.match(/(20\d{2})(\d{1,})/);}
+    if(!match)return '';
+    var serial=parseInt(match[2],10);if(!isFinite(serial)||serial<0)return '';
+    return 'ПЛ-'+match[1]+'-'+String(serial).padStart(6,'0');
+  }
   function importGuessesFromRegions(values){
     var dm=String(values.date||'').match(/([0-3]?\d)[.\/-]([01]?\d)[.\/-](20\d{2})/);
     var car=matchOcrDictionaryValue(values.car,state.cars);
     var driver=matchOcrDictionaryValue(values.driver,state.drivers);
-    var numberMatch=String(values.number||'').match(/(?:ПЛ\s*[-№:]?\s*)?(\d{4})\s*[-/]\s*(\d{1,})/i);
-    var waybillNumber=numberMatch?'ПЛ-'+numberMatch[1]+'-'+String(parseInt(numberMatch[2],10)).padStart(6,'0'):String(values.number||'').match(/ПЛ\s*[-№:]?\s*(\d{4})\s*[-/]\s*(\d+)/i);
-    return {number:typeof waybillNumber==='string'?waybillNumber:(waybillNumber?'ПЛ-'+waybillNumber[1]+'-'+String(parseInt(waybillNumber[2],10)).padStart(6,'0'):''),date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
+    var waybillNumber=normalizeWaybillNumber(values.number);
+    return {number:waybillNumber,date:dm?dm[3]+'-'+String(dm[2]).padStart(2,'0')+'-'+String(dm[1]).padStart(2,'0'):'',carId:car?String(car.id):'',driverId:driver?String(driver.id):'',odoStart:firstRecognizedNumber(values.odoStart),odoEnd:firstRecognizedNumber(values.odoEnd),fuelStart:firstRecognizedNumber(values.fuelStart),fuelIssued:firstRecognizedNumber(values.fuelIssued),fuelEnd:firstRecognizedNumber(values.fuelEnd),route:String(values.route||'').replace(/\s+/g,' ').trim()};
   }
   function importStatus(t,working){var el=$('import-progress');el.textContent=t||'';el.classList.toggle('is-working',!!working);}
   function scrollImportSection(id){
@@ -1590,7 +1598,7 @@
     $('import-results').innerHTML=importRecords.map(function(r,i){
       var cars='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+esc(c.id)+'" '+(String(r.carId)===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>';}).join('');
       var drivers='<option value="">— выберите водителя —</option>'+state.drivers.map(function(d){return '<option value="'+esc(d.id)+'" '+(String(r.driverId)===String(d.id)?'selected':'')+'>'+esc(d.name)+'</option>';}).join('');
-      var diagnosticFields=['date','odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd'];
+      var diagnosticFields=['number','date','odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd'];
       var diagnosticHtml='<details class="import-ocr-diagnostics"><summary>Диагностика OCR — что именно распознано</summary><div class="import-ocr-diagnostic-grid">'+diagnosticFields.map(function(key){
         var def=importFieldDefs.find(function(f){return f.key===key;}),lines=(r.ocrDiagnostics&&r.ocrDiagnostics.fieldLines&&r.ocrDiagnostics.fieldLines[key])||[],crop=(r.ocrCrops&&r.ocrCrops[key])||'';
         var attempts=(r.ocrDiagnostics&&r.ocrDiagnostics.numericAttempts&&r.ocrDiagnostics.numericAttempts[key])||[];
@@ -1782,7 +1790,7 @@
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
         var mapped=importGuessesFromRegions({
-          date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
+          number:geminiData.number,date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
@@ -1833,8 +1841,8 @@
           var cropMap={},numericAttempts={};crops.forEach(function(crop){cropMap[crop.key]=crop.src;});
           // Если базовый проход не нашёл цифры в газовых полях, пробуем два варианта
           // увеличения/контраста с белыми полями вокруг фрагмента.
-          for(var nf of ['odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd']){
-            if(String(values[nf]||'').trim())continue;
+          for(var nf of ['number','odoStart','odoEnd','fuelStart','fuelIssued','fuelEnd']){
+            if(nf==='number'?normalizeWaybillNumber(values.number):String(values[nf]||'').trim())continue;
             var sourceCrop=cropMap[nf];if(!sourceCrop)continue;
             numericAttempts[nf]=[];
             var variants=await numericOcrVariants(sourceCrop);
@@ -1842,7 +1850,7 @@
               try{
                 var found=await recognizeNumericVariant(variants[nv]);
                 numericAttempts[nf].push({variant:nv===0?'Увеличение + усиленный контраст':'Увеличение + чёрно-белый порог',lines:found});
-                if(found.length){values[nf]=found.map(function(x){return x.text;}).join(' ');sheetResult.fieldLines[nf]=found;break;}
+                if(found.length){values[nf]=found.map(function(x){return x.text;}).join(' ');sheetResult.fieldLines[nf]=found;if(nf==='number'&&normalizeWaybillNumber(values.number))break;if(nf!=='number')break;}
               }catch(variantError){numericAttempts[nf].push({variant:'Ошибка варианта '+(nv+1),error:variantError.message,lines:[]});}
             }
           }
