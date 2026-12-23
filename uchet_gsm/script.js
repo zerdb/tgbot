@@ -1780,32 +1780,10 @@
           var ruDate=geminiDate.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})/);
           if(ruDate)geminiData.date=ruDate[3]+'-'+String(ruDate[2]).padStart(2,'0')+'-'+String(ruDate[1]).padStart(2,'0');
         }
-        // Номер всегда отправляем отдельным запросом: не полагаемся на общий коллаж.
-        var numberCrop=crops.find(function(c){return c.key==='number';});
-        var geminiNumber='';
-        var numberRaw='';
-        if(numberCrop){
-          try{
-            var numberImage=await imageToDataUrl(numberCrop.src);
-            var nr=await fetchWithTimeout('http://127.0.0.1:8765/gemini/recognize-number',{
-              method:'POST',headers:{'Content-Type':'application/json'},
-              body:JSON.stringify({image:numberImage})
-            },90000);
-            var nd=await nr.json();
-            if(!nr.ok)throw new Error(nd.detail||'Gemini не смог прочитать отдельную область номера.');
-            geminiNumber=String(nd.number||'').trim();
-            numberRaw=String(nd.raw||'').trim();
-          }catch(numberError){
-            numberRaw='Ошибка отдельного распознавания: '+(numberError.message||numberError);
-            console.warn('Gemini number-only pass:',numberError);
-          }
-        }else{
-          numberRaw='Область number не найдена в наборе вырезок.';
-        }
-        geminiData.number=geminiNumber||null;
-        geminiData.numberRaw=numberRaw;
+        // Номер распознаётся в одном общем запросе вместе с остальными полями.
+        var geminiNumber=String(geminiData.number||'').trim();
         var mapped=importGuessesFromRegions({
-          number:geminiNumber||geminiData.number,date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
+          number:geminiNumber,date:String(geminiData.date||'').replace(/^(20\d{2})-(\d{2})-(\d{2})$/,'$3.$2.$1'),
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
