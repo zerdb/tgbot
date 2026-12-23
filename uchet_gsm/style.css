@@ -1883,3 +1883,29 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
     text-overflow:ellipsis;
   }
 }
+
+
+/* Журнал: сводные показатели рядом с заголовком, кнопка записи отдельной строкой */
+@media screen and (min-width:701px){
+  #screen-list .page-heading{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-bottom:16px}
+  #screen-list .journal-heading-main{flex:0 0 auto;min-width:190px}
+  #screen-list .dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(112px,1fr));flex:1 1 auto;gap:8px;margin:0}
+  #screen-list .dashboard-stat{min-height:62px;padding:9px 10px;gap:8px;border-radius:7px}
+  #screen-list .dashboard-stat-icon{flex-basis:32px;width:32px;height:32px;font-size:17px}
+  #screen-list .dashboard-stat-label{font-size:10px;margin-bottom:2px;white-space:nowrap}
+  #screen-list .dashboard-stat strong{font-size:17px}
+}
+#screen-list .journal-toolbar{display:flex;align-items:center;justify-content:flex-start;margin:0 0 15px}
+#screen-list .journal-toolbar .list-add-button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 15px;border-radius:6px;background:var(--fluent-accent)!important;border-color:var(--fluent-accent)!important;font-size:13px;font-weight:600;box-shadow:0 1px 2px #00000012}
+#screen-list .journal-toolbar .list-add-button:hover{background:var(--fluent-accent-hover)!important}
+@media screen and (max-width:1000px) and (min-width:701px){
+  #screen-list .page-heading{align-items:flex-start;flex-direction:column}
+  #screen-list .dashboard-stats{width:100%;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media screen and (max-width:700px){
+  #screen-list .page-heading{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  #screen-list .dashboard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+  #screen-list .dashboard-stat{min-height:64px;padding:9px}
+  #screen-list .dashboard-stat-icon{flex-basis:32px;width:32px;height:32px;font-size:17px}
+  #screen-list .dashboard-stat strong{font-size:17px}
+}
