@@ -1809,7 +1809,7 @@
           car:geminiData.car,driver:geminiData.driver,odoStart:geminiData.odoStart,odoEnd:geminiData.odoEnd,
           fuelStart:geminiData.fuelStart,fuelIssued:geminiData.fuelIssued,fuelEnd:geminiData.fuelEnd,route:geminiData.route
         });
-        importRecords.push(Object.assign({label:page.label,src:page.src,text:(result.raw||JSON.stringify(geminiData,null,2))+'\\n\\nОтдельное распознавание номера: '+(numberRaw||'ответ пустой'),ocrModel:'Google Gemini',source:'gemini'},mapped));
+        importRecords.push(Object.assign({label:page.label,src:page.src,text:(result.raw||JSON.stringify(geminiData,null,2))+'\n\nОтдельное распознавание номера: '+(numberRaw||'ответ пустой'),ocrModel:'Google Gemini',source:'gemini'},mapped));
         done++;
         renderImportRecords();
         $('import-confirm-wrap').style.display=importRecords.length?'block':'none';
