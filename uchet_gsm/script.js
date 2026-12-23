@@ -375,7 +375,18 @@
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRowActionMenu();});
 
+  function updateDashboardStats(){
+    var month=todayISO().slice(0,7),monthRows=state.waybills.filter(function(w){return String(w.date||'').slice(0,7)===month;});
+    var distance=0,fuel=0;
+    monthRows.forEach(function(w){var values=calc(w);distance+=values.distance;fuel+=values.fuelFact;});
+    if($('dash-waybills'))$('dash-waybills').textContent=fmtNum(state.waybills.length,0);
+    if($('dash-cars'))$('dash-cars').textContent=fmtNum(state.cars.length,0);
+    if($('dash-distance'))$('dash-distance').textContent=fmtNum(distance,0)+' км';
+    if($('dash-fuel'))$('dash-fuel').textContent=fmtNum(fuel,1)+' л';
+  }
+
   function renderList() {
+    updateDashboardStats();
     var rows = getFiltered();
     var empty = $('list-empty');
     var wrap = $('list-table-wrap');
