@@ -226,7 +226,10 @@ def recognize_with_gemini(payload: ImagePayload) -> dict[str, Any]:
         "Маршрут / задание. Не смешивай соседние фрагменты и не переноси текст из одного поля в другое. "
         "Верни ТОЛЬКО один JSON-объект без Markdown и пояснений. Ключи строго такие: "
         "number, date, car, driver, odoStart, odoEnd, fuelStart, fuelIssued, fuelEnd, route. "
-        "number — номер путевого листа; сохрани все цифры и дефисы. date укажи в формате YYYY-MM-DD; числовые поля верни строками с цифрами и десятичной точкой, "
+        "number — номер путевого листа из выделенной области Номер путевого листа; обязательно верни его в ключе number, не пропускай поле; "
+        "сохрани префикс ПЛ, год и ВСЕ цифры номера, включая ведущие и конечные нули, в формате ПЛ-ГГГГ-000001; "
+        "если OCR видит номер как отдельные группы цифр, объедини их в один номер; если область пуста или символы нельзя прочитать, верни null. "
+        "date укажи в формате YYYY-MM-DD; числовые поля верни строками с цифрами и десятичной точкой, "
         "без единиц измерения; car — госномер как написан; driver — полное ФИО, насколько оно видно; "
         "route — только текст из отдельной области Маршрут / задание. Не используй адрес организации "
         "из шапки и другие посторонние подписи как маршрут. "
@@ -293,7 +296,7 @@ def recognize_with_gemini(payload: ImagePayload) -> dict[str, Any]:
                 parsed = None
 
     if isinstance(parsed, dict):
-        expected = ("date", "car", "driver", "odoStart", "odoEnd", "fuelStart", "fuelIssued", "fuelEnd", "route")
+        expected = ("number", "date", "car", "driver", "odoStart", "odoEnd", "fuelStart", "fuelIssued", "fuelEnd", "route")
         parsed = {key: parsed.get(key) for key in expected}
     else:
         parsed = None
