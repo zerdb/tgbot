@@ -2699,3 +2699,20 @@ textarea,
   }
   #screen-list .dashboard-period-control select{width:140px}
 }
+
+
+/* Печать по водителю: выбор автомобиля кликом по любой части строки */
+@media screen{
+  #blank-waybill-cars .driver-waybill-table tbody tr[data-car-row]{
+    cursor:pointer;
+  }
+  #blank-waybill-cars .driver-waybill-table tbody tr[data-car-row] td{
+    cursor:pointer;
+  }
+  #blank-waybill-cars .driver-waybill-table tbody tr[data-car-row]:hover td{
+    background:#eaf3fb;
+  }
+  #blank-waybill-cars .driver-waybill-table tbody tr[data-car-row] input[type="checkbox"]{
+    cursor:pointer;
+  }
+}
