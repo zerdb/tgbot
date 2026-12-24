@@ -2791,3 +2791,56 @@ textarea,
     box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
   }
 }
+
+/* Компактные поля выбора водителя и периода печати */
+@media screen {
+  #screen-waybill-print .driver-waybill-controls {
+    grid-template-columns:minmax(220px,2fr) minmax(118px,.8fr) minmax(118px,.8fr);
+    gap:8px;
+    align-items:end;
+    margin:9px 0 11px;
+  }
+  #screen-waybill-print .driver-waybill-controls label {
+    gap:3px;
+    font-size:11px;
+    line-height:1.15;
+  }
+  #screen-waybill-print .driver-waybill-controls select,
+  #screen-waybill-print .driver-waybill-controls input[type="date"] {
+    box-sizing:border-box;
+    height:29px;
+    min-height:29px;
+    padding:3px 6px;
+    border-radius:5px;
+    font-size:11px;
+    line-height:1.1;
+  }
+  #screen-waybill-print .driver-waybill-controls label.driver-waybill-required {
+    padding:5px 7px;
+    border-radius:6px;
+  }
+  #screen-waybill-print .driver-waybill-controls .driver-waybill-label-text {
+    font-size:11px;
+    line-height:1.15;
+  }
+}
+@media screen and (max-width:750px) {
+  #screen-waybill-print .driver-waybill-controls {
+    grid-template-columns:minmax(0,1.5fr) minmax(110px,1fr);
+  }
+  #screen-waybill-print .driver-waybill-controls label:last-child {
+    grid-column:2;
+  }
+}
+@media screen and (max-width:480px) {
+  #screen-waybill-print .driver-waybill-controls {
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+  }
+  #screen-waybill-print .driver-waybill-controls label.driver-waybill-required {
+    grid-column:1 / -1;
+  }
+  #screen-waybill-print .driver-waybill-controls label:last-child {
+    grid-column:auto;
+  }
+}
