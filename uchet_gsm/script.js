@@ -52,15 +52,26 @@
   }
   function repairItemTotal(item) { var q=parseNum(item&&item.qty),p=parseNum(item&&item.price);return (isFinite(q)?q:0)*(isFinite(p)?p:0); }
   function printHtmlInFrame(html, afterPrint) {
-    var frame=document.createElement('iframe'),printed=false,afterHandled=false;frame.style.position='fixed';frame.style.right='0';frame.style.bottom='0';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
+    var frame=document.createElement('iframe'),printed=false,afterHandled=false;
+    frame.style.position='fixed';frame.style.right='0';frame.style.bottom='0';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
     var win=frame.contentWindow;
-    if(typeof afterPrint==='function'){
-      win.addEventListener('afterprint',function(){
-        if(afterHandled)return;afterHandled=true;
-        setTimeout(function(){afterPrint();},0);
-      });
+    function finishPrint(){
+      if(afterHandled)return;
+      afterHandled=true;
+      if(typeof afterPrint==='function')setTimeout(afterPrint,0);
     }
-    function runPrint(){if(printed)return;printed=true;try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1800);}}
+    if(typeof afterPrint==='function')win.addEventListener('afterprint',finishPrint);
+    function runPrint(){
+      if(printed)return;
+      printed=true;
+      try{win.focus();win.print();}
+      finally{
+        // Большинство браузеров возвращаются из print() после закрытия диалога.
+        // afterprint — основной сигнал, а возврат из print() служит страховкой.
+        finishPrint();
+        setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1800);
+      }
+    }
     frame.onload=runPrint;win.document.open();win.document.write(html);win.document.close();setTimeout(runPrint,1200);
   }
 
@@ -403,21 +414,17 @@
     var petrolMap = petrolByWaybill(state.waybills);
     var lastDateKey = null;
     var dateGroupIndex = -1;
-    var dateRowIndex = 0;
     rows.forEach(function (w) {
       var dateKey = String(w.date || '');
       if (dateKey !== lastDateKey) {
         dateGroupIndex++;
-        dateRowIndex = 0;
         lastDateKey = dateKey;
       }
-      var dateGroupClass = dateGroupIndex % 2 === 0 ? 'date-group-a' : 'date-group-b';
-      var dateRowClass = dateRowIndex % 2 === 0 ? 'date-row-even' : 'date-row-odd';
-      dateRowIndex++;
+      var dateShadeClass = 'date-shade-' + (dateGroupIndex % 5);
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
-      html += '<tr class="' + dateGroupClass + ' ' + dateRowClass + '" data-waybill-id="' + w.id + '">' +
+      html += '<tr class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
