@@ -1536,22 +1536,6 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   }
 }
 
-/* Цветовое разделение топливных показателей в журнале и отчёте */
-@media screen {
-  #list-table-wrap th:nth-child(n+9):nth-child(-n+15),
-  #list-table-wrap td:nth-child(n+9):nth-child(-n+15),
-  #screen-report .card:last-child th:nth-child(n+9):nth-child(-n+15),
-  #screen-report .card:last-child td:nth-child(n+9):nth-child(-n+15) {
-    background-color:#eaf5ff !important;
-  }
-  #list-table-wrap th:nth-child(16),
-  #list-table-wrap td:nth-child(16),
-  #screen-report .card:last-child th:nth-child(16),
-  #screen-report .card:last-child td:nth-child(16) {
-    background-color:#fff5d9 !important;
-  }
-}
-
 /* Дополнительное затемнение шапки и более светлая подложка журнала */
 .app-header {
   background:#cbddea;
@@ -1703,8 +1687,6 @@ body:has(#repair-editor.modal-editor-open) { overflow: hidden; }
   #list-table-wrap tbody tr:hover td,#screen-report .card:last-child tbody tr:hover td{background:#f3f9fd!important}
   #list-table-wrap td.diff-over{color:var(--fluent-red)!important;font-weight:650}
   #list-table-wrap td.diff-under{color:var(--fluent-green)!important;font-weight:650}
-  #list-table-wrap th:nth-child(n+9):nth-child(-n+15),#list-table-wrap td:nth-child(n+9):nth-child(-n+15),#screen-report .card:last-child th:nth-child(n+9):nth-child(-n+15),#screen-report .card:last-child td:nth-child(n+9):nth-child(-n+15){background:inherit!important}
-  #list-table-wrap th:nth-child(16),#list-table-wrap td:nth-child(16),#screen-report .card:last-child th:nth-child(16),#screen-report .card:last-child td:nth-child(16){background:inherit!important}
   .empty-state{background:#fff;border:1px dashed #c8c6c4;border-radius:8px;color:#616161}
   .report-card{border:1px solid var(--fluent-line);border-radius:8px;box-shadow:0 1px 2px #00000008}
   .modal{border:1px solid var(--fluent-line);border-radius:10px;box-shadow:0 12px 36px #00000024}
@@ -2714,5 +2696,14 @@ textarea,
   }
   #blank-waybill-cars .driver-waybill-table tbody tr[data-car-row] input[type="checkbox"]{
     cursor:pointer;
+  }
+}
+
+
+/* Журнал: единый фон ячеек и хорошо заметное выделение строки под курсором */
+@media screen {
+  #list-table-wrap tbody tr:hover td {
+    background:#e3f0fa !important;
+    box-shadow:inset 0 1px 0 #c6dced, inset 0 -1px 0 #c6dced;
   }
 }
