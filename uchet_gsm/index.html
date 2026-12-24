@@ -294,38 +294,48 @@
 
   <!-- ОТЧЁТЫ -->
   <section class="screen" id="screen-report">
-    <h2 class="print-title">Отчёт по путевым листам</h2>
-    <div class="card no-print">
-      <div class="period-btns">
-        <button class="period-btn" type="button" data-period="today">За сегодня</button>
-        <button class="period-btn" type="button" data-period="week">За неделю</button>
-        <button class="period-btn active" type="button" data-period="month">За месяц</button>
-        <button class="period-btn" type="button" data-period="all">За всё время</button>
-      </div>
-      <div class="custom-range">
-        <span style="font-size:16px; color:#455a64;">Свой период:</span>
-        <label>с <input type="date" id="report-from"></label>
-        <label>по <input type="date" id="report-to"></label>
-      </div>
-      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
-        <button id="btn-export" class="btn-primary" type="button">Экспорт в CSV (Excel)</button>
-        <button id="btn-print-report" type="button">Печать отчёта</button>
-      </div>
+    <h2 class="print-title">Отчёты</h2>
+    <div class="card report-development-notice">
+      <div class="report-development-icon" aria-hidden="true">📊</div>
+      <h3>Раздел в разработке</h3>
+      <p>Работа над отчётами пока не начата. Вернёмся к этому разделу позже.</p>
     </div>
-    <div class="report-cards" id="report-cards"></div>
-    <div class="card">
-      <h3 style="margin:0 0 12px 0; font-size:18px;"><span class="section-title-icon" aria-hidden="true">📅</span>Путевые листы за период</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Дата</th><th>№ путевого листа</th><th>Водитель</th><th>Автомобиль</th><th>Маршрут</th>
-            <th>Одометр<br>выезд, км</th><th>Одометр<br>возврат, км</th><th>Пробег, км</th>
-            <th>Газ: остаток<br>выезд, л</th><th>Газ: выдано, л</th><th>Газ: остаток<br>возврат, л</th>
-            <th>Газ факт, л</th><th>Норма<br>л/100 км</th><th>Газ по<br>норме, л</th><th>Отклонение, л</th><th>Бензин, л</th><th>Примечание</th>
-          </tr>
-        </thead>
-        <tbody id="report-body"></tbody>
-      </table>
+    <div hidden aria-hidden="true">
+      <div id="report-legacy-functionality">
+            <h2 class="print-title">Отчёт по путевым листам</h2>
+            <div class="card no-print">
+              <div class="period-btns">
+                <button class="period-btn" type="button" data-period="today">За сегодня</button>
+                <button class="period-btn" type="button" data-period="week">За неделю</button>
+                <button class="period-btn active" type="button" data-period="month">За месяц</button>
+                <button class="period-btn" type="button" data-period="all">За всё время</button>
+              </div>
+              <div class="custom-range">
+                <span style="font-size:16px; color:#455a64;">Свой период:</span>
+                <label>с <input type="date" id="report-from"></label>
+                <label>по <input type="date" id="report-to"></label>
+              </div>
+              <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                <button id="btn-export" class="btn-primary" type="button">Экспорт в CSV (Excel)</button>
+                <button id="btn-print-report" type="button">Печать отчёта</button>
+              </div>
+            </div>
+            <div class="report-cards" id="report-cards"></div>
+            <div class="card">
+              <h3 style="margin:0 0 12px 0; font-size:18px;"><span class="section-title-icon" aria-hidden="true">📅</span>Путевые листы за период</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата</th><th>№ путевого листа</th><th>Водитель</th><th>Автомобиль</th><th>Маршрут</th>
+                    <th>Одометр<br>выезд, км</th><th>Одометр<br>возврат, км</th><th>Пробег, км</th>
+                    <th>Газ: остаток<br>выезд, л</th><th>Газ: выдано, л</th><th>Газ: остаток<br>возврат, л</th>
+                    <th>Газ факт, л</th><th>Норма<br>л/100 км</th><th>Газ по<br>норме, л</th><th>Отклонение, л</th><th>Бензин, л</th><th>Примечание</th>
+                  </tr>
+                </thead>
+                <tbody id="report-body"></tbody>
+              </table>
+            </div>
+      </div>
     </div>
   </section>
 
