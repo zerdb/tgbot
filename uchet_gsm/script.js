@@ -332,12 +332,32 @@
   }
 
   // ==== список ====
+  function normalizeJournalSearch(value) {
+    return String(value || '').toLocaleLowerCase('ru')
+      .replace(/[.\\/\\-]+/g, ' ')
+      .replace(/\\s+/g, ' ')
+      .trim();
+  }
+  function getWaybillDateSearchText(value) {
+    var iso = String(value || '').slice(0, 10);
+    var m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(iso);
+    if (!m) return iso;
+    var year = m[1], month = m[2], day = m[3];
+    return [
+      iso, year + ' ' + month + ' ' + day,
+      day + ' ' + month + ' ' + year,
+      day + ' ' + month,
+      String(Number(day)) + ' ' + String(Number(month)),
+      day + '.' + month + '.' + year,
+      day + '.' + month
+    ].join(' ');
+  }
   function getFiltered() {
-    var s = state.filters.search.toLowerCase().trim();
+    var s = normalizeJournalSearch(state.filters.search);
     return state.waybills.filter(function (w) {
       if (s) {
-        var hay = ((w.number || '') + ' ' + (w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '')).toLowerCase();
-        if (hay.indexOf(s) === -1) return false;
+        var hay = ((w.number || '') + ' ' + (w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '') + ' ' + getWaybillDateSearchText(w.date)).toLocaleLowerCase('ru');
+        if (normalizeJournalSearch(hay).indexOf(s) === -1) return false;
       }
       if (state.filters.from && (w.date || '') < state.filters.from) return false;
       if (state.filters.to && (w.date || '') > state.filters.to) return false;
