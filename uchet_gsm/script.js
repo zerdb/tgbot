@@ -51,9 +51,15 @@
     return model&&model.image ? '<img class="'+(className||'')+'" src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">' : '';
   }
   function repairItemTotal(item) { var q=parseNum(item&&item.qty),p=parseNum(item&&item.price);return (isFinite(q)?q:0)*(isFinite(p)?p:0); }
-  function printHtmlInFrame(html) {
-    var frame=document.createElement('iframe'),printed=false;frame.style.position='fixed';frame.style.right='0';frame.style.bottom='0';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
+  function printHtmlInFrame(html, afterPrint) {
+    var frame=document.createElement('iframe'),printed=false,afterHandled=false;frame.style.position='fixed';frame.style.right='0';frame.style.bottom='0';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
     var win=frame.contentWindow;
+    if(typeof afterPrint==='function'){
+      win.addEventListener('afterprint',function(){
+        if(afterHandled)return;afterHandled=true;
+        setTimeout(function(){afterPrint();},0);
+      });
+    }
     function runPrint(){if(printed)return;printed=true;try{win.focus();win.print();}finally{setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1800);}}
     frame.onload=runPrint;win.document.open();win.document.write(html);win.document.close();setTimeout(runPrint,1200);
   }
@@ -813,22 +819,25 @@
     function dateRu(value) { if (!value) return '____.__.____'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
     var printDate=new Date(),today=printDate.getFullYear()+'-'+String(printDate.getMonth()+1).padStart(2,'0')+'-'+String(printDate.getDate()).padStart(2,'0');
     var printItems=[];
+    var sequenceYear=waybillYear(today);
+    var sequenceMax=Number(state.waybillCounters&&state.waybillCounters[sequenceYear])||0;
+    state.waybills.forEach(function(w){
+      var match=String(w.number||'').match(/^ПЛ-(\d{4})-(\d{6,})$/i);
+      if(match&&match[1]===sequenceYear)sequenceMax=Math.max(sequenceMax,Number(match[2])||0);
+    });
     cars.forEach(function(car){
       var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
       var quantity=cars.length===1?copyCount:1;
       for(var i=0;i<quantity;i++){
-        var rec={id:nextEntityId(),number:nextWaybillNumber(today),date:today,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today};
-        state.waybills.push(rec);printItems.push({car:car,record:rec});
+        sequenceMax++;
+        printItems.push({car:car,number:formatWaybillNumber(sequenceYear,sequenceMax)});
       }
     });
-    var records=printItems.map(function(item){return item.record;});
-    saveToStorage();
-    renderList();
     function sheet(item) {
-      var car=item.car,record=item.record;
+      var car=item.car;
       var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
       return '<section class="waybill-sheet">' +
-        '<div class="heading-row"><h1>Путевой лист № ' + esc(record.number) + ' <span>от «____» __________ 20____ г.</span></h1>' +
+        '<div class="heading-row"><h1>Путевой лист № ' + esc(item.number) + ' <span>от «____» __________ 20____ г.</span></h1>' +
         '<div class="validity">Срок действия: с ' + dateRu(from) + ' по ' + dateRu(to) + '</div></div>' +
         '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: ' + esc(driver.personnelNumber || '__________________') + '<br>Номер водительского удостоверения: ' + esc(driver.licenseNumber || '__________________') + '</td></tr></table>' +
         '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
@@ -843,7 +852,20 @@
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевые листы — ' + esc(driver.name) + '</title><style>' +
       '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;page-break-after:always;break-after:page}.waybill-sheet:last-child{page-break-after:auto;break-after:auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0}}' +
       '</style></head><body>' + sheets + '</body></html>';
-    printHtmlInFrame(doc);
+    printHtmlInFrame(doc,function(){
+      var accepted=window.confirm('Путевые листы действительно распечатаны?\n\nНажмите «ОК», если печать выполнена. Если нажали «Отмена» в окне печати или не печатали — нажмите «Отмена» здесь.');
+      if(!accepted){showToast('Печать отменена. Записи в журнал не добавлены.');return;}
+      var committed=[];
+      printItems.forEach(function(item){
+        var model=state.models.find(function(m){return String(m.id)===String(item.car.modelId);});
+        var rec={id:nextEntityId(),number:item.number,date:today,carId:item.car.id,car:item.car.name,driverId:driver.id,driver:driver.name,odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today};
+        state.waybills.push(rec);committed.push(rec);
+      });
+      state.waybillCounters=state.waybillCounters||{};
+      state.waybillCounters[sequenceYear]=sequenceMax;
+      saveToStorage();renderList();
+      showToast('В журнал добавлено бланков: '+committed.length);
+    });
   }
 
   function bindDictActionMenu(list) {
