@@ -425,7 +425,7 @@
       wrap.style.display = 'none';
       var hasAny = state.waybills.length > 0;
       empty.innerHTML = hasAny
-        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить поиск или период.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-clear-filters\').click()">Сбросить фильтры</button>'
+        ? '<p style="font-size:20px;">Ничего не найдено по фильтру.</p><p>Попробуйте изменить условия поиска или период.</p>'
         : '<p style="font-size:20px;">Пока нет ни одного путевого листа.</p><p>Нажмите «Новая запись», чтобы создать первый.</p><button class="btn-primary big" onclick="document.getElementById(\'btn-add-list\').click()">+ Добавить путевой лист</button>';
       return;
     }
@@ -2202,14 +2202,6 @@
     $('btn-import-commit').addEventListener('click',commitImportRecords);
     $('btn-backup-import').addEventListener('click',function(){$('backup-file').click();});
     $('backup-file').addEventListener('change',importBackup);
-    $('btn-clear-filters').addEventListener('click', function () {
-      $('filter-search').value = '';
-      $('filter-from').value = '';
-      $('filter-to').value = '';
-      state.filters = { search: '', from: '', to: '' };
-      renderList();
-    });
-
     $('filter-search').addEventListener('input', function () {
       state.filters.search = this.value;
       renderList();    });
