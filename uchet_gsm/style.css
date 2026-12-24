@@ -2757,10 +2757,12 @@ textarea,
    оттенок постепенно усиливается от даты к дате и затем повторяется. */
 @media screen {
   #list-table-wrap tbody tr.date-shade-0 td { background:#ffffff !important; }
-  #list-table-wrap tbody tr.date-shade-1 td { background:#f2f2f2 !important; }
-  #list-table-wrap tbody tr.date-shade-2 td { background:#e9e9e9 !important; }
-  #list-table-wrap tbody tr.date-shade-3 td { background:#e0e0e0 !important; }
-  #list-table-wrap tbody tr.date-shade-4 td { background:#d7d7d7 !important; }
+  #list-table-wrap tbody tr.date-shade-1 td { background:#f4f4f4 !important; }
+  #list-table-wrap tbody tr.date-shade-2 td { background:#ebebeb !important; }
+  #list-table-wrap tbody tr.date-shade-3 td { background:#e2e2e2 !important; }
+  #list-table-wrap tbody tr.date-shade-4 td { background:#d9d9d9 !important; }
+  #list-table-wrap tbody tr.date-shade-5 td { background:#d0d0d0 !important; }
+  #list-table-wrap tbody tr.date-shade-6 td { background:#c7c7c7 !important; }
 
   #list-table-wrap tbody tr[class*="date-shade-"]:hover td {
     background:#e3f0fa !important;
