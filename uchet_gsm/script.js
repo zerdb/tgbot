@@ -375,33 +375,8 @@
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeRowActionMenu();});
 
-  function updateDashboardStats(){
-    var currentMonth=todayISO().slice(0,7),periodSelect=$('dashboard-period');
-    var months=Array.from(new Set(state.waybills.map(function(w){return String(w.date||'').slice(0,7);}).filter(function(m){return /^\\d{4}-\\d{2}$/.test(m);})));
-    if(months.indexOf(currentMonth)<0)months.push(currentMonth);
-    months.sort().reverse();
-    if(periodSelect){
-      var selected=periodSelect.value||currentMonth;
-      periodSelect.innerHTML='<option value="all">За всё время</option>'+months.map(function(m){
-        var parts=m.split('-'),label=new Date(Number(parts[0]),Number(parts[1])-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
-        label=label.charAt(0).toLocaleUpperCase('ru-RU')+label.slice(1);
-        if(m===currentMonth)label+=' — текущий месяц';
-        return '<option value="'+m+'">'+label+'</option>';
-      }).join('');
-      periodSelect.value=(selected==='all'||months.indexOf(selected)>=0)?selected:currentMonth;
-    }
-    var selectedPeriod=periodSelect?periodSelect.value:currentMonth;
-    var periodRows=state.waybills.filter(function(w){return selectedPeriod==='all'||String(w.date||'').slice(0,7)===selectedPeriod;});
-    var distance=0,fuel=0;
-    periodRows.forEach(function(w){var values=calc(w);distance+=values.distance;fuel+=values.fuelFact;});
-    if($('dash-waybills'))$('dash-waybills').textContent=fmtNum(state.waybills.length,0);
-    if($('dash-cars'))$('dash-cars').textContent=fmtNum(state.cars.length,0);
-    if($('dash-distance'))$('dash-distance').textContent=fmtNum(distance,0)+' км';
-    if($('dash-fuel'))$('dash-fuel').textContent=fmtNum(fuel,1)+' л';
-  }
 
   function renderList() {
-    updateDashboardStats();
     var rows = getFiltered();
     var empty = $('list-empty');
     var wrap = $('list-table-wrap');
@@ -2115,7 +2090,6 @@
     $('screen-list').insertBefore(editor, $('list-table-wrap'));
     editor.classList.add('inline-editor');
     editor.style.display = 'none';
-    $('dashboard-period').addEventListener('change', updateDashboardStats);
 
     $('btn-add-list').addEventListener('click', function () {
       state.editingId = null;
@@ -2233,6 +2207,14 @@
       updateWaybillCarSelectionCount();
     });
     $('blank-waybill-cars').addEventListener('change',function(e){if(e.target.matches('input[type="checkbox"]'))updateWaybillCarSelectionCount();});
+    $('blank-waybill-cars').addEventListener('click',function(e){
+      var row=e.target.closest('tr[data-car-row]');
+      if(!row||e.target.matches('input[type="checkbox"]'))return;
+      var checkbox=row.querySelector('input[type="checkbox"]');
+      if(!checkbox)return;
+      checkbox.checked=!checkbox.checked;
+      updateWaybillCarSelectionCount();
+    });
     $('btn-print-service-act').addEventListener('click', printBlankServiceAct);
 
     document.querySelectorAll('.period-btn').forEach(function (b) {
