@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261224-reports-development">
+<link rel="stylesheet" href="style.css?v=20261224-reports-code-removed">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -292,50 +292,11 @@
     </div>
   </section>
 
-  <!-- ОТЧЁТЫ -->
+  <!-- ОТЧЁТЫ: временная заглушка -->
   <section class="screen" id="screen-report">
     <h2 class="print-title">Отчёты</h2>
     <div class="card report-development-notice">
-      <div class="report-development-icon" aria-hidden="true">📊</div>
-      <h3>Раздел в разработке</h3>
-      <p>Работа над отчётами пока не начата. Вернёмся к этому разделу позже.</p>
-    </div>
-    <div hidden aria-hidden="true">
-      <div id="report-legacy-functionality">
-            <h2 class="print-title">Отчёт по путевым листам</h2>
-            <div class="card no-print">
-              <div class="period-btns">
-                <button class="period-btn" type="button" data-period="today">За сегодня</button>
-                <button class="period-btn" type="button" data-period="week">За неделю</button>
-                <button class="period-btn active" type="button" data-period="month">За месяц</button>
-                <button class="period-btn" type="button" data-period="all">За всё время</button>
-              </div>
-              <div class="custom-range">
-                <span style="font-size:16px; color:#455a64;">Свой период:</span>
-                <label>с <input type="date" id="report-from"></label>
-                <label>по <input type="date" id="report-to"></label>
-              </div>
-              <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
-                <button id="btn-export" class="btn-primary" type="button">Экспорт в CSV (Excel)</button>
-                <button id="btn-print-report" type="button">Печать отчёта</button>
-              </div>
-            </div>
-            <div class="report-cards" id="report-cards"></div>
-            <div class="card">
-              <h3 style="margin:0 0 12px 0; font-size:18px;"><span class="section-title-icon" aria-hidden="true">📅</span>Путевые листы за период</h3>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Дата</th><th>№ путевого листа</th><th>Водитель</th><th>Автомобиль</th><th>Маршрут</th>
-                    <th>Одометр<br>выезд, км</th><th>Одометр<br>возврат, км</th><th>Пробег, км</th>
-                    <th>Газ: остаток<br>выезд, л</th><th>Газ: выдано, л</th><th>Газ: остаток<br>возврат, л</th>
-                    <th>Газ факт, л</th><th>Норма<br>л/100 км</th><th>Газ по<br>норме, л</th><th>Отклонение, л</th><th>Бензин, л</th><th>Примечание</th>
-                  </tr>
-                </thead>
-                <tbody id="report-body"></tbody>
-              </table>
-            </div>
-      </div>
+      <h3>В разработке</h3>
     </div>
   </section>
 
@@ -423,14 +384,6 @@
         <h3>Что такое норма расхода и отклонение</h3>
         <p><b>Норма</b> — сколько литров топлива машина должна тратить на 100 км (обычно 8–15 л). Указывается в карточке автомобиля.</p>
         <p><b>Отклонение</b> = сколько топлива реально ушло минус сколько должно было уйти по норме. Красное — перерасход, зелёное — экономия.</p>
-      </div>
-      <div class="help-section">
-        <h3>Как сохранить отчёт в Excel</h3>
-        <ol>
-          <li>Вкладка <b>«Отчёты»</b>, выберите период.</li>
-          <li>Нажмите <b>«Экспорт в CSV»</b> — файл скачается на компьютер.</li>
-          <li>Откройте его двойным кликом в Excel — всё будет по-русски.</li>
-        </ol>
       </div>
       <div class="help-section">
         <h3>Где хранятся данные</h3>
