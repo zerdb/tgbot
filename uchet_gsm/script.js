@@ -401,11 +401,23 @@
 
     var html = '';
     var petrolMap = petrolByWaybill(state.waybills);
+    var lastDateKey = null;
+    var dateGroupIndex = -1;
+    var dateRowIndex = 0;
     rows.forEach(function (w) {
+      var dateKey = String(w.date || '');
+      if (dateKey !== lastDateKey) {
+        dateGroupIndex++;
+        dateRowIndex = 0;
+        lastDateKey = dateKey;
+      }
+      var dateGroupClass = dateGroupIndex % 2 === 0 ? 'date-group-a' : 'date-group-b';
+      var dateRowClass = dateRowIndex % 2 === 0 ? 'date-row-even' : 'date-row-odd';
+      dateRowIndex++;
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
-      html += '<tr data-waybill-id="' + w.id + '">' +
+      html += '<tr class="' + dateGroupClass + ' ' + dateRowClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
