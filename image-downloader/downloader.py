@@ -92,6 +92,13 @@ def linked_full_image_url(img, base_url):
     return None
 
 
+def image_variant_key(url):
+    """Сводит zoom/print/main одного файла к общему ключу для выбора одного оригинала."""
+    path = urlparse(url).path
+    path = re.sub(r"/(zoom|print|main|small|thumb|preview)/", "/__image_variant__/", path, flags=re.I)
+    return path.lower()
+
+
 def extract_picture_urls(soup):
     urls = []
     for source in soup.find_all("source"):
@@ -318,7 +325,11 @@ def collect_urls(soup, base_url):
             path = urlparse(href).path.lower()
             priority = 0 if "/zoom/" in path else 1 if "/print/" in path else 2
             linked_images.append((priority, href))
-    raw_urls.extend(url for _, url in sorted(linked_images, key=lambda item: item[0]))
+    # Для одного изображения берём только лучший вариант: zoom > print > main.
+    best_linked_images = {}
+    for priority, href in sorted(linked_images, key=lambda item: item[0]):
+        best_linked_images.setdefault(image_variant_key(href), href)
+    raw_urls.extend(best_linked_images.values())
 
     for img in soup.find_all("img"):
         # Сначала берём прямой оригинал, если он указан ссылкой на картинке.
@@ -424,6 +435,8 @@ def download_images(
         # Каталоги часто содержат только миниатюры-ссылки на отдельные страницы.
         # Открываем эти страницы и собираем прямые ссылки на качественные файлы.
         detail_pages = collect_detail_page_urls(soup, page_url)
+        if max_images is not None:
+            detail_pages = detail_pages[:max_images]
         write_log(f"🔎 Найдено страниц отдельных изображений: {len(detail_pages)}")
 
         urls = []
