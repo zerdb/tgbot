@@ -2742,3 +2742,13 @@ textarea,
     gap:8px;
   }
 }
+
+
+/* Количество экземпляров рядом с кнопкой пакетной печати */
+@media screen {
+  .driver-waybill-print-actions{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .driver-waybill-print-actions label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#365a77}
+  .driver-waybill-print-actions input{width:82px;min-height:30px;height:30px;padding:4px 7px;font-size:12px;box-sizing:border-box}
+  .driver-waybill-print-actions input:disabled{opacity:.5;cursor:not-allowed;background:#f1f3f5}
+  .driver-waybill-print-actions button{align-self:flex-end}
+}
