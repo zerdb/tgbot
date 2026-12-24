@@ -734,6 +734,13 @@
   // ==== справочники ====
 
   // ==== Печать пустых путевых листов по водителю и автомобилям ====
+  function updateWaybillPrintCopies() {
+    var box=$('blank-waybill-cars'),field=$('blank-waybill-copy-count');
+    if(!box||!field)return;
+    var selected=box.querySelectorAll('input[type="checkbox"]:checked').length;
+    field.disabled=selected>1;
+    field.title=selected>1?'При выборе нескольких автомобилей печатается по одному экземпляру на каждый автомобиль':'Количество экземпляров для одного выбранного автомобиля';
+  }
   function updateWaybillCarSelectionCount() {
     var box=$('blank-waybill-cars'),count=$('blank-waybill-car-count');
     if(!box||!count)return;
@@ -741,6 +748,7 @@
     var selected=box.querySelectorAll('input[type="checkbox"]:checked').length;
     var total=state.cars.length;
     count.textContent='Выбрано: '+selected+' · показано: '+visible.length+' из '+total;
+    updateWaybillPrintCopies();
   }
 
   function filterWaybillCars() {
@@ -796,20 +804,28 @@
     var carIds = Array.prototype.slice.call($('blank-waybill-cars').querySelectorAll('input:checked')).map(function(x){return String(x.value);});
     var cars = state.cars.filter(function(c){return carIds.indexOf(String(c.id))>=0;});
     var from = $('blank-waybill-from').value, to = $('blank-waybill-to').value;
+    var copyField=$('blank-waybill-copy-count');
+    var copyCount=cars.length===1?Math.floor(Number(copyField&&copyField.value)||1):1;
     if (!driver) { showToast('Выберите водителя', true); return; }
     if (!cars.length) { showToast('Отметьте хотя бы один автомобиль', true); return; }
     if (from && to && from > to) { showToast('Дата начала срока действия позже даты окончания', true); return; }
+    if(cars.length===1&&(!Number.isInteger(Number(copyField.value))||copyCount<1||copyCount>100)){showToast('Укажите количество экземпляров от 1 до 100',true);return;}
     function dateRu(value) { if (!value) return '____.__.____'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
     var printDate=new Date(),today=printDate.getFullYear()+'-'+String(printDate.getMonth()+1).padStart(2,'0')+'-'+String(printDate.getDate()).padStart(2,'0');
-    var records=cars.map(function(car){
+    var printItems=[];
+    cars.forEach(function(car){
       var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
-      var rec={id:nextEntityId(),number:nextWaybillNumber(today),date:today,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today};
-      state.waybills.push(rec);return rec;
+      var quantity=cars.length===1?copyCount:1;
+      for(var i=0;i<quantity;i++){
+        var rec={id:nextEntityId(),number:nextWaybillNumber(today),date:today,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today};
+        state.waybills.push(rec);printItems.push({car:car,record:rec});
+      }
     });
+    var records=printItems.map(function(item){return item.record;});
     saveToStorage();
     renderList();
-    function sheet(car, index) {
-      var record=records[index];
+    function sheet(item) {
+      var car=item.car,record=item.record;
       var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});
       return '<section class="waybill-sheet">' +
         '<div class="heading-row"><h1>Путевой лист № ' + esc(record.number) + ' <span>от «____» __________ 20____ г.</span></h1>' +
@@ -823,7 +839,7 @@
         '<table class="fuel-table"><tr><th colspan="7">Движение горючего, л</th></tr><tr><th>Марка горючего</th><th>Получено</th><th>Остаток при выезде</th><th>Остаток при возвращении</th><th>Расход фактический</th><th>Расход по норме</th><th>Экономия (+) / перерасход (-)</th></tr><tr><td>Бензин</td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>Газ</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>' +
         '<div class="signatures"><div>М.П.</div><div>Сдал водитель<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div><div>Проверил бухгалтер<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div></div></section>';
     }
-    var sheets=cars.map(sheet).join('');
+    var sheets=printItems.map(sheet).join('');
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевые листы — ' + esc(driver.name) + '</title><style>' +
       '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;page-break-after:always;break-after:page}.waybill-sheet:last-child{page-break-after:auto;break-after:auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0}}' +
       '</style></head><body>' + sheets + '</body></html>';
@@ -2207,6 +2223,7 @@
       updateWaybillCarSelectionCount();
     });
     $('blank-waybill-cars').addEventListener('change',function(e){if(e.target.matches('input[type="checkbox"]'))updateWaybillCarSelectionCount();});
+    $('blank-waybill-copy-count').addEventListener('input',function(){var value=Math.floor(Number(this.value)||1);if(value>100)this.value='100';});
     $('blank-waybill-cars').addEventListener('click',function(e){
       var row=e.target.closest('tr[data-car-row]');
       if(!row||e.target.matches('input[type="checkbox"]'))return;
