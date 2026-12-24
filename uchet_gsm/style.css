@@ -2707,3 +2707,42 @@ textarea,
     box-shadow:inset 0 1px 0 #c6dced, inset 0 -1px 0 #c6dced;
   }
 }
+
+
+/* Раздел «Печать»: две независимые колонки по образцу справочников */
+@media screen {
+  #screen-waybill-print.active {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    align-items:start !important;
+    column-gap:12px !important;
+    row-gap:0 !important;
+  }
+  #screen-waybill-print .print-columns {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:12px;
+    grid-column:1 / -1;
+    min-width:0;
+  }
+  #screen-waybill-print .print-column {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+    min-width:0;
+  }
+  #screen-waybill-print .print-column > .card {
+    width:100%;
+    min-width:0;
+    margin:0;
+    align-self:stretch;
+  }
+}
+@media screen and (max-width:850px) {
+  #screen-waybill-print .print-columns {
+    grid-template-columns:1fr;
+    gap:8px;
+  }
+}
