@@ -353,11 +353,13 @@
     ].join(' ');
   }
   function getFiltered() {
-    var s = normalizeJournalSearch(state.filters.search);
+    var searchTerms = String(state.filters.search || '').split('+')
+      .map(function(term){return normalizeJournalSearch(term);})
+      .filter(Boolean);
     return state.waybills.filter(function (w) {
-      if (s) {
-        var hay = ((w.number || '') + ' ' + (w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '') + ' ' + getWaybillDateSearchText(w.date)).toLocaleLowerCase('ru');
-        if (normalizeJournalSearch(hay).indexOf(s) === -1) return false;
+      if (searchTerms.length) {
+        var hay = normalizeJournalSearch((w.number || '') + ' ' + (w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '') + ' ' + getWaybillDateSearchText(w.date));
+        if (!searchTerms.every(function(term){return hay.indexOf(term) !== -1;})) return false;
       }
       if (state.filters.from && (w.date || '') < state.filters.from) return false;
       if (state.filters.to && (w.date || '') > state.filters.to) return false;
