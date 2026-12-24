@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261224-journal-neutral-fuel-row-hover">
+<link rel="stylesheet" href="style.css?v=20261224-print-two-columns">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -206,29 +206,40 @@
     </div>
   </section>
 
-  <!-- ПЕЧАТЬ ПУТЕВЫХ ЛИСТОВ -->
+  <!-- ПЕЧАТЬ -->
   <section class="screen" id="screen-waybill-print">
-    <div class="card driver-waybill-builder">
-      <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">🖨️</span>Печать по водителю</h2>
-      <p>Выберите водителя и один или несколько автомобилей. Для каждой машины будет сформирован отдельный бланк по образцу организации.</p>
-      <div class="driver-waybill-controls">
-        <label class="driver-waybill-required"><span class="driver-waybill-label-text">Водитель <span class="driver-waybill-asterisk" aria-hidden="true">*</span></span><select id="blank-waybill-driver" required><option value="">— выберите водителя —</option></select></label>
-        
-        <label>Срок действия с<input id="blank-waybill-from" type="date"></label>
-        <label>по<input id="blank-waybill-to" type="date"></label>
+    <div class="print-columns">
+      <div class="print-column">
+        <div class="card driver-waybill-builder">
+          <h2 style="margin-top:0;"><span class="section-title-icon" aria-hidden="true">🖨️</span>Печать по водителю</h2>
+          <p>Выберите водителя и один или несколько автомобилей. Для каждой машины будет сформирован отдельный бланк по образцу организации.</p>
+          <div class="driver-waybill-controls">
+            <label class="driver-waybill-required"><span class="driver-waybill-label-text">Водитель <span class="driver-waybill-asterisk" aria-hidden="true">*</span></span><select id="blank-waybill-driver" required><option value="">— выберите водителя —</option></select></label>
+            <label>Срок действия с<input id="blank-waybill-from" type="date"></label>
+            <label>по<input id="blank-waybill-to" type="date"></label>
+          </div>
+          <div class="driver-waybill-car-title">Автомобили для печати</div>
+          <div class="driver-waybill-list-tools">
+            <input type="search" id="blank-waybill-car-search" placeholder="Поиск по номеру, модели или водителю">
+            <button type="button" id="btn-waybill-cars-visible">Выбрать показанные</button>
+            <button type="button" id="btn-waybill-cars-clear">Снять все отметки</button>
+            <span id="blank-waybill-car-count" class="driver-waybill-car-count">Выбрано: 0</span>
+          </div>
+          <div id="blank-waybill-cars" class="driver-waybill-cars"></div>
+          <button type="button" id="btn-print-driver-waybills" class="btn-success">Печать выбранных путевых листов</button>
+        </div>
       </div>
-      <div class="driver-waybill-car-title">Автомобили для печати</div>
-      <div class="driver-waybill-list-tools">
-        <input type="search" id="blank-waybill-car-search" placeholder="Поиск по номеру, модели или водителю">
-        <button type="button" id="btn-waybill-cars-visible">Выбрать показанные</button>
-        <button type="button" id="btn-waybill-cars-clear">Снять все отметки</button>
-        <span id="blank-waybill-car-count" class="driver-waybill-car-count">Выбрано: 0</span>
+      <div class="print-column">
+        <div class="card form-print-card">
+          <h2 style="margin-top:0; color:#1565c0;"><span class="section-title-icon" aria-hidden="true">📄</span>Печатные бланки</h2>
+          <div class="print-form-item">
+            <div><strong>Акт приёмки-сдачи услуг</strong><div class="hint">А4, книжная ориентация. По предоставленному образцу.</div></div>
+            <button type="button" id="btn-print-service-act" class="btn-primary">Печать бланка</button>
+          </div>
+        </div>
       </div>
-      <div id="blank-waybill-cars" class="driver-waybill-cars"></div>
-      <button type="button" id="btn-print-driver-waybills" class="btn-success">Печать выбранных путевых листов</button>
     </div>
   </section>
-
 
   <!-- ИМПОРТ СКАНОВ -->
   <section class="screen" id="screen-import">
@@ -354,13 +365,6 @@
     </div>
     </div>
     <div class="dict-column dict-column-right">
-<div class="card form-print-card">
-      <h2 style="margin-top:0; color:#1565c0;"><span class="section-title-icon" aria-hidden="true">📄</span>Печатные бланки</h2>
-      <div class="print-form-item">
-        <div><strong>Акт приёмки-сдачи услуг</strong><div class="hint">А4, книжная ориентация. По предоставленному образцу.</div></div>
-        <button type="button" id="btn-print-service-act" class="btn-primary">Печать бланка</button>
-      </div>
-    </div>
 <div class="card">
       <h2 style="margin-top:0; color:#1565c0;"><span class="section-title-icon" aria-hidden="true">🚙</span>Автомобили</h2>
       <p style="color:#607d8b; margin-top:0;">Укажите госномер и выберите модель из справочника.</p>
