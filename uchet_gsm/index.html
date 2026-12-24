@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261224-journal-actions-before-filters">
+<link rel="stylesheet" href="style.css?v=20261224-journal-single-toolbar">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -88,12 +88,12 @@
     <div class="journal-toolbar no-print">
       <button id="btn-add-list" class="btn-primary list-add-button" type="button"><span class="button-plus">＋</span> Новая запись</button>
       <button id="btn-print-list" class="journal-print-button" type="button">Печать списка</button>
-    </div>
-    <div class="filters no-print">
-      <input type="search" id="filter-search" placeholder="Поиск по водителю, машине, маршруту">
-      <label>Дата с: <input type="date" id="filter-from"></label>
-      <label>Дата по: <input type="date" id="filter-to"></label>
-      <button id="btn-clear-filters" type="button">Сбросить</button>
+      <div class="filters journal-inline-filters no-print">
+        <input type="search" id="filter-search" placeholder="Поиск по водителю, машине, маршруту">
+        <label>Дата с: <input type="date" id="filter-from"></label>
+        <label>Дата по: <input type="date" id="filter-to"></label>
+        <button id="btn-clear-filters" type="button">Сбросить</button>
+      </div>
     </div>
     <h2 class="print-title">Журнал</h2>
     <div id="list-empty" class="empty-state" style="display:none;"></div>
@@ -464,6 +464,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261224-journal-actions-before-filters"></script>
+<script src="script.js?v=20261224-journal-single-toolbar"></script>
 </body>
 </html>
