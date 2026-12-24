@@ -281,14 +281,61 @@ def download_one(session, url, save_path, index, referer):
     return None, 0
 
 
+def collect_detail_page_urls(soup, page_url):
+    """Находит страницы отдельных изображений, на которые ведут карточки каталога."""
+    page_host = urlparse(page_url).netloc.lower()
+    result = []
+    seen = set()
+
+    for img in soup.find_all("img"):
+        link = img.find_parent("a", href=True)
+        if not link:
+            continue
+        target = urljoin(page_url, link.get("href", "").strip())
+        parsed = urlparse(target)
+        if parsed.scheme not in {"http", "https"}:
+            continue
+        if parsed.netloc.lower() != page_host or is_direct_image_url(target):
+            continue
+        if parsed.path in {"", "/"} or target.rstrip("/") == page_url.rstrip("/"):
+            continue
+        if target not in seen:
+            seen.add(target)
+            result.append(target)
+
+    return result
+
+
 def collect_urls(soup, base_url):
     raw_urls = []
 
+    # На страницах отдельной картинки ссылки на /zoom/, /print/ или другие
+    # прямые файлы могут быть отдельными кнопками «Скачать», а не img.src.
+    linked_images = []
+    for link in soup.find_all("a", href=True):
+        href = urljoin(base_url, link.get("href", "").strip())
+        if is_direct_image_url(href):
+            path = urlparse(href).path.lower()
+            priority = 0 if "/zoom/" in path else 1 if "/print/" in path else 2
+            linked_images.append((priority, href))
+    raw_urls.extend(url for _, url in sorted(linked_images, key=lambda item: item[0]))
+
     for img in soup.find_all("img"):
-        # Ссылка-обёртка часто ведёт на полноразмерный оригинал (/zoom/),
-        # тогда как src самого img содержит только миниатюру.
+        # Сначала берём прямой оригинал, если он указан ссылкой на картинке.
         full_url = linked_full_image_url(img, base_url)
-        raw = full_url or pick_best_url(img)
+        if full_url:
+            raw_urls.append(full_url)
+            continue
+
+        # Если миниатюра ведёт на страницу отдельной картинки, не скачиваем её:
+        # сначала загрузим страницу и поищем оригинал там.
+        link = img.find_parent("a", href=True)
+        if link:
+            target = urljoin(base_url, link.get("href", "").strip())
+            if not is_direct_image_url(target):
+                continue
+
+        raw = pick_best_url(img)
         if raw:
             raw_urls.append(raw)
 
@@ -373,7 +420,42 @@ def download_images(
                 file.write(html)
 
         soup = BeautifulSoup(html, "html.parser")
-        urls = collect_urls(soup, base_url)
+
+        # Каталоги часто содержат только миниатюры-ссылки на отдельные страницы.
+        # Открываем эти страницы и собираем прямые ссылки на качественные файлы.
+        detail_pages = collect_detail_page_urls(soup, page_url)
+        write_log(f"🔎 Найдено страниц отдельных изображений: {len(detail_pages)}")
+
+        urls = []
+        seen_urls = set()
+        for page_index, detail_url in enumerate(detail_pages, 1):
+            try:
+                detail_response = session.get(detail_url, timeout=(10, 30))
+                detail_response.raise_for_status()
+                if not detail_response.encoding or detail_response.encoding.lower() == "iso-8859-1":
+                    detail_response.encoding = detail_response.apparent_encoding or "utf-8"
+                detail_soup = BeautifulSoup(detail_response.text, "html.parser")
+                for image_url in collect_urls(detail_soup, detail_url):
+                    if image_url not in seen_urls:
+                        seen_urls.add(image_url)
+                        urls.append(image_url)
+                detail_response.close()
+                write_log(f"  📄 Страница изображения [{page_index}/{len(detail_pages)}]")
+            except requests.RequestException as error:
+                write_log(f"  ⚠️ Не открылась страница [{page_index}]: {error}")
+
+            if delay:
+                time.sleep(delay)
+
+        # Если страница не содержит карточек-ссылок, используем изображения самой страницы.
+        if not detail_pages:
+            urls = collect_urls(soup, base_url)
+        else:
+            # Дополняем результат прямыми изображениями страницы, но не её миниатюрами.
+            for image_url in collect_urls(soup, base_url):
+                if image_url not in seen_urls:
+                    seen_urls.add(image_url)
+                    urls.append(image_url)
 
         if max_images is not None:
             urls = urls[:max_images]
