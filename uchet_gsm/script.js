@@ -33,7 +33,6 @@
     organization: { name: '', director: '', chief: '', executor: 'ИП Гасанов Аббас Анварович', executorInn: '050706315452', contractNumber: '1', contractDate: '2026-04-20' },
     editingId: null,
     filters: { search: '', from: '', to: '' },
-    reportPeriod: 'month'
   };
 
   function $(id) { return document.getElementById(id); }
@@ -323,7 +322,6 @@
     if (name === 'list') { renderList(); if(listEditorScrollY!==null&&editor&&editor.style.display!=='none'){var restoreY=listEditorScrollY;listEditorScrollY=null;requestAnimationFrame(function(){window.scrollTo(0,restoreY);});} }
     if (name === 'waybill-print') renderDriverWaybillBuilder();
     if (name === 'repairs') renderRepairs();
-    if (name === 'report') renderReport();
     if (name === 'dicts') renderDicts();
     if (name === 'add') refreshFormSelects();
     if(name!=='list'||!editor||editor.style.display==='none')window.scrollTo(0, 0);
@@ -1047,7 +1045,7 @@
           input.value = previousName;
           showConfirm(
             'Внимание: изменение ФИО',
-            'ФИО водителя связано с путевыми листами и другими данными программы. Изменение имени может повлиять на отображение связанных записей, печатных форм и отчётов. Меняйте ФИО только если это действительно необходимо. Продолжить?',
+            'ФИО водителя связано с путевыми листами и другими данными программы. Изменение имени может повлиять на отображение связанных записей, печатных форм. Меняйте ФИО только если это действительно необходимо. Продолжить?',
             'Изменить ФИО',
             function () {
               d.name = value;
@@ -1968,139 +1966,6 @@
     if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();
   }
 
-  // ==== отчёт ====
-  function getReportRange() {
-    var from = '', to = '';
-    var p = state.reportPeriod;
-    var today = new Date();
-    function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-    if (p === 'today') { from = to = iso(today); }
-    else if (p === 'week') {
-      var w = new Date(today); w.setDate(w.getDate() - 6); from = iso(w); to = iso(today);
-    } else if (p === 'month') {
-      var m = new Date(today.getFullYear(), today.getMonth(), 1); from = iso(m); to = iso(today);
-    } else if (p === 'custom') {
-      from = $('report-from').value || '';
-      to = $('report-to').value || '';
-    }
-    return { from: from, to: to };
-  }
-
-  function getReportRows() {
-    var r = getReportRange();
-    return state.waybills.filter(function (w) {
-      if (r.from && (w.date || '') < r.from) return false;
-      if (r.to && (w.date || '') > r.to) return false;
-      return true;
-    }).sort(function (a, b) {
-      var dateOrder = (b.date || '').localeCompare(a.date || '');
-      if (dateOrder) return dateOrder;
-      var carOrder = String(a.car || '').localeCompare(String(b.car || ''), 'ru', { sensitivity: 'base' });
-      if (carOrder) return carOrder;
-      return String(b.number || '').localeCompare(String(a.number || ''));
-    });
-  }
-
-  function renderReport() {
-    var rows = getReportRows();
-    var petrolMap = petrolByWaybill(state.waybills);
-    var petrolTotal = rows.reduce(function (sum, w) { return sum + (petrolMap[w.id] || 0); }, 0);
-    var total = { count: rows.length, distance: 0, fact: 0, norm: 0, diff: 0 };
-    rows.forEach(function (w) {
-      var c = calc(w);
-      total.distance += c.distance;
-      total.fact += c.fuelFact;
-      total.norm += c.fuelNormTotal;
-      total.diff += c.fuelDiff;
-    });
-
-    var diffClass = total.diff > 0.01 ? 'warn' : (total.diff < -0.01 ? 'good' : '');
-    var diffSign = total.diff > 0.01 ? '+' : (total.diff < -0.01 ? '−' : '');
-
-    $('report-cards').innerHTML =
-      card('Путевых листов', total.count, 'шт', '') +
-      card('Общий пробег', fmtNum(total.distance), 'км', '') +
-      card('Газ факт', fmtNum(total.fact), 'л', '') +
-      card('Газ по норме', fmtNum(total.norm), 'л', '') +
-      card('Бензин за дни выезда', fmtNum(petrolTotal), 'л', '') +
-      card('Отклонение газа', diffSign + fmtNum(Math.abs(total.diff)), 'л', diffClass);
-
-    if (rows.length === 0) {
-      $('report-body').innerHTML = '<tr><td colspan="17" style="text-align:center; color:#78909c; padding:20px;">За выбранный период записей нет</td></tr>';
-      return;
-    }
-    var html = '';
-    rows.forEach(function (w) {
-      var c = calc(w);
-      var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
-      var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
-      html += '<tr>' +
-        '<td>' + esc(fmtDate(w.date)) + '</td>' +
-        '<td>' + esc(w.number || '') + '</td>' +
-        '<td>' + esc(w.driver) + '</td>' +
-        '<td>' + esc(w.car) + '</td>' +
-        '<td>' + esc(w.route || '') + '</td>' +
-        '<td>' + fmtNum(w.odoStart) + '</td>' +
-        '<td>' + fmtNum(w.odoEnd) + '</td>' +
-        '<td>' + fmtNum(c.distance) + '</td>' +
-        '<td>' + fmtNum(w.fuelStart) + '</td>' +
-        '<td>' + fmtNum(w.fuelIssued) + '</td>' +
-        '<td>' + fmtNum(w.fuelEnd) + '</td>' +
-        '<td>' + fmtNum(c.fuelFact) + '</td>' +
-        '<td>' + fmtNum(w.fuelNorm) + '</td>' +
-        '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
-        '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
-        '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '<td>' + esc(w.note || '') + '</td>' +
-      '</tr>';
-    });
-    $('report-body').innerHTML = html;
-  }
-
-  function card(label, value, unit, cls) {
-    return '<div class="report-card ' + (cls || '') + '"><div class="label">' + label + '</div>' +
-      '<div class="value">' + value + '<span class="unit">' + unit + '</span></div></div>';
-  }
-
-  function exportCSV() {
-    var rows = getReportRows();
-    if (rows.length === 0) { showToast('Нечего выгружать — записей за период нет', true); return; }
-    var sep = ';';
-    var lines = [];
-    var petrolMap = petrolByWaybill(state.waybills);
-    lines.push(['Дата','№ путевого листа','Водитель','Автомобиль','Пробег, км','Газ факт, л','Газ по норме, л','Отклонение газа, л','Бензин, л','Одометр выезд','Одометр возврат','Остаток газа выезд, л','Выдано газа, л','Остаток газа возврат, л','Норма газа л/100км','Маршрут','Примечание'].join(sep));
-    rows.forEach(function (w) {
-      var c = calc(w);
-      var row = [
-        fmtDate(w.date), w.number || '', w.driver || '', w.car || '',
-        String(c.distance).replace('.', ','),
-        String(c.fuelFact).replace('.', ','),
-        String(c.fuelNormTotal).replace('.', ','),
-        String(c.fuelDiff).replace('.', ','),
-        String(petrolMap[w.id] || 0).replace('.', ','),
-        String(w.odoStart || 0), String(w.odoEnd || 0),
-        String(w.fuelStart || 0).replace('.', ','),
-        String(w.fuelIssued || 0).replace('.', ','),
-        String(w.fuelEnd || 0).replace('.', ','),
-        String(w.fuelNorm || 0).replace('.', ','),
-        w.route || '', w.note || ''
-      ];
-      lines.push(row.map(function(v){
-        v = String(v).replace(/"/g, '""');
-        return /[";\n]/.test(v) ? '"' + v + '"' : v;
-      }).join(sep));
-    });
-    var csv = '\uFEFF' + lines.join('\r\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'путевые_листы_' + todayISO() + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 100);
-    showToast('Файл CSV скачан');
-  }
-
   // ==== привязка событий ====
   function bindEvents() {
     document.querySelectorAll('.tab-btn[data-tab]').forEach(function (b) {
@@ -2213,8 +2078,6 @@
     });
 
     $('btn-print-list').addEventListener('click', function () { window.print(); });
-    $('btn-print-report').addEventListener('click', function () { window.print(); });
-    $('btn-export').addEventListener('click', exportCSV);
 
     ['f-odoStart','f-odoEnd','f-fuelStart','f-fuelIssued','f-fuelEnd','f-fuelNorm'].forEach(function (id) {
       $(id).addEventListener('input', updateCalc);
@@ -2292,29 +2155,7 @@
     });
     $('btn-print-service-act').addEventListener('click', printBlankServiceAct);
 
-    document.querySelectorAll('.period-btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
-        b.classList.add('active');
-        state.reportPeriod = b.dataset.period;
-        renderReport();
-      });
-    });
 
-    $('report-from').addEventListener('change', function () {
-      if (this.value || $('report-to').value) {
-        state.reportPeriod = 'custom';
-        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
-        renderReport();
-      }
-    });
-    $('report-to').addEventListener('change', function () {
-      if (this.value || $('report-from').value) {
-        state.reportPeriod = 'custom';
-        document.querySelectorAll('.period-btn').forEach(function(x){ x.classList.remove('active'); });
-        renderReport();
-      }
-    });
   }
 
   // ==== старт ====
