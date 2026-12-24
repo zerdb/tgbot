@@ -2875,3 +2875,17 @@ textarea,
   border:0 !important;
   border-radius:0 !important;
 }
+
+/* Мягкая подсветка строк добавления в справочниках */
+@media screen {
+  #screen-dicts .dict-column-left > .card:has(#dict-model-input) > .dict-row-form,
+  #screen-dicts .dict-column-left > .card:has(#dict-driver-input) > .driver-entry-form,
+  #screen-dicts .dict-column-right > .card:has(#dict-car-input) > .dict-row-form {
+    padding:8px;
+    margin:10px 0;
+    background:#f4f8fc;
+    border:1px solid #e0eaf2;
+    border-radius:7px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+}
