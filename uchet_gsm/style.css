@@ -2843,26 +2843,35 @@ textarea,
   }
 }
 
-/* Поле выбора водителя — отдельный визуальный акцент */
-#screen-add .field:has(#f-driver){
-  padding:9px;
+/* Выбор водителя в конструкторе печати: заметная рамка и компактный текст */
+#screen-waybill-print .driver-waybill-controls label.driver-waybill-required{
+  padding:8px 9px;
+  color:#315f82;
   background:#f2f7fc;
   border:1px solid #9dbbd3;
-  border-radius:8px;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 1px 3px rgba(35,75,105,.07);
+  border-radius:7px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.8);
 }
-#screen-add .field:has(#f-driver) > label{
-  color:#315f82;
+#screen-waybill-print .driver-waybill-controls .driver-waybill-label-text{
   font-size:12px;
+  font-weight:700;
 }
-#screen-add #f-driver{
+#screen-waybill-print #blank-waybill-driver{
   min-height:32px;
-  padding:5px 8px;
+  height:32px;
+  padding:4px 7px;
   border:1px solid #aebfce;
-  border-radius:6px;
+  border-radius:5px;
   background:#fff;
   color:#263b4b;
   font-size:12px;
 }
-#screen-add #f-driver option{font-size:12px}
-#screen-add #btn-add-driver{font-size:11px;padding:5px 8px;min-height:32px}
+#screen-waybill-print #blank-waybill-driver option{font-size:12px}
+
+/* Убираем голубую закруглённую подложку-контейнер у списков справочников */
+#screen-dicts .dict-list{
+  padding:0 !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+}
