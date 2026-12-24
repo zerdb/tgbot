@@ -420,7 +420,7 @@
         dateGroupIndex++;
         lastDateKey = dateKey;
       }
-      var dateShadeClass = 'date-shade-' + (dateGroupIndex % 7);
+      var dateShadeClass = 'date-shade-' + (dateGroupIndex % 2);
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
