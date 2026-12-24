@@ -334,13 +334,13 @@
   // ==== список ====
   function normalizeJournalSearch(value) {
     return String(value || '').toLocaleLowerCase('ru')
-      .replace(/[.\\/\\-]+/g, ' ')
-      .replace(/\\s+/g, ' ')
+      .replace(/[.\/-]+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
   }
   function getWaybillDateSearchText(value) {
     var iso = String(value || '').slice(0, 10);
-    var m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(iso);
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
     if (!m) return iso;
     var year = m[1], month = m[2], day = m[3];
     return [
