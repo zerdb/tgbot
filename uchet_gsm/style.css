@@ -2889,3 +2889,20 @@ textarea,
     box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
   }
 }
+
+/* Заглушка раздела отчётов на время разработки */
+#screen-report .report-development-notice{
+  min-height:210px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:30px 20px;
+  background:#f7f9fb;
+  border:1px solid #e3eaf0;
+  box-shadow:none;
+}
+#screen-report .report-development-icon{font-size:30px;opacity:.55;margin-bottom:8px}
+#screen-report .report-development-notice h3{margin:0 0 7px;color:#526b80;font-size:17px;font-weight:600}
+#screen-report .report-development-notice p{margin:0;color:#8293a1;font-size:13px}
