@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Учёт путевых листов и ГСМ</title>
-<link rel="stylesheet" href="style.css?v=20261224-compact-journal-stats">
+<link rel="stylesheet" href="style.css?v=20261224-remove-journal-stats-row-select">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
@@ -83,13 +83,7 @@
   <section class="screen active" id="screen-list">
     <div class="page-heading">
       <div class="journal-heading-main"><div class="page-eyebrow">УПРАВЛЕНИЕ АВТОПАРКОМ</div></div>
-      <div class="dashboard-stats no-print" aria-label="Сводные показатели">
-      <div class="dashboard-stat"><span class="dashboard-stat-icon">▤</span><div><span class="dashboard-stat-label">Записей</span><strong id="dash-waybills">0</strong></div></div>
-      <div class="dashboard-stat"><span class="dashboard-stat-icon">▣</span><div><span class="dashboard-stat-label">Автомобилей</span><strong id="dash-cars">0</strong></div></div>
-      <div class="dashboard-stat"><span class="dashboard-stat-icon">↗</span><div><span class="dashboard-stat-label">Пробег за период</span><strong id="dash-distance">0 км</strong></div></div>
-      <div class="dashboard-stat"><span class="dashboard-stat-icon">◉</span><div><span class="dashboard-stat-label">Расход газа за период</span><strong id="dash-fuel">0 л</strong></div></div>
-      </div>
-      <label class="dashboard-period-control no-print" for="dashboard-period"><span>Период</span><select id="dashboard-period" aria-label="Период статистики"><option value="all">За всё время</option></select></label>
+
     </div>
     <div class="journal-toolbar no-print"><button id="btn-add-list" class="btn-primary list-add-button" type="button"><span class="button-plus">＋</span> Новая запись</button></div>
     <div class="filters no-print">
@@ -464,6 +458,6 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="script.js?v=20261223-gradient-theme-palette"></script>
+<script src="script.js?v=20261224-remove-journal-stats-row-select"></script>
 </body>
 </html>
