@@ -2252,7 +2252,10 @@
     $('f-date').addEventListener('change', suggestFuelStart);
 
     $('btn-save').addEventListener('click', saveForm);
-    $('screen-add').addEventListener('click',function(e){if(e.target===$('screen-add')){$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}});
+    var waybillBackdropPointerStarted=false;
+    $('screen-add').addEventListener('pointerdown',function(e){waybillBackdropPointerStarted=e.target===$('screen-add');});
+    $('screen-add').addEventListener('pointercancel',function(){waybillBackdropPointerStarted=false;});
+    $('screen-add').addEventListener('click',function(e){var closeFromBackdrop=waybillBackdropPointerStarted&&e.target===$('screen-add');waybillBackdropPointerStarted=false;if(closeFromBackdrop){$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}});
     $('btn-cancel').addEventListener('click', function () {
       state.editingId = null;
       listEditorScrollY=null;
