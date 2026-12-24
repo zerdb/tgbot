@@ -27,8 +27,8 @@ MAX_IMAGES = 10000
 
 SRC_PRIORITY = [
     "data-full", "data-original", "data-large", "data-hi-res",
-    "data-src", "data-lazy-src", "data-image", "data-original-src",
-    "srcset", "data-srcset", "src",
+    "data-original-src", "srcset", "data-srcset",
+    "data-src", "data-lazy-src", "data-image", "src",
 ]
 IMAGE_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp",
@@ -42,21 +42,53 @@ def pick_best_url(tag):
         if not value:
             continue
         if attr in {"srcset", "data-srcset"}:
-            candidates = []
-            for item in value.split(","):
-                parts = item.strip().split()
-                if not parts:
-                    continue
-                width = 0
-                if len(parts) > 1:
-                    match = re.fullmatch(r"(\d+)w", parts[1])
-                    if match:
-                        width = int(match.group(1))
-                candidates.append((width, parts[0]))
-            if candidates:
-                return max(candidates, key=lambda x: x[0])[1]
+            candidate = parse_srcset(value)
+            if candidate:
+                return candidate
             continue
         return value.strip()
+    return None
+
+
+def parse_srcset(value):
+    """Возвращает URL самого крупного варианта из srcset."""
+    candidates = []
+    for item in (value or "").split(","):
+        parts = item.strip().split()
+        if not parts:
+            continue
+        score = 0.0
+        if len(parts) > 1:
+            descriptor = parts[1].lower()
+            match = re.fullmatch(r"(\d+(?:\.\d+)?)w", descriptor)
+            if match:
+                score = float(match.group(1))
+            else:
+                match = re.fullmatch(r"(\d+(?:\.\d+)?)x", descriptor)
+                if match:
+                    score = float(match.group(1)) * 10000
+        candidates.append((score, parts[0]))
+    return max(candidates, key=lambda item: item[0])[1] if candidates else None
+
+
+def is_direct_image_url(url):
+    if not url:
+        return False
+    path = urlparse(url).path.lower()
+    return (
+        path.endswith(tuple(IMAGE_EXTENSIONS))
+        or "/zoom/" in path
+    )
+
+
+def linked_full_image_url(img, base_url):
+    """Ищет прямую ссылку на оригинал в ссылке-обёртке картинки."""
+    link = img.find_parent("a", href=True)
+    if not link:
+        return None
+    href = urljoin(base_url, link.get("href", "").strip())
+    if urlparse(href).scheme in {"http", "https"} and is_direct_image_url(href):
+        return href
     return None
 
 
@@ -67,12 +99,9 @@ def extract_picture_urls(soup):
             value = source.get(attr)
             if not value:
                 continue
-            if attr in {"srcset", "data-srcset"}:
-                parts = [p.strip().split() for p in value.split(",") if p.strip()]
-                if parts:
-                    urls.append(parts[-1][0])
-            else:
-                urls.append(value.strip())
+            candidate = parse_srcset(value) if attr in {"srcset", "data-srcset"} else value.strip()
+            if candidate:
+                urls.append(candidate)
             break
     return urls
 
@@ -256,7 +285,10 @@ def collect_urls(soup, base_url):
     raw_urls = []
 
     for img in soup.find_all("img"):
-        raw = pick_best_url(img)
+        # Ссылка-обёртка часто ведёт на полноразмерный оригинал (/zoom/),
+        # тогда как src самого img содержит только миниатюру.
+        full_url = linked_full_image_url(img, base_url)
+        raw = full_url or pick_best_url(img)
         if raw:
             raw_urls.append(raw)
 
