@@ -2756,8 +2756,8 @@ textarea,
 /* Журнал: строки одного дня белые с единым очень лёгким серым тоном;
    оттенок постепенно усиливается от даты к дате и затем повторяется. */
 @media screen {
-  #list-table-wrap tbody tr:nth-child(odd) td { background:#ffffff !important; }
-  #list-table-wrap tbody tr:nth-child(even) td { background:#edf5fb !important; }
+  #list-table-wrap tbody tr.date-shade-0 td { background:#ffffff !important; }
+  #list-table-wrap tbody tr.date-shade-1 td { background:#edf5fb !important; }
 
   #list-table-wrap tbody tr[class*="date-shade-"]:hover td {
     background:#e3f0fa !important;
