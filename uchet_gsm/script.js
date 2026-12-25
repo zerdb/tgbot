@@ -538,7 +538,7 @@ var StorageModule=window.UchetGsmStorage;
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '<td class="journal-truncate" title="' + esc(w.note || '') + '">' + esc(w.note || '') + '</td>' +
+        '<td class="journal-truncate" data-instant-tooltip="' + esc(w.note || '') + '">' + esc(w.note || '') + '</td>' +
         '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'" data-instant-tooltip="'+esc(waybillStatusLabel(w.status))+'">'+waybillStatusLabel(w.status)+'</span></td>' +
       '</tr>';
     });
