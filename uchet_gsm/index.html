@@ -100,7 +100,7 @@
       <table>
         <thead>
           <tr>
-            <th>Дата</th><th>№ путевого листа</th><th>Водитель</th><th>Автомобиль</th><th>Маршрут</th>
+            <th>Дата</th><th>№ путевого листа</th><th>Статус</th><th>Водитель</th><th>Автомобиль</th><th>Маршрут</th>
             <th>Одометр<br>выезд, км</th><th>Одометр<br>возврат, км</th><th>Пробег, км</th>
             <th>Газ: остаток<br>выезд, л</th><th>Газ: выдано, л</th><th>Газ: остаток<br>возврат, л</th>
             <th>Газ факт, л</th><th>Норма<br>л/100 км</th><th>Газ по<br>норме, л</th><th>Отклонение, л</th><th>Бензин, л</th><th>Примечание</th>
@@ -273,7 +273,7 @@
       </div>
       <div class="import-actions"><button type="button" id="btn-import-recognize" class="btn-primary" disabled>Распознать локально</button><button type="button" id="btn-gemini-test" class="btn-gemini" disabled>Распознать через Google</button><button type="button" id="btn-import-clear">Очистить</button></div>
       <div id="import-local-status" class="import-local-status is-offline">Проверяем локальный OCR…</div>
-      <p class="routeway-privacy-note">Локальное распознавание выполняется на этом компьютере. При выборе Google в сервис отправляются только отмеченные области скана.</p>
+      <p class="routeway-privacy-note">Локальное распознавание выполняется на этом компьютере. <strong>При выборе Google отмеченные области скана отправляются во внешний сервис Google</strong> для распознавания. Не отправляйте документы, если не согласны с передачей этих данных.</p>
       
       <div id="gemini-progress" class="gemini-progress" hidden aria-live="polite">
         <div class="gemini-progress-head"><span id="gemini-progress-label">Gemini: подготовка</span><strong id="gemini-progress-percent">0%</strong></div>
@@ -309,6 +309,14 @@
         <label>Наименование организации<input type="text" id="dict-org-name" placeholder="Полное наименование организации"></label>
         <label>Генеральный директор<input type="text" id="dict-org-director" placeholder="Фамилия Имя Отчество"></label>
         <label>Главный врач<input type="text" id="dict-org-chief" placeholder="Фамилия Имя Отчество"></label>
+        <label>ОГРН<input type="text" id="dict-org-ogrn" placeholder="ОГРН"></label>
+        <label>ИНН<input type="text" id="dict-org-inn" placeholder="ИНН"></label>
+        <label>КПП<input type="text" id="dict-org-kpp" placeholder="КПП"></label>
+        <label>Юридический адрес<input type="text" id="dict-org-legal-address" placeholder="Юридический адрес"></label>
+        <label>Фактический адрес<input type="text" id="dict-org-actual-address" placeholder="Фактический адрес"></label>
+        <label>Телефон<input type="text" id="dict-org-phone" placeholder="Телефон"></label>
+        <label>Электронная почта<input type="email" id="dict-org-email" placeholder="Электронная почта"></label>
+        <label>Маршрут по умолчанию<input type="text" id="dict-org-route-default" placeholder="Название организации и адрес маршрута"></label>
       </div>
       <h3 style="margin-top:18px;"><span class="section-title-icon" aria-hidden="true">📝</span>Исполнитель и договор для акта</h3>
       <div class="organization-fields">
