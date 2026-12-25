@@ -1147,7 +1147,10 @@ var StorageModule=window.UchetGsmStorage;
   }
 
 
-  function repairTotal(items){return(items||[]).reduce(function(s,x){return s+repairItemTotal(x);},0);}
+  var RepairModule=window.UchetGsmRepairs;
+  var repairItemTotal=RepairModule.itemTotal;
+  var repairTotal=RepairModule.total;
+  var personShortName=RepairModule.personShortName;
   function refreshRepairCarSelects(){ $('repair-car').innerHTML='<option value="">— выберите автомобиль —</option>'+state.cars.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');var old=$('repair-filter-car').value;$('repair-filter-car').innerHTML='<option value="">Все автомобили</option>'+state.cars.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');$('repair-filter-car').value=old;}
   function addRepairItem(x){x=x||{name:'',qty:1,price:0};var tr=document.createElement('tr');tr.innerHTML='<td><input data-ri-name placeholder="Запчасть или работа" value="'+esc(x.name)+'"></td><td><input data-ri-qty type="number" min="0.01" step="any" value="'+esc(x.qty)+'"></td><td><input data-ri-price type="number" min="0" step="any" value="'+esc(x.price)+'"></td><td data-ri-sum>'+fmtNum(repairItemTotal(x))+'</td><td class="no-print"><button type="button" class="btn-small btn-danger" data-ri-delete>×</button></td>';$('repair-items').appendChild(tr);tr.querySelectorAll('input').forEach(function(i){i.addEventListener('input',updateRepairTotal);});tr.querySelector('[data-ri-delete]').addEventListener('click',function(){tr.remove();updateRepairTotal();});updateRepairTotal();}
   function updateRepairTotal(){var total=0;$('repair-items').querySelectorAll('tr').forEach(function(tr){var q=parseNum(tr.querySelector('[data-ri-qty]').value),p=parseNum(tr.querySelector('[data-ri-price]').value),v=(isNaN(q)?0:q)*(isNaN(p)?0:p);total+=v;tr.querySelector('[data-ri-sum]').textContent=fmtNum(v);});$('repair-total').textContent=fmtNum(total);}
@@ -1184,31 +1187,6 @@ var StorageModule=window.UchetGsmStorage;
     $('repair-detail-title').innerHTML='Ремонты: '+(function(){var model=state.models.find(function(m){return String(m.id)===String(car.modelId);});return model&&model.image?'<img src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">':'';})()+esc(car.name);
     $('repair-detail-content').innerHTML=content;
     $('repair-detail-overlay').classList.add('show');
-  }
-
-  function personShortName(fullName, caseName) {
-    var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return '';
-    var surname = parts[0];
-    var lower = surname.toLowerCase();
-    var inflected = surname;
-    if (caseName === 'dative') {
-      if (/(ов|ев|ёв|ин|ын)$/i.test(lower)) inflected = surname + 'у';
-      else if (/(ский|цкий)$/i.test(lower)) inflected = surname.slice(0, -2) + 'ому';
-      else if (/[бвгджзйклмнпрстфхцчшщ]$/i.test(lower)) inflected = surname + 'у';
-      else if (/ия$/i.test(lower)) inflected = surname.slice(0, -1) + 'и';
-      else if (/а$/i.test(lower)) inflected = surname.slice(0, -1) + 'е';
-      else if (/я$/i.test(lower)) inflected = surname.slice(0, -1) + 'е';
-    } else if (caseName === 'genitive') {
-      if (/(ов|ев|ёв|ин|ын)$/i.test(lower)) inflected = surname + 'а';
-      else if (/(ский|цкий)$/i.test(lower)) inflected = surname.slice(0, -2) + 'ого';
-      else if (/[бвгджзйклмнпрстфхцчшщ]$/i.test(lower)) inflected = surname + 'а';
-      else if (/ия$/i.test(lower)) inflected = surname.slice(0, -1) + 'и';
-      else if (/а$/i.test(lower)) inflected = surname.slice(0, -1) + 'ы';
-      else if (/я$/i.test(lower)) inflected = surname.slice(0, -1) + 'и';
-    }
-    var initials = parts.slice(1).map(function(part){return part.charAt(0).toUpperCase()+'.';}).join('');
-    return inflected + (initials ? ' ' + initials : '');
   }
 
   function printBlankServiceAct() {
