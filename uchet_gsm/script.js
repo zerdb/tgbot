@@ -401,7 +401,7 @@
       }else{
         if(act==='print')printRepair(id);
         else if(act==='edit')openRepairEditor(id);
-        else if(act==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});saveToStorage();renderRepairs();});
+        else if(act==='delete')showConfirm('Удалить запись?','Удалить запись о ремонте?','Удалить',function(){state.repairs=state.repairs.filter(function(r){return String(r.id)!==String(id);});if(!saveToStorage())return;renderRepairs();});
       }
     });
     document.documentElement.appendChild(menu);
@@ -521,7 +521,7 @@
       'Удалить',
       function () {
         state.waybills = state.waybills.filter(function (x) { return x.id !== id; });
-        saveToStorage();
+        if(!saveToStorage())return;
         renderList();
         showToast('Запись удалена');
       }
@@ -910,7 +910,7 @@
       });
       state.waybillCounters=state.waybillCounters||{};
       state.waybillCounters[sequenceYear]=sequenceMax;
-      saveToStorage();renderList();
+      if(!saveToStorage())return;renderList();
       showToast('В журнал добавлено бланков: '+committed.length);
     });
   }
@@ -1013,11 +1013,11 @@
     bindDictActionMenu(carsUl);
     bindDictActionMenu(drvUl);
 
-    modelsUl.querySelectorAll('input[data-model-image]').forEach(function(input){input.addEventListener('change',function(){var file=input.files&&input.files[0],id=input.dataset.modelImage,m=state.models.find(function(x){return String(x.id)===String(id);});if(!file||!m)return;if(!file.type||file.type.indexOf('image/')!==0){showToast('Выберите файл изображения',true);input.value='';return;}if(file.size>5*1024*1024){showToast('Размер изображения не должен превышать 5 МБ',true);input.value='';return;}var reader=new FileReader();reader.onload=function(){var img=new Image();img.onload=function(){var canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;var ctx=canvas.getContext('2d');var scale=Math.min(32/img.width,32/img.height),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));ctx.clearRect(0,0,32,32);ctx.drawImage(img,(32-w)/2,(32-h)/2,w,h);m.image=canvas.toDataURL('image/png');saveToStorage();renderDicts();showToast('Миниатюра модели сохранена');};img.onerror=function(){showToast('Не удалось прочитать изображение',true);};img.src=reader.result;};reader.onerror=function(){showToast('Не удалось загрузить файл',true);};reader.readAsDataURL(file);});});
-    modelsUl.querySelectorAll('button[data-remove-model-image]').forEach(function(btn){btn.addEventListener('click',function(){var m=state.models.find(function(x){return String(x.id)===btn.dataset.removeModelImage;});if(!m)return;delete m.image;saveToStorage();renderDicts();showToast('Картинка модели удалена');});});
-    modelsUl.querySelectorAll('input[data-model-name]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelName;});if(!m)return;var name=input.value.trim();if(!name){input.value=m.name;showToast('Название модели не может быть пустым',true);return;}if(state.models.some(function(x){return x.id!==m.id&&x.name.toLowerCase()===name.toLowerCase();})){input.value=m.name;showToast('Такая модель уже есть',true);return;}m.name=name;saveToStorage();renderDicts();showToast('Название модели обновлено');});});
-    modelsUl.querySelectorAll('input[data-model-norm]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelNorm;});if(!m)return;var v=input.value.trim()===''?null:parseNum(input.value);if(v!==null&&(isNaN(v)||v<0)){showToast('Введите корректную норму',true);input.value=m.norm!=null?m.norm:'';return;}m.norm=v;saveToStorage();showToast('Норма модели обновлена');});});
-    modelsUl.querySelectorAll('button[data-del-model]').forEach(function(btn){btn.addEventListener('click',function(){var id=parseInt(btn.dataset.delModel,10);if(state.cars.some(function(c){return String(c.modelId)===String(id); })){showToast('Сначала назначьте автомобилям другую модель',true);return;}showConfirm('Удалить модель','Удалить модель из справочника?','Удалить',function(){state.models=state.models.filter(function(m){return m.id!==id;});saveToStorage();renderDicts();});});});
+    modelsUl.querySelectorAll('input[data-model-image]').forEach(function(input){input.addEventListener('change',function(){var file=input.files&&input.files[0],id=input.dataset.modelImage,m=state.models.find(function(x){return String(x.id)===String(id);});if(!file||!m)return;if(!file.type||file.type.indexOf('image/')!==0){showToast('Выберите файл изображения',true);input.value='';return;}if(file.size>5*1024*1024){showToast('Размер изображения не должен превышать 5 МБ',true);input.value='';return;}var reader=new FileReader();reader.onload=function(){var img=new Image();img.onload=function(){var canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;var ctx=canvas.getContext('2d');var scale=Math.min(32/img.width,32/img.height),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));ctx.clearRect(0,0,32,32);ctx.drawImage(img,(32-w)/2,(32-h)/2,w,h);m.image=canvas.toDataURL('image/png');if(!saveToStorage())return;renderDicts();showToast('Миниатюра модели сохранена');};img.onerror=function(){showToast('Не удалось прочитать изображение',true);};img.src=reader.result;};reader.onerror=function(){showToast('Не удалось загрузить файл',true);};reader.readAsDataURL(file);});});
+    modelsUl.querySelectorAll('button[data-remove-model-image]').forEach(function(btn){btn.addEventListener('click',function(){var m=state.models.find(function(x){return String(x.id)===btn.dataset.removeModelImage;});if(!m)return;delete m.image;if(!saveToStorage())return;renderDicts();showToast('Картинка модели удалена');});});
+    modelsUl.querySelectorAll('input[data-model-name]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelName;});if(!m)return;var name=input.value.trim();if(!name){input.value=m.name;showToast('Название модели не может быть пустым',true);return;}if(state.models.some(function(x){return x.id!==m.id&&x.name.toLowerCase()===name.toLowerCase();})){input.value=m.name;showToast('Такая модель уже есть',true);return;}m.name=name;if(!saveToStorage())return;renderDicts();showToast('Название модели обновлено');});});
+    modelsUl.querySelectorAll('input[data-model-norm]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelNorm;});if(!m)return;var v=input.value.trim()===''?null:parseNum(input.value);if(v!==null&&(isNaN(v)||v<0)){showToast('Введите корректную норму',true);input.value=m.norm!=null?m.norm:'';return;}m.norm=v;if(!saveToStorage())return;showToast('Норма модели обновлена');});});
+    modelsUl.querySelectorAll('button[data-del-model]').forEach(function(btn){btn.addEventListener('click',function(){var id=parseInt(btn.dataset.delModel,10);if(state.cars.some(function(c){return String(c.modelId)===String(id); })){showToast('Сначала назначьте автомобилям другую модель',true);return;}showConfirm('Удалить модель','Удалить модель из справочника?','Удалить',function(){state.models=state.models.filter(function(m){return m.id!==id;});if(!saveToStorage())return;renderDicts();});});});
 
     carsUl.querySelectorAll('select[data-car-driver]').forEach(function (sel) {
       sel.addEventListener('change', function () {
@@ -1025,7 +1025,7 @@
         var car = state.cars.find(function (c) { return c.id === carId; });
         if (!car) return;
         car.driverId = sel.value ? parseInt(sel.value, 10) : null;
-        saveToStorage();
+        if(!saveToStorage())return;
         showToast('Связь автомобиля с водителем обновлена');
       });
     });
@@ -1037,7 +1037,7 @@
         var msg = used ? 'Этот автомобиль уже используется в путевых листах. Удалить всё равно? Старые записи сохранят название машины.' : 'Удалить автомобиль из справочника?';
         showConfirm('Удалить автомобиль', msg, 'Удалить', function () {
           state.cars = state.cars.filter(function (c) { return c.id !== id; });
-          saveToStorage();
+          if(!saveToStorage())return;
           renderDicts();
           refreshFormSelects();
           showToast('Автомобиль удалён');
@@ -1065,7 +1065,7 @@
             'Изменить ФИО',
             function () {
               d.name = value;
-              saveToStorage();
+              if(!saveToStorage())return;
               refreshFormSelects();
               renderDicts();
               showToast('ФИО водителя обновлено');
@@ -1074,7 +1074,7 @@
           return;
         }
         d[field] = value;
-        saveToStorage();
+        if(!saveToStorage())return;
         refreshFormSelects();
         renderDicts();
         showToast('Данные водителя сохранены');
@@ -1088,7 +1088,7 @@
         showConfirm('Удалить водителя', msg, 'Удалить', function () {
           state.drivers = state.drivers.filter(function (d) { return d.id !== id; });
           state.cars.forEach(function (c) { if (String(c.driverId || '') === String(id)) c.driverId = null; });
-          saveToStorage();
+          if(!saveToStorage())return;
           renderDicts();
           refreshFormSelects();
           showToast('Водитель удалён');
@@ -1102,7 +1102,7 @@
     if(!name){showToast('Введите название модели',true);return;}
     if(!isNaN(norm)&&norm<0){showToast('Норма не может быть отрицательной',true);return;}
     if(state.models.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){showToast('Такая модель уже есть',true);return;}
-    state.models.push({id:nextEntityId(),name:name,norm:isNaN(norm)?null:norm});saveToStorage();
+    state.models.push({id:nextEntityId(),name:name,norm:isNaN(norm)?null:norm});if(!saveToStorage())return;
     $('dict-model-input').value='';$('dict-model-norm').value='';renderDicts();showToast('Модель добавлена');
   }
 
@@ -1113,7 +1113,7 @@
     if (!modelId) { showToast('Сначала выберите модель', true); return; }
     var driverId = $('dict-car-driver').value;
     state.cars.push({ id: nextEntityId(), name: name, modelId: parseInt(modelId,10), driverId: driverId ? parseInt(driverId, 10) : null });
-    saveToStorage();
+    if(!saveToStorage())return;
     $('dict-car-input').value = '';
     $('dict-car-model').value = '';
     $('dict-car-driver').value = '';
@@ -1128,7 +1128,7 @@
     var licenseNumber = $('dict-driver-license').value.trim();
     if (!name) { showToast('Введите ФИО водителя', true); return; }
     state.drivers.push({ id: nextEntityId(), name: name, personnelNumber: personnelNumber, licenseNumber: licenseNumber });
-    saveToStorage();
+    if(!saveToStorage())return;
     $('dict-driver-input').value = '';
     $('dict-driver-personnel').value = '';
     $('dict-driver-license').value = '';
@@ -1145,7 +1145,7 @@
     if (!model) { var normStr=prompt('Норма газа для модели, л на 100 км:','10'); var norm=parseNum(normStr); model={id:nextEntityId(),name:modelName,norm:isNaN(norm)?null:norm}; state.models.push(model); }
     var id = nextEntityId(); var selectedDriverId = $('f-driver').value;
     state.cars.push({ id:id, name:name, modelId:model.id, driverId:selectedDriverId?parseInt(selectedDriverId,10):null });
-    saveToStorage();
+    if(!saveToStorage())return;
     refreshFormSelects();
     $('f-car').value = String(id);
     showToast('Автомобиль добавлен в справочник');
@@ -1160,7 +1160,7 @@
     var personnelNumber = prompt('Табельный номер водителя:', '') || '';
     var licenseNumber = prompt('Номер водительского удостоверения:', '') || '';
     state.drivers.push({ id: id, name: name, personnelNumber: personnelNumber.trim(), licenseNumber: licenseNumber.trim() });
-    saveToStorage();
+    if(!saveToStorage())return;
     refreshFormSelects();
     $('f-driver').value = String(id);
     showToast('Водитель добавлен в справочник');
@@ -1172,7 +1172,7 @@
   function addRepairItem(x){x=x||{name:'',qty:1,price:0};var tr=document.createElement('tr');tr.innerHTML='<td><input data-ri-name placeholder="Запчасть или работа" value="'+esc(x.name)+'"></td><td><input data-ri-qty type="number" min="0.01" step="any" value="'+esc(x.qty)+'"></td><td><input data-ri-price type="number" min="0" step="any" value="'+esc(x.price)+'"></td><td data-ri-sum>'+fmtNum(repairItemTotal(x))+'</td><td class="no-print"><button type="button" class="btn-small btn-danger" data-ri-delete>×</button></td>';$('repair-items').appendChild(tr);tr.querySelectorAll('input').forEach(function(i){i.addEventListener('input',updateRepairTotal);});tr.querySelector('[data-ri-delete]').addEventListener('click',function(){tr.remove();updateRepairTotal();});updateRepairTotal();}
   function updateRepairTotal(){var total=0;$('repair-items').querySelectorAll('tr').forEach(function(tr){var q=parseNum(tr.querySelector('[data-ri-qty]').value),p=parseNum(tr.querySelector('[data-ri-price]').value),v=(isNaN(q)?0:q)*(isNaN(p)?0:p);total+=v;tr.querySelector('[data-ri-sum]').textContent=fmtNum(v);});$('repair-total').textContent=fmtNum(total);}
   function openRepairEditor(id){state.editingRepairId=id==null?null:id;var r=id==null?null:state.repairs.find(function(x){return String(x.id)===String(id);});refreshRepairCarSelects();$('repair-form-title').textContent=r?'Редактирование записи о ремонте':'Новая служебная записка / ремонт';$('repair-date').value=r?r.date:todayISO();$('repair-car').value=r?String(r.carId):'';$('repair-status').value=r?r.status||'required':'required';$('repair-description').value=r?r.description||'':'';$('repair-note').value=r?r.note||'':'';$('repair-items').innerHTML='';(r&&r.items&&r.items.length?r.items:[{name:'',qty:1,price:0}]).forEach(addRepairItem);$('repair-editor').style.display='block';$('repair-editor').classList.add('modal-editor-open');setTimeout(function(){$('repair-date').focus();},30);}
-  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;saveToStorage();if(!saveToStorage())return;state.editingRepairId=null;$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');renderRepairs();showToast('Запись о ремонте сохранена');}
+  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;if(!saveToStorage())return;state.editingRepairId=null;$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');renderRepairs();showToast('Запись о ремонте сохранена');}
   function renderRepairs(){
     if(!$('repairs-body'))return;
     refreshRepairCarSelects();
@@ -1972,7 +1972,7 @@
       }else{state.waybills.push({id:nextEntityId(),number:exactImportNumber,date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:''});}
       added++;
     });
-    if(added){saveToStorage();renderList();showToast('Добавлено путевых листов: '+added);}
+    if(added){if(!saveToStorage())return;renderList();showToast('Добавлено путевых листов: '+added);}
     if(errors.length){importStatus('Исправьте отмеченные записи:\n'+errors.join('\n'));showToast('Не импортированы только записи с ошибками. Причины указаны под каждой записью.',true);}
     else if(added){clearImportFiles();importStatus('Импорт завершён.');}
   }
@@ -2222,7 +2222,7 @@
       }, state.organization || {});
       var key = organizationFieldMap[fieldId];
       state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
-      saveToStorage();
+      if(!saveToStorage())return;
       if (showNotification) showToast('Реквизиты сохранены');
     }
     field.addEventListener('input', function () { persistField(false); });
