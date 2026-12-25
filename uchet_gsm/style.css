@@ -1432,10 +1432,13 @@ textarea,
 }
 
 
-/* Журнал: один реальный кегль для текста и всех вложенных элементов ячеек. */
+
+
+/* Журнал: принудительно единый кегль. Два ID перебивают прежние узкие правила с !important. */
 @media screen {
-  #list-table-wrap tbody tr td,
-  #list-table-wrap tbody tr td * {
+  #list-table-wrap#list-table-wrap table thead tr th,
+  #list-table-wrap#list-table-wrap table tbody tr td,
+  #list-table-wrap#list-table-wrap table tbody tr td * {
     font-size: 13px !important;
     font-family: Arial, "Segoe UI", sans-serif !important;
   }
