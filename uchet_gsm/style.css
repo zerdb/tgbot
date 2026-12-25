@@ -1507,10 +1507,10 @@ textarea,
 
 
 
-/* Автомобиль в журнале: изображение и название в одну строку, по центру ячейки. */
+/* Автомобиль в журнале: компактная строка, изображение и название в одну линию. */
 @media screen {
-  #list-table-wrap tbody tr { height: 38px !important; }
-  #list-table-wrap tbody td { height: 38px !important; max-height: 38px !important; }
+  #list-table-wrap tbody tr { height: 30px !important; }
+  #list-table-wrap tbody td { height: 30px !important; max-height: 30px !important; }
   #list-table-wrap td:nth-child(4) {
     text-align: center !important;
     vertical-align: middle !important;
@@ -1528,11 +1528,11 @@ textarea,
   }
   #list-table-wrap td:nth-child(4) .waybill-car-cell img {
     display: block !important;
-    flex: 0 0 42px !important;
-    width: 42px !important;
-    height: 30px !important;
-    max-width: 42px !important;
-    max-height: 30px !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 24px !important;
+    max-width: 34px !important;
+    max-height: 24px !important;
     object-fit: contain !important;
     margin: 0 !important;
   }
