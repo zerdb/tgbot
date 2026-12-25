@@ -255,6 +255,7 @@
       <div id="import-calibration" class="import-calibration" style="display:none;">
         <h3>1. Проверьте области на каждом новом скане</h3>
         <p>Сохранённая разметка подставляется только как шаблон. Перед каждым распознаванием проверьте положение рамок на текущем скане и при необходимости поправьте их. Подписи можно отодвигать отдельно. OCR запускается только вручную кнопкой «Распознать сканы».</p>
+        <div class="import-profile-toolbar"><label>Профиль бланка<select id="import-profile-select"><option value="Основной">Основной</option></select></label><input id="import-profile-name" type="text" placeholder="Название нового профиля" aria-label="Название профиля бланка"><button type="button" id="btn-import-profile-save">Сохранить профиль</button><button type="button" id="btn-import-profile-delete">Удалить</button></div>
         <div id="import-region-buttons" class="import-region-buttons" aria-label="Поля для разметки"></div>
         <div class="import-calibration-toolbar">
           <button type="button" id="btn-import-regions-reset">Сбросить области</button>
