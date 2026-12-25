@@ -45,6 +45,16 @@ var StorageModule=window.UchetGsmStorage;
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // Миниатюра автомобиля берётся из изображения его модели в справочнике.
+  function carThumbnailHtml(carId) {
+    var car=state.cars.find(function(item){return String(item.id)===String(carId);});
+    if(!car)return '';
+    var model=state.models.find(function(item){return String(item.id)===String(car.modelId);});
+    return model&&model.image
+      ? '<img src="'+esc(model.image)+'" alt="" width="18" height="18" loading="lazy">'
+      : '';
+  }
+
   function parseNum(v) {
     if (v === null || v === undefined) return NaN;
     var s = String(v).trim().replace(',', '.');
