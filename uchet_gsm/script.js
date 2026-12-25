@@ -41,9 +41,11 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
 
   var lastGeneratedId = 0;
   function nextEntityId() {
-    var maxExisting = 0;
-    [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){(list||[]).forEach(function(item){var n=Number(item&&item.id);if(isFinite(n)&&n>maxExisting)maxExisting=n;});});
-    lastGeneratedId = Math.max(lastGeneratedId + 1, Date.now(), maxExisting + 1);
+    var maxExisting = 0, ids = new Set();
+    [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){(list||[]).forEach(function(item){var n=Number(item&&item.id);if(isFinite(n)&&n>maxExisting)maxExisting=n;ids.add(String(item&&item.id));});});
+    var candidate=Math.max(lastGeneratedId+1,Date.now()*1000,maxExisting+1)+Math.floor(Math.random()*1000);
+    while(ids.has(String(candidate)))candidate++;
+    lastGeneratedId=candidate;
     return lastGeneratedId;
   }
   function modelForCar(car) { return car ? state.models.find(function(m){return String(m.id)===String(car.modelId);}) || null : null; }
@@ -1043,8 +1045,10 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
     carsUl.querySelectorAll('button[data-del-car]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = parseInt(btn.dataset.delCar, 10);
-        var used = state.waybills.some(function (w) { return w.carId === id; });
-        var msg = used ? 'Этот автомобиль уже используется в путевых листах. Удалить всё равно? Старые записи сохранят название машины.' : 'Удалить автомобиль из справочника?';
+        var usedWaybills = state.waybills.filter(function (w) { return String(w.carId) === String(id); }).length;
+        var usedRepairs = state.repairs.filter(function (r) { return String(r.carId) === String(id); }).length;
+        var used = usedWaybills + usedRepairs;
+        var msg = used ? 'Автомобиль используется: '+usedWaybills+' путевых листов, '+usedRepairs+' записей о ремонте. Удалить из справочника? Исторические записи сохранят название машины.' : 'Удалить автомобиль из справочника?';
         showConfirm('Удалить автомобиль', msg, 'Удалить', function () {
           state.cars = state.cars.filter(function (c) { return c.id !== id; });
           if(!saveToStorage())return;
@@ -1093,8 +1097,8 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
     drvUl.querySelectorAll('button[data-del-drv]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = parseInt(btn.dataset.delDrv, 10);
-        var used = state.waybills.some(function (w) { return w.driverId === id; });
-        var msg = used ? 'Этот водитель уже используется в путевых листах. Удалить всё равно? Старые записи сохранят ФИО.' : 'Удалить водителя из справочника?';
+        var used = state.waybills.filter(function (w) { return String(w.driverId) === String(id); }).length;
+        var msg = used ? 'Водитель используется в '+used+' путевых листах. Удалить из справочника? Исторические записи сохранят ФИО.' : 'Удалить водителя из справочника?';
         showConfirm('Удалить водителя', msg, 'Удалить', function () {
           state.drivers = state.drivers.filter(function (d) { return d.id !== id; });
           state.cars.forEach(function (c) { if (String(c.driverId || '') === String(id)) c.driverId = null; });
