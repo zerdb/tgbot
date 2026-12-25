@@ -24,6 +24,7 @@
 
 var StorageModule=window.UchetGsmStorage;
   var createDefaultOrganization=StorageModule.createDefaultOrganization;
+  var printHtmlInFrame=window.UchetGsmPrinting.printHtmlInFrame;
   var state = {
     waybills: [],
     waybillCounters: {},
