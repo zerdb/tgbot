@@ -1485,15 +1485,21 @@ textarea,
 .instant-journal-tooltip.is-visible { display: block; }
 
 
-/* Статус журнала: колонка ровно по ширине подписи, без всплывающей подсказки. */
+/* Статус журнала: при таблице на всю ширину оставляем колонке только минимальную ширину подписи. */
 @media screen {
   #list-table-wrap#list-table-wrap th:nth-child(18),
   #list-table-wrap#list-table-wrap td:nth-child(18) {
-    width: max-content !important;
-    min-width: max-content !important;
-    max-width: max-content !important;
+    width: 1% !important;
+    min-width: 0 !important;
+    max-width: none !important;
     white-space: nowrap !important;
     padding-left: 5px !important;
     padding-right: 5px !important;
+  }
+  #list-table-wrap#list-table-wrap td:nth-child(18) .waybill-status {
+    display: inline-block !important;
+    width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
   }
 }
