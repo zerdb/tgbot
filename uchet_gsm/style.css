@@ -1415,31 +1415,38 @@ textarea,
 }
 
 
-/* Журнал: увеличить читаемость строк на 2px, заголовок оставить прежним. */
-@media screen {
-  /* Размер текста журнала совпадает с таблицей истории ремонтов. */
-  #list-table-wrap tbody td {
-    font-size: 13px !important;
-  }
-}
-
-
-/* Единый компромиссный размер шрифта для всех ячеек журнала. */
-@media screen {
-  #list-table-wrap tbody tr td {
-    font-size: 12px !important;
-  }
-}
-
-
-
-
-/* Журнал: принудительно единый кегль. Два ID перебивают прежние узкие правила с !important. */
+/* Журнал: единый шрифт 12px и компактные числовые колонки. */
 @media screen {
   #list-table-wrap#list-table-wrap table thead tr th,
   #list-table-wrap#list-table-wrap table tbody tr td,
   #list-table-wrap#list-table-wrap table tbody tr td * {
-    font-size: 13px !important;
+    font-size: 12px !important;
     font-family: Arial, "Segoe UI", sans-serif !important;
+  }
+
+  /* Одометр и пробег: место только под числовое значение. */
+  #list-table-wrap#list-table-wrap th:nth-child(6),
+  #list-table-wrap#list-table-wrap td:nth-child(6),
+  #list-table-wrap#list-table-wrap th:nth-child(7),
+  #list-table-wrap#list-table-wrap td:nth-child(7),
+  #list-table-wrap#list-table-wrap th:nth-child(8),
+  #list-table-wrap#list-table-wrap td:nth-child(8) {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    text-align: center !important;
+  }
+
+  /* Остатки, выдача, расход и бензин — ещё компактнее. */
+  #list-table-wrap#list-table-wrap th:nth-child(n+9):nth-child(-n+16),
+  #list-table-wrap#list-table-wrap td:nth-child(n+9):nth-child(-n+16) {
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    text-align: center !important;
   }
 }
