@@ -1328,14 +1328,33 @@ var StorageModule=window.UchetGsmStorage;
   }
   var IMPORT_PROFILES_KEY='uchet_gsm_import_profiles_v1';
   var IMPORT_ACTIVE_PROFILE_KEY='uchet_gsm_import_profile_active_v1';
+  var IMPORT_PROFILE_VERSION=2;
+  function normalizeImportRegions(source){
+    var normalized={};
+    if(!source||typeof source!=='object'||Array.isArray(source))return normalized;
+    importFieldDefs.forEach(function(field){
+      var region=source[field.key];if(!region||typeof region!=='object')return;
+      var x=Number(region.x),y=Number(region.y),w=Number(region.w),h=Number(region.h);
+      if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<=0||h<=0||x+w>1.001||y+h>1.001)return;
+      normalized[field.key]={x:x,y:y,w:w,h:h};
+    });
+    return normalized;
+  }
   var importProfiles={};
-  try{importProfiles=JSON.parse(localStorage.getItem(IMPORT_PROFILES_KEY)||'{}')||{};}catch(e){importProfiles={};}
-  if(!Object.keys(importProfiles).length)importProfiles={'Основной':{version:1,regions:loadImportRegions(IMPORT_REGION_KEY)}};
-  Object.keys(importProfiles).forEach(function(name){var profile=importProfiles[name];if(!profile||typeof profile!=='object'||!profile.regions)importProfiles[name]={version:1,regions:profile||{}};});
-  var activeImportProfile=localStorage.getItem(IMPORT_ACTIVE_PROFILE_KEY)||Object.keys(importProfiles)[0]||'Основной';
+  try{
+    var storedProfiles=JSON.parse(localStorage.getItem(IMPORT_PROFILES_KEY)||'{}');
+    if(storedProfiles&&typeof storedProfiles==='object'&&!Array.isArray(storedProfiles))importProfiles=storedProfiles;
+  }catch(e){importProfiles={};}
+  if(!Object.keys(importProfiles).length)importProfiles={'Основной':{version:IMPORT_PROFILE_VERSION,regions:loadImportRegions(IMPORT_REGION_KEY)}};
+  Object.keys(importProfiles).forEach(function(name){
+    var profile=importProfiles[name],regions=profile&&profile.regions&&typeof profile.regions==='object'?profile.regions:profile;
+    importProfiles[name]={version:IMPORT_PROFILE_VERSION,regions:normalizeImportRegions(regions)};
+  });
+  var activeImportProfile='Основной';
+  try{activeImportProfile=localStorage.getItem(IMPORT_ACTIVE_PROFILE_KEY)||Object.keys(importProfiles)[0]||'Основной';}catch(e){}
   if(!importProfiles[activeImportProfile])activeImportProfile=Object.keys(importProfiles)[0]||'Основной';
   importRegions=Object.assign({},importProfiles[activeImportProfile].regions||{});
-  function saveImportProfiles(){try{importProfiles[activeImportProfile]={version:1,regions:importRegions};localStorage.setItem(IMPORT_PROFILES_KEY,JSON.stringify(importProfiles));localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));return true;}catch(e){showToast('Не удалось сохранить профиль областей сканирования',true);return false;}}
+  function saveImportProfiles(){try{importRegions=normalizeImportRegions(importRegions);importProfiles[activeImportProfile]={version:IMPORT_PROFILE_VERSION,regions:importRegions};localStorage.setItem(IMPORT_PROFILES_KEY,JSON.stringify(importProfiles));localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));return true;}catch(e){showToast('Не удалось сохранить профиль областей сканирования',true);return false;}}
   function saveImportRegions(){saveImportProfiles();}
   function renderImportProfiles(){var select=$('import-profile-select');if(!select)return;select.innerHTML=Object.keys(importProfiles).sort(function(a,b){return a.localeCompare(b,'ru');}).map(function(name){return '<option value="'+esc(name)+'">'+esc(name)+'</option>';}).join('');select.value=activeImportProfile;$('btn-import-profile-delete').disabled=Object.keys(importProfiles).length<=1;}
 
@@ -1343,7 +1362,7 @@ var StorageModule=window.UchetGsmStorage;
   var importRegionLabels = {};
   var IMPORT_REGION_LABEL_KEY = 'uchet_gsm_import_region_labels_v1';
   try{importRegionLabels=JSON.parse(localStorage.getItem(IMPORT_REGION_LABEL_KEY)||'{}')||{};}catch(e){importRegionLabels={};}
-  function saveImportRegionLabels(){localStorage.setItem(IMPORT_REGION_LABEL_KEY,JSON.stringify(importRegionLabels));}
+  function saveImportRegionLabels(){try{localStorage.setItem(IMPORT_REGION_LABEL_KEY,JSON.stringify(importRegionLabels));return true;}catch(e){showToast('Не удалось сохранить расположение подписей областей',true);return false;}}
   function renderCalibration(){
     var panel=$('import-calibration'),stage=$('import-calibration-stage'),img=$('import-calibration-image');
     if(!panel||!stage||!img)return;
