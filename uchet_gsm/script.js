@@ -22,8 +22,8 @@
     {key:'fuelEnd',label:'Остаток газа при возврате'}, {key:'route',label:'Маршрут / задание'}
   ];
 
-function createDefaultOrganization(source){var result={name:'ООО «Единая клинико-диагностическая лаборатория»',director:'',chief:'',ogrn:'1150571001932',inn:'0571006247',kpp:'054301001',legalAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',actualAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',phone:'8 (8722) 561-560',email:'ekdllab@mail.ru',routeDefault:'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',executor:'',executorInn:'',contractNumber:'',contractDate:''};if(source&&typeof source==='object')Object.keys(result).forEach(function(key){if(typeof source[key]==='string')result[key]=source[key];});return result;}
-
+var StorageModule=window.UchetGsmStorage;
+  var createDefaultOrganization=StorageModule.createDefaultOrganization;
   var state = {
     waybills: [],
     waybillCounters: {},
@@ -39,44 +39,7 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
 
   function $(id) { return document.getElementById(id); }
 
-  var lastGeneratedId = 0;
-  function nextEntityId() {
-    var maxExisting = 0, ids = new Set();
-    [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){(list||[]).forEach(function(item){var n=Number(item&&item.id);if(isFinite(n)&&n>maxExisting)maxExisting=n;ids.add(String(item&&item.id));});});
-    var candidate=Math.max(lastGeneratedId+1,Date.now()*1000,maxExisting+1)+Math.floor(Math.random()*1000);
-    while(ids.has(String(candidate)))candidate++;
-    lastGeneratedId=candidate;
-    return lastGeneratedId;
-  }
-  function modelForCar(car) { return car ? state.models.find(function(m){return String(m.id)===String(car.modelId);}) || null : null; }
-  function carThumbnailHtml(carId, className) {
-    var car=state.cars.find(function(c){return String(c.id)===String(carId);}),model=modelForCar(car);
-    return model&&model.image ? '<img class="'+(className||'')+'" src="'+esc(model.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:7px;">' : '';
-  }
-  function repairItemTotal(item) { var q=parseNum(item&&item.qty),p=parseNum(item&&item.price);return (isFinite(q)?q:0)*(isFinite(p)?p:0); }
-  function printHtmlInFrame(html, afterPrint) {
-    var frame=document.createElement('iframe'),printed=false,afterHandled=false;
-    frame.style.position='fixed';frame.style.right='0';frame.style.bottom='0';frame.style.width='0';frame.style.height='0';frame.style.border='0';frame.setAttribute('aria-hidden','true');document.body.appendChild(frame);
-    var win=frame.contentWindow;
-    function finishPrint(){
-      if(afterHandled)return;
-      afterHandled=true;
-      if(typeof afterPrint==='function')setTimeout(afterPrint,0);
-    }
-    if(typeof afterPrint==='function')win.addEventListener('afterprint',finishPrint);
-    function runPrint(){
-      if(printed)return;
-      printed=true;
-      try{win.focus();win.print();}
-      finally{
-        // Большинство браузеров возвращаются из print() после закрытия диалога.
-        // afterprint — основной сигнал, а возврат из print() служит страховкой.
-        finishPrint();
-        setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame);},1800);
-      }
-    }
-    frame.onload=runPrint;win.document.open();win.document.write(html);win.document.close();setTimeout(runPrint,1200);
-  }
+  var nextEntityId=StorageModule.createIdGenerator(function(){return state;});
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -263,8 +226,8 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
       if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
         showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
       }
-      var validDate=function(v){if(typeof v!=='string')return false;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return false;var d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);};
-      var validId=function(v){return (typeof v==='number'&&Number.isSafeInteger(v)&&v>0)||(typeof v==='string'&&/^\d+$/.test(v)&&Number(v)>0&&Number.isSafeInteger(Number(v)));};
+      var validDate=StorageModule.isValidDate;
+      var validId=StorageModule.isValidId;
       var badWaybill=p.waybills.some(function(w){return !validId(w.id)||!validDate(w.date)||!validId(w.carId)||!validId(w.driverId)||!isFinite(parseNum(w.odoStart))||!isFinite(parseNum(w.odoEnd))||['fuelStart','fuelIssued','fuelEnd','fuelNorm'].some(function(k){return w[k]!=null&&!isFinite(parseNum(w[k]));});});
       var badRepair=p.repairs.some(function(r){return !validId(r.id)||!validDate(r.date)||!validId(r.carId)||(r.items!=null&&!Array.isArray(r.items))||(Array.isArray(r.items)&&r.items.some(function(x){return !x||typeof x!=='object'||typeof x.name!=='string'||!isFinite(parseNum(x.qty))||!isFinite(parseNum(x.price));}));});
       var badCar=p.cars.some(function(c){return !validId(c.id)||typeof c.name!=='string'||!c.name.trim();});
