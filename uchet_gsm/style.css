@@ -1375,3 +1375,41 @@ textarea,
     white-space: nowrap !important;
   }
 }
+
+
+/* Журнал заполняет всю ширину контейнера; свободное место распределяется между обычными текстовыми колонками. */
+@media screen {
+  #list-table-wrap table {
+    table-layout: auto !important;
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+  #list-table-wrap th:nth-child(1),
+  #list-table-wrap td:nth-child(1),
+  #list-table-wrap th:nth-child(2),
+  #list-table-wrap td:nth-child(2),
+  #list-table-wrap th:nth-child(3),
+  #list-table-wrap td:nth-child(3),
+  #list-table-wrap th:nth-child(4),
+  #list-table-wrap td:nth-child(4),
+  #list-table-wrap th:nth-child(18),
+  #list-table-wrap td:nth-child(18) {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  #list-table-wrap th:nth-child(5),
+  #list-table-wrap td:nth-child(5) {
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    white-space: nowrap !important;
+  }
+  #list-table-wrap th:nth-child(17),
+  #list-table-wrap td:nth-child(17) {
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    white-space: nowrap !important;
+  }
+}
