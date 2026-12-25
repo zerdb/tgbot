@@ -71,6 +71,10 @@ var StorageModule=window.UchetGsmStorage;
   var WaybillModule=window.UchetGsmWaybills;
   var calc=WaybillModule.calculate;
   var waybillStatusLabel=WaybillModule.statusLabel;
+  var ImportUtils=window.UchetGsmImportUtils;
+  var extractExactWaybillNumber=ImportUtils.extractExactWaybillNumber;
+  var matchOcrDictionaryValue=ImportUtils.matchOcrDictionaryValue;
+  var firstRecognizedNumber=ImportUtils.firstRecognizedNumber;
 
   // Бензин списывается один раз за календарную дату на автомобиль,
   // если на эту дату оформлен хотя бы один путевой лист.
@@ -162,28 +166,55 @@ var StorageModule=window.UchetGsmStorage;
   // ==== storage ====
   function loadFromStorage() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      var p = JSON.parse(raw);
-      state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
-      state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';if(w.car==null)w.car='';if(w.driver==null)w.driver='';});
-      state.waybillCounters = p.waybillCounters && typeof p.waybillCounters === 'object' ? p.waybillCounters : {};
-      state.repairs = Array.isArray(p.repairs) ? p.repairs.filter(function(r){return r && typeof r === 'object';}) : [];
-      state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
-      state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
-      state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:nextEntityId(),name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
-      state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && typeof d==='object';}) : [];
-      [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){list.forEach(function(item){if(!StorageModule.isValidId(item.id))item.id=nextEntityId();else item.id=Number(item.id);});});
-      state.models.forEach(function(model){if(model.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(model.image))||String(model.image).length>200000))model.image='';});
-      state.organization = createDefaultOrganization(p.organization);
-    } catch (e) {
-      console.error('Ошибка загрузки:', e);
+      var raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw)return false;
+      var migration=StorageModule.migratePayload(JSON.parse(raw));
+      var p=migration.data;
+      state.waybills=p.waybills.filter(function(w){return w&&typeof w==='object'&&!Array.isArray(w);});
+      state.waybillCounters=p.waybillCounters;
+      state.repairs=p.repairs.filter(function(r){return r&&typeof r==='object'&&!Array.isArray(r);});
+      state.cars=p.cars.filter(function(c){return c&&typeof c==='object'&&c.id!=null;});
+      state.models=p.models.filter(function(m){return m&&typeof m==='object'&&m.id!=null;});
+      state.drivers=p.drivers.filter(function(d){return d&&typeof d==='object';});
+      var dataChanged=migration.changed;
+      state.cars.forEach(function(c){
+        if(c.modelId==null){
+          var model={id:nextEntityId(),name:'Модель не указана ('+String(c.name||'')+')',norm:c.norm!=null?c.norm:null};
+          state.models.push(model);c.modelId=model.id;dataChanged=true;
+        }
+      });
+      [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){
+        list.forEach(function(item){
+          if(!StorageModule.isValidId(item.id)){item.id=nextEntityId();dataChanged=true;}
+          else if(typeof item.id!=='number'){item.id=Number(item.id);dataChanged=true;}
+        });
+      });
+      state.models.forEach(function(model){
+        if(model.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(model.image))||String(model.image).length>200000)){model.image='';dataChanged=true;}
+      });
+      state.organization=p.organization;
+      return dataChanged;
+    } catch(e) {
+      console.error('Ошибка загрузки:',e);
+      showToast('Не удалось прочитать сохранённые данные. Текущие данные не перезаписаны.',true);
+      return false;
     }
   }
   var storageWarningShown = false;
+  var externalStorageConflict=false;
+  window.addEventListener('storage',function(event){
+    if(event.key===STORAGE_KEY&&event.newValue!==event.oldValue){
+      externalStorageConflict=true;
+      showToast('Данные изменились в другой вкладке. Перезагрузите страницу перед продолжением работы.',true);
+    }
+  });
   function saveToStorage() {
+    if(externalStorageConflict){
+      if(window.confirm('Данные учёта изменились в другой вкладке. Чтобы не перезаписать чужие изменения, нужно перезагрузить эту страницу. Перезагрузить сейчас?'))window.location.reload();
+      return false;
+    }
     try {
-      var payload=JSON.stringify({schemaVersion:2,waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
+      var payload=JSON.stringify({schemaVersion:3,waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
       var approximateBytes=(STORAGE_KEY.length+payload.length)*2;
       if(approximateBytes>=3.5*1024*1024&&!storageWarningShown){storageWarningShown=true;showToast('Данных накопилось много. Скачайте резервную копию: хранилище браузера ограничено.',true);}
       else if(approximateBytes<3.2*1024*1024)storageWarningShown=false;
@@ -193,7 +224,11 @@ var StorageModule=window.UchetGsmStorage;
       console.error('Ошибка сохранения:', e);
       try {
         var previousRaw=localStorage.getItem(STORAGE_KEY);
-        if(previousRaw){var previous=JSON.parse(previousRaw);state.waybills=Array.isArray(previous.waybills)?previous.waybills:[];state.waybillCounters=previous.waybillCounters||{};state.repairs=Array.isArray(previous.repairs)?previous.repairs:[];state.cars=Array.isArray(previous.cars)?previous.cars:[];state.models=Array.isArray(previous.models)?previous.models:[];state.drivers=Array.isArray(previous.drivers)?previous.drivers:[];state.organization=createDefaultOrganization(previous.organization);}
+        if(previousRaw){loadFromStorage();}
+        else{
+          state.waybills=[];state.waybillCounters={};state.repairs=[];state.cars=[];state.models=[];state.drivers=[];state.organization=createDefaultOrganization();
+        }
+        state.editingId=null;state.editingRepairId=null;
         renderList();renderRepairs();renderDicts();
       } catch(restoreError) { console.error('Не удалось вернуть последнее сохранённое состояние:',restoreError); }
       showToast(e&&e.name==='QuotaExceededError'?'Память браузера заполнена. Изменения отменены. Скачайте резервную копию и освободите место.':'Не удалось сохранить данные. Изменения отменены.', true);
@@ -202,11 +237,11 @@ var StorageModule=window.UchetGsmStorage;
   }
 
   function exportBackup(){
-    var payload={format:'uchet-gsm-backup',version:2,schemaVersion:2,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
+    var payload={format:'uchet-gsm-backup',version:3,schemaVersion:3,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     var url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='uchet-gsm-backup-'+new Date().toISOString().slice(0,10)+'.json';
-    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1500);
     showToast('Резервная копия скачана');
   }
   function importBackup(){
@@ -219,6 +254,10 @@ var StorageModule=window.UchetGsmStorage;
         showToast('В файле отсутствуют необходимые разделы данных',true);input.value='';return;
       }
       var backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers];
+      var migration;
+      try{migration=StorageModule.migratePayload(p);p=migration.data;}
+      catch(migrationError){showToast(migrationError.message||'Версия резервной копии не поддерживается.',true);input.value='';return;}
+      backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers];
       if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
         showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
       }
@@ -232,7 +271,7 @@ var StorageModule=window.UchetGsmStorage;
       var allBackupIds=backupCollections.reduce(function(out,list){list.forEach(function(item){out.push(String(item.id));});return out;},[]);
       var duplicateIds=new Set();allBackupIds.forEach(function(id){if(allBackupIds.indexOf(id)!==allBackupIds.lastIndexOf(id))duplicateIds.add(id);});
       if(badWaybill||badRepair||badCar||badModel||badDriver||duplicateIds.size){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');if(duplicateIds.size)sections.push('повторяющиеся идентификаторы');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
-      showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
+      showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Версия формата: '+migration.fromVersion+'. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
         state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';});normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=createDefaultOrganization(p.organization);
         state.editingId=null;state.editingRepairId=null;if(!saveToStorage())return;clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
@@ -353,10 +392,20 @@ var StorageModule=window.UchetGsmStorage;
     closeRowActionMenu();
     var menu=document.createElement('div');
     menu.className='row-action-context-menu';
+    menu.setAttribute('role','menu');
     var actions=type==='waybill'
       ? [{act:'print',label:'Распечатать'},{act:'edit',label:'Изменить'},{act:'del',label:'Удалить',danger:true}]
       : [{act:'print',label:'Распечатать служебку'},{act:'edit',label:'Изменить'},{act:'delete',label:'Удалить',danger:true}];
-    menu.innerHTML=actions.map(function(a){return '<button type="button" data-context-act="'+a.act+'"'+(a.danger?' class="danger"':'')+'>'+a.label+'</button>';}).join('');
+    menu.innerHTML=actions.map(function(a){return '<button type="button" role="menuitem" data-context-act="'+a.act+'"'+(a.danger?' class="danger"':'')+'>'+a.label+'</button>';}).join('');
+    menu.addEventListener('keydown',function(e){
+      var items=Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]'));
+      var current=items.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){
+        e.preventDefault();
+        var next=e.key==='Home'?0:e.key==='End'?items.length-1:e.key==='ArrowDown'?(current+1)%items.length:(current<=0?items.length-1:current-1);
+        if(items[next])items[next].focus();
+      }else if(e.key==='Escape'){e.preventDefault();closeRowActionMenu();}
+    });
     menu.addEventListener('click',function(e){
       var button=e.target.closest('button[data-context-act]');
       if(!button)return;
@@ -378,6 +427,7 @@ var StorageModule=window.UchetGsmStorage;
     var top=Math.min(y,window.innerHeight-menu.offsetHeight-8);
     menu.style.left=Math.max(8,left)+'px';
     menu.style.top=Math.max(8,top)+'px';
+    var firstMenuItem=menu.querySelector('[role="menuitem"]');if(firstMenuItem)firstMenuItem.focus();
   }
   document.addEventListener('click',function(e){
     if(e.target.closest('.row-action-context-menu, tr[data-waybill-id], tr[data-repair-id]'))return;
@@ -417,7 +467,7 @@ var StorageModule=window.UchetGsmStorage;
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
-      html += '<tr class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
+      html += '<tr tabindex="0" aria-label="Действия для путевого листа № ' + esc(w.number || '') + '" class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
         '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
@@ -444,6 +494,12 @@ var StorageModule=window.UchetGsmStorage;
       if(!row||e.target.closest('button,a,input,select,textarea,label'))return;
       openRowActionMenu('waybill',parseInt(row.dataset.waybillId,10),e.clientX,e.clientY);
     };
+    $('list-body').onkeydown=function(e){
+      if(e.key!=='Enter'&&e.key!==' ')return;
+      var row=e.target.closest('tr[data-waybill-id]');if(!row)return;
+      e.preventDefault();var rect=row.getBoundingClientRect();
+      openRowActionMenu('waybill',parseInt(row.dataset.waybillId,10),rect.left+Math.min(180,rect.width/2),rect.top+Math.min(24,rect.height/2));
+    };
   }
 
 
@@ -452,20 +508,21 @@ var StorageModule=window.UchetGsmStorage;
     if (!w) { showToast('Путевой лист не найден', true); return; }
     var car = state.cars.find(function(x){return String(x.id)===String(w.carId);});
     var model = car ? state.models.find(function(x){return String(x.id)===String(car.modelId);}) : null;
+    var modelName = w.modelName || (model ? model.name : '');
     var driver = state.drivers.find(function(x){return String(x.id)===String(w.driverId);});
-    var driverName = driver ? driver.name : (w.driver || '');
+    var driverName = w.driver || (driver ? driver.name : '');
     var c = calc(w);
     var petrol = petrolByWaybill(state.waybills)[w.id] || 0;
     var dateParts = String(w.date || '').split('-');
     var dateRu = dateParts.length===3 ? dateParts[2]+'.'+dateParts[1]+'.'+dateParts[0] : '';
-    var org=state.organization||{};
+    var org=w.organizationSnapshot||state.organization||{};
     var routeMarker = org.routeDefault || '';
     var routeText = w.route ? (routeMarker ? esc(routeMarker) + '<br>' : '') + esc(w.route) : esc(routeMarker);
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист № ' + esc(w.number || '') + '</title><style>' +
       '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;margin:0 auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm;vertical-align:top;padding-top:2mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px;text-align:center}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb;padding:4mm}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0;padding:0}}' +
       '</style></head><body><section class="waybill-sheet">' +
       '<div class="heading-row"><h1>Путевой лист № ' + esc(w.number || '') + ' <span>от «' + esc(dateParts.length===3?dateParts[2]:'____') + '» ' + esc(dateParts.length===3?new Date(Number(dateParts[0]),Number(dateParts[1])-1,1).toLocaleString('ru-RU',{month:'long'}):'__________') + ' ' + esc(dateParts.length===3?dateParts[0]:'20____') + ' г.</span></h1><div class="validity">Дата путевого листа: ' + esc(dateRu) + '</div></div>' +
-      '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: '+esc(org.name||'')+'<br>ОГРН '+esc(org.ogrn||'')+'<br>ИНН/КПП '+esc(org.inn||'')+'/'+esc(org.kpp||'')+'<br>Юридический адрес: '+esc(org.legalAddress||'')+'<br>Фактический адрес: '+esc(org.actualAddress||'')+'<br>Телефон: '+esc(org.phone||'')+'<br>Эл. почта: '+esc(org.email||'')+'</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model?model.name:'') + '<br>Государственный регистрационный знак: ' + esc(car?car.name:(w.car||'')) + '</td><td><b>Сведения о водителе</b><br>' + esc(driverName) + '<br>Табельный номер: ' + esc(driver&&driver.personnelNumber?driver.personnelNumber:'__________________') + '<br>Номер водительского удостоверения: ' + esc(driver&&driver.licenseNumber?driver.licenseNumber:'__________________') + '</td></tr></table>' +
+      '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: '+esc(org.name||'')+'<br>ОГРН '+esc(org.ogrn||'')+'<br>ИНН/КПП '+esc(org.inn||'')+'/'+esc(org.kpp||'')+'<br>Юридический адрес: '+esc(org.legalAddress||'')+'<br>Фактический адрес: '+esc(org.actualAddress||'')+'<br>Телефон: '+esc(org.phone||'')+'<br>Эл. почта: '+esc(org.email||'')+'</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(modelName) + '<br>Государственный регистрационный знак: ' + esc(w.car || (car?car.name:'')) + '</td><td><b>Сведения о водителе</b><br>' + esc(driverName) + '<br>Табельный номер: ' + esc(driver&&driver.personnelNumber?driver.personnelNumber:'__________________') + '<br>Номер водительского удостоверения: ' + esc(driver&&driver.licenseNumber?driver.licenseNumber:'__________________') + '</td></tr></table>' +
       '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
       '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
       '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
@@ -627,7 +684,7 @@ var StorageModule=window.UchetGsmStorage;
     var w = state.waybills.find(function (x) { return x.id === id; });
     if (!w) return;
     state.editingId = id;
-    $('form-title').textContent = 'Редактирование путевого листа';
+    $('form-title').textContent = 'Редактирование путевого листа № ' + (w.number || 'без номера');
     fillForm(w);
     waybillFormSnapshot=waybillFormValues();
     var editor = $('screen-add');
@@ -723,7 +780,9 @@ var StorageModule=window.UchetGsmStorage;
 
     var car = state.cars.find(function (c) { return String(c.id) === String(carId); });
     var driver = state.drivers.find(function (d) { return String(d.id) === String(driverId); });
+    var model = car ? state.models.find(function(m){return String(m.id)===String(car.modelId);}) : null;
 
+    var previousRecord=state.editingId!=null?state.waybills.find(function(x){return String(x.id)===String(state.editingId);}):null;
     var rec = {
       id: state.editingId != null ? state.editingId : nextId(),
       number: (state.waybills.find(function (x) { return String(x.id) === String(state.editingId); }) || {}).number || nextWaybillNumber(date),
@@ -732,6 +791,7 @@ var StorageModule=window.UchetGsmStorage;
       car: car ? car.name : '',
       driverId: parseInt(driverId, 10),
       driver: driver ? driver.name : '',
+      modelName: previousRecord&&previousRecord.modelName ? previousRecord.modelName : (model?model.name:''),
       odoStart: odoStart,
       odoEnd: odoEnd,
       fuelStart: fuelStart,
@@ -740,7 +800,8 @@ var StorageModule=window.UchetGsmStorage;
       fuelNorm: fuelNorm,
       route: $('f-route').value.trim(),
       note: $('f-note').value.trim(),
-      status: 'completed'
+      status: 'completed',
+      organizationSnapshot: previousRecord&&previousRecord.organizationSnapshot ? previousRecord.organizationSnapshot : JSON.parse(JSON.stringify(state.organization))
     };
     if (state.editingId != null) {
       var idx = state.waybills.findIndex(function (x) { return x.id === state.editingId; });
@@ -881,7 +942,7 @@ var StorageModule=window.UchetGsmStorage;
       var committed=[];
       printItems.forEach(function(item){
         var model=state.models.find(function(m){return String(m.id)===String(item.car.modelId);});
-        var rec={id:nextEntityId(),number:item.number,date:today,carId:item.car.id,car:item.car.name,driverId:driver.id,driver:driver.name,odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today};
+        var rec={id:nextEntityId(),number:item.number,date:today,carId:item.car.id,car:item.car.name,driverId:driver.id,driver:driver.name,modelName:model?model.name:'',odoStart:'',odoEnd:'',fuelStart:'',fuelIssued:'',fuelEnd:'',fuelNorm:model&&model.norm!=null?num(model.norm):0,route:'',note:'Бланк напечатан — ожидает заполнения со скана',status:'printed',printDate:today,organizationSnapshot:JSON.parse(JSON.stringify(state.organization))};
         state.waybills.push(rec);committed.push(rec);
       });
       state.waybillCounters=state.waybillCounters||{};
@@ -943,7 +1004,7 @@ var StorageModule=window.UchetGsmStorage;
     var modelSelect = $('dict-car-model');
     var drvUl = $('dict-drivers-list');
     if (modelSelect) { var oldModel=modelSelect.value; modelSelect.innerHTML='<option value="">— выберите модель —</option>'+state.models.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+' (норма '+(m.norm!=null?esc(m.norm):'не задана')+')</option>';}).join(''); modelSelect.value=oldModel; }
-    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+(m.image?'<img src="'+m.image+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'<span style="width:32px;height:32px;border:1px dashed #b0bec5;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#90a4ae;font-size:10px;">32×32</span>')+'<input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:180px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label><label class="btn-small" style="cursor:pointer;">'+(m.image?'Заменить фото':'Добавить фото')+'<input type="file" accept="image/*" data-model-image="'+m.id+'" style="display:none;"></label>'+(m.image?'<button class="btn-small" type="button" data-remove-model-image="'+m.id+'">Убрать фото</button>':'')+'</span><span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с моделью" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-model="'+m.id+'">Удалить</button></span></span></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
+    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+(m.image?'<img src="'+esc(m.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'<span style="width:32px;height:32px;border:1px dashed #b0bec5;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#90a4ae;font-size:10px;">32×32</span>')+'<input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:180px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label><label class="btn-small" style="cursor:pointer;">'+(m.image?'Заменить фото':'Добавить фото')+'<input type="file" accept="image/*" data-model-image="'+m.id+'" style="display:none;"></label>'+(m.image?'<button class="btn-small" type="button" data-remove-model-image="'+m.id+'">Убрать фото</button>':'')+'</span><span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с моделью" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-model="'+m.id+'">Удалить</button></span></span></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
     var carDriverSelect = $('dict-car-driver');
     if (carDriverSelect) {
       var selectedDriver = carDriverSelect.value;
@@ -963,7 +1024,7 @@ var StorageModule=window.UchetGsmStorage;
         var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);});
         var modelName=carModel ? carModel.name : 'Модель не указана';
         return '<li class="car-dict-item">' +
-          '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+carModel.image+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
+          '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+esc(carModel.image)+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
           '<b>' + esc(c.name) + '</b></div>' +
           '<div class="car-dict-field car-dict-model">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<span class="car-dict-model-name">' + esc(modelName) + '</span></div>' +
           '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
@@ -1153,7 +1214,7 @@ var StorageModule=window.UchetGsmStorage;
   function addRepairItem(x){x=x||{name:'',qty:1,price:0};var tr=document.createElement('tr');tr.innerHTML='<td><input data-ri-name placeholder="Запчасть или работа" value="'+esc(x.name)+'"></td><td><input data-ri-qty type="number" min="0.01" step="any" value="'+esc(x.qty)+'"></td><td><input data-ri-price type="number" min="0" step="any" value="'+esc(x.price)+'"></td><td data-ri-sum>'+fmtNum(repairItemTotal(x))+'</td><td class="no-print"><button type="button" class="btn-small btn-danger" data-ri-delete>×</button></td>';$('repair-items').appendChild(tr);tr.querySelectorAll('input').forEach(function(i){i.addEventListener('input',updateRepairTotal);});tr.querySelector('[data-ri-delete]').addEventListener('click',function(){tr.remove();updateRepairTotal();});updateRepairTotal();}
   function updateRepairTotal(){var total=0;$('repair-items').querySelectorAll('tr').forEach(function(tr){var q=parseNum(tr.querySelector('[data-ri-qty]').value),p=parseNum(tr.querySelector('[data-ri-price]').value),v=(isNaN(q)?0:q)*(isNaN(p)?0:p);total+=v;tr.querySelector('[data-ri-sum]').textContent=fmtNum(v);});$('repair-total').textContent=fmtNum(total);}
   function openRepairEditor(id){state.editingRepairId=id==null?null:id;var r=id==null?null:state.repairs.find(function(x){return String(x.id)===String(id);});refreshRepairCarSelects();$('repair-form-title').textContent=r?'Редактирование записи о ремонте':'Новая служебная записка / ремонт';$('repair-date').value=r?r.date:todayISO();$('repair-car').value=r?String(r.carId):'';$('repair-status').value=r?r.status||'required':'required';$('repair-description').value=r?r.description||'':'';$('repair-note').value=r?r.note||'':'';$('repair-items').innerHTML='';(r&&r.items&&r.items.length?r.items:[{name:'',qty:1,price:0}]).forEach(addRepairItem);$('repair-editor').style.display='block';$('repair-editor').classList.add('modal-editor-open');repairFormSnapshot=repairFormValues();setTimeout(function(){$('repair-date').focus();},30);}
-  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;if(!saveToStorage())return;repairFormSnapshot='';state.editingRepairId=null;$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');renderRepairs();showToast('Запись о ремонте сохранена');}
+  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),previousRepair=state.editingRepairId!=null?state.repairs.find(function(x){return String(x.id)===String(state.editingRepairId);}):null,repairDriver=previousRepair&&previousRepair.driver?{id:previousRepair.driverId,name:previousRepair.driver}:null;if(!repairDriver&&car&&car.driverId!=null)repairDriver=state.drivers.find(function(d){return String(d.id)===String(car.driverId);})||null;if(!repairDriver){var latestRepairWaybill=state.waybills.filter(function(w){return String(w.carId)===String(carId)&&w.driver;}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');})[0];if(latestRepairWaybill)repairDriver={id:latestRepairWaybill.driverId,name:latestRepairWaybill.driver};}var r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',driverId:repairDriver&&repairDriver.id!=null?repairDriver.id:null,driver:repairDriver&&repairDriver.name?repairDriver.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim(),organizationSnapshot:previousRepair&&previousRepair.organizationSnapshot?previousRepair.organizationSnapshot:JSON.parse(JSON.stringify(state.organization))};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;if(!saveToStorage())return;repairFormSnapshot='';state.editingRepairId=null;$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');renderRepairs();showToast('Запись о ремонте сохранена');}
   function renderRepairs(){
     if(!$('repairs-body'))return;
     refreshRepairCarSelects();
@@ -1161,13 +1222,19 @@ var StorageModule=window.UchetGsmStorage;
     var rows=state.repairs.filter(function(r){return(!c||String(r.carId)===c)&&(!st||r.status===st)&&(!s||((r.car||'')+' '+(r.description||'')+' '+(r.items||[]).map(function(x){return x.name;}).join(' ')).toLowerCase().indexOf(s)>=0);}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});
     $('repairs-empty').style.display=rows.length?'none':'block';
     $('repairs-body').innerHTML=rows.map(function(r){
-      return '<tr data-repair-id="'+r.id+'"><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td></tr>';
+      return '<tr tabindex="0" aria-label="Действия для ремонта от '+esc(fmtDate(r.date))+'" data-repair-id="'+r.id+'"><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td></tr>';
     }).join('');
   }
   $('repairs-body').addEventListener('click',function(e){
     var row=e.target.closest('tr[data-repair-id]');
     if(!row||e.target.closest('button,a,input,select,textarea,label'))return;
     openRowActionMenu('repair',row.dataset.repairId,e.clientX,e.clientY);
+  });
+  $('repairs-body').addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var row=e.target.closest('tr[data-repair-id]');if(!row)return;
+    e.preventDefault();var rect=row.getBoundingClientRect();
+    openRowActionMenu('repair',row.dataset.repairId,rect.left+Math.min(180,rect.width/2),rect.top+Math.min(24,rect.height/2));
   });
 
   function closeRepairDetails(){ $('repair-detail-overlay').classList.remove('show'); }
@@ -1223,12 +1290,12 @@ var StorageModule=window.UchetGsmStorage;
     var r = state.repairs.find(function(x){return String(x.id)===String(id);});
     if (!r) return;
     var car = state.cars.find(function(c){return String(c.id)===String(r.carId);});
-    var driver = car && car.driverId != null ? state.drivers.find(function(d){return String(d.id)===String(car.driverId);}) : null;
+    var driver = r.driver ? {name:r.driver} : (car && car.driverId != null ? state.drivers.find(function(d){return String(d.id)===String(car.driverId);}) : null);
     if (!driver) {
       var lastWaybill = state.waybills.filter(function(w){return String(w.carId)===String(r.carId) && w.driver;}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');})[0];
       if (lastWaybill) driver = {name:lastWaybill.driver};
     }
-    var org = state.organization || {};
+    var org = r.organizationSnapshot || state.organization || {};
     var organizationName = org.name || 'Наименование организации не указано в справочнике';
     var director = personShortName(org.director, 'dative') || 'ФИО генерального директора не указано';
     var driverName = driver && driver.name ? driver.name : 'Водитель не указан в справочнике';
@@ -1268,14 +1335,33 @@ var StorageModule=window.UchetGsmStorage;
   }
   var IMPORT_PROFILES_KEY='uchet_gsm_import_profiles_v1';
   var IMPORT_ACTIVE_PROFILE_KEY='uchet_gsm_import_profile_active_v1';
+  var IMPORT_PROFILE_VERSION=2;
+  function normalizeImportRegions(source){
+    var normalized={};
+    if(!source||typeof source!=='object'||Array.isArray(source))return normalized;
+    importFieldDefs.forEach(function(field){
+      var region=source[field.key];if(!region||typeof region!=='object')return;
+      var x=Number(region.x),y=Number(region.y),w=Number(region.w),h=Number(region.h);
+      if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<=0||h<=0||x+w>1.001||y+h>1.001)return;
+      normalized[field.key]={x:x,y:y,w:w,h:h};
+    });
+    return normalized;
+  }
   var importProfiles={};
-  try{importProfiles=JSON.parse(localStorage.getItem(IMPORT_PROFILES_KEY)||'{}')||{};}catch(e){importProfiles={};}
-  if(!Object.keys(importProfiles).length)importProfiles={'Основной':{version:1,regions:loadImportRegions(IMPORT_REGION_KEY)}};
-  Object.keys(importProfiles).forEach(function(name){var profile=importProfiles[name];if(!profile||typeof profile!=='object'||!profile.regions)importProfiles[name]={version:1,regions:profile||{}};});
-  var activeImportProfile=localStorage.getItem(IMPORT_ACTIVE_PROFILE_KEY)||Object.keys(importProfiles)[0]||'Основной';
+  try{
+    var storedProfiles=JSON.parse(localStorage.getItem(IMPORT_PROFILES_KEY)||'{}');
+    if(storedProfiles&&typeof storedProfiles==='object'&&!Array.isArray(storedProfiles))importProfiles=storedProfiles;
+  }catch(e){importProfiles={};}
+  if(!Object.keys(importProfiles).length)importProfiles={'Основной':{version:IMPORT_PROFILE_VERSION,regions:loadImportRegions(IMPORT_REGION_KEY)}};
+  Object.keys(importProfiles).forEach(function(name){
+    var profile=importProfiles[name],regions=profile&&profile.regions&&typeof profile.regions==='object'?profile.regions:profile;
+    importProfiles[name]={version:IMPORT_PROFILE_VERSION,regions:normalizeImportRegions(regions)};
+  });
+  var activeImportProfile='Основной';
+  try{activeImportProfile=localStorage.getItem(IMPORT_ACTIVE_PROFILE_KEY)||Object.keys(importProfiles)[0]||'Основной';}catch(e){}
   if(!importProfiles[activeImportProfile])activeImportProfile=Object.keys(importProfiles)[0]||'Основной';
   importRegions=Object.assign({},importProfiles[activeImportProfile].regions||{});
-  function saveImportProfiles(){try{importProfiles[activeImportProfile]={version:1,regions:importRegions};localStorage.setItem(IMPORT_PROFILES_KEY,JSON.stringify(importProfiles));localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));return true;}catch(e){showToast('Не удалось сохранить профиль областей сканирования',true);return false;}}
+  function saveImportProfiles(){try{importRegions=normalizeImportRegions(importRegions);importProfiles[activeImportProfile]={version:IMPORT_PROFILE_VERSION,regions:importRegions};localStorage.setItem(IMPORT_PROFILES_KEY,JSON.stringify(importProfiles));localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));return true;}catch(e){showToast('Не удалось сохранить профиль областей сканирования',true);return false;}}
   function saveImportRegions(){saveImportProfiles();}
   function renderImportProfiles(){var select=$('import-profile-select');if(!select)return;select.innerHTML=Object.keys(importProfiles).sort(function(a,b){return a.localeCompare(b,'ru');}).map(function(name){return '<option value="'+esc(name)+'">'+esc(name)+'</option>';}).join('');select.value=activeImportProfile;$('btn-import-profile-delete').disabled=Object.keys(importProfiles).length<=1;}
 
@@ -1283,7 +1369,7 @@ var StorageModule=window.UchetGsmStorage;
   var importRegionLabels = {};
   var IMPORT_REGION_LABEL_KEY = 'uchet_gsm_import_region_labels_v1';
   try{importRegionLabels=JSON.parse(localStorage.getItem(IMPORT_REGION_LABEL_KEY)||'{}')||{};}catch(e){importRegionLabels={};}
-  function saveImportRegionLabels(){localStorage.setItem(IMPORT_REGION_LABEL_KEY,JSON.stringify(importRegionLabels));}
+  function saveImportRegionLabels(){try{localStorage.setItem(IMPORT_REGION_LABEL_KEY,JSON.stringify(importRegionLabels));return true;}catch(e){showToast('Не удалось сохранить расположение подписей областей',true);return false;}}
   function renderCalibration(){
     var panel=$('import-calibration'),stage=$('import-calibration-stage'),img=$('import-calibration-image');
     if(!panel||!stage||!img)return;
@@ -1502,10 +1588,6 @@ var StorageModule=window.UchetGsmStorage;
     var result=await response.json();if(!response.ok)throw new Error(result.detail||'Ошибка дополнительного распознавания чисел.');
     return (result.lines||[]).map(function(line){return {text:line.text,confidence:line.confidence};});
   }
-  function extractExactWaybillNumber(value){
-    var match=String(value||'').toUpperCase().match(/ПЛ-\d{4}-\d{6}/);
-    return match?match[0]:'';
-  }
   async function recognizeImportSheet(crops){
     var images=await Promise.all(crops.map(function(item){return new Promise(function(resolve,reject){
       var img=new Image();img.onload=function(){resolve({key:item.key,img:img});};img.onerror=reject;img.src=item.src;
@@ -1537,53 +1619,6 @@ var StorageModule=window.UchetGsmStorage;
     // Отбрасываем соседние подписи «№» и «от», оставляя только полный номер.
     values.number=extractExactWaybillNumber(values.number);
     return {values:values,text:result.text||'',fieldLines:fieldLines,unassignedLines:unassignedLines};
-  }
-  function normalizeOcrText(value){
-    return String(value||'').toLocaleLowerCase('ru').replace(/ё/g,'е')
-      .replace(/[\s\u00a0]+/g,'').replace(/[.,;:№#()\[\]{}«»"'’_\-–—/\\]/g,'')
-      .replace(/[^a-zа-я0-9]/gi,'');
-  }
-  function matchOcrDictionaryValue(text,items){
-    var raw=normalizeOcrText(text);if(!raw)return null;
-    var best=null,bestScore=0;
-    (items||[]).forEach(function(item){
-      var name=normalizeOcrText(item.name||'');if(!name)return;
-      if(raw.indexOf(name)>=0||name.indexOf(raw)>=0){var score=Math.min(raw.length,name.length)/Math.max(raw.length,name.length);if(score>bestScore){best=item;bestScore=score;}return;}
-      var tokens=String(item.name||'').toLocaleLowerCase('ru').replace(/ё/g,'е').split(/[^a-zа-я0-9]+/i).filter(function(t){return t.length>=2;});
-      var normalizedTokens=tokens.map(normalizeOcrText).filter(Boolean);
-      // Госномер — самый надёжный идентификатор: длинный токен может совпасть,
-      // даже если OCR добавил подпись «Автомобиль» или распознал двоеточие.
-      var plateHit=normalizedTokens.some(function(t){
-        if(t.length<7)return false;
-        if(raw.indexOf(t)>=0)return true;
-        // Сравниваем окна нужной длины: OCR может захватить рядом подпись
-        // или лишнюю букву (например, «к: О564НУ05»).
-        for(var offset=0;offset<=raw.length-t.length;offset++){
-          var candidate=raw.slice(offset,offset+t.length),differences=0;
-          for(var j=0;j<t.length;j++){
-            var a=candidate.charAt(j),b=t.charAt(j);
-            if(a===b)continue;
-            // Путаница OCR между кириллической О и цифрой 0 в позиции буквы.
-            if((a==='0'&&b==='о')||(a==='о'&&b==='0'))continue;
-            differences++;
-            if(differences>1)break;
-          }
-          if(differences<=1)return true;
-        }
-        return false;
-      });
-      if(plateHit){best=item;bestScore=2;return;}
-      var hits=normalizedTokens.filter(function(t){return raw.indexOf(t)>=0;}).length;
-      var score=normalizedTokens.length?hits/normalizedTokens.length:0;
-      if(score>bestScore&&score>=0.6){best=item;bestScore=score;}
-    });
-    return best;
-  }
-  function firstRecognizedNumber(s){
-    var raw=String(s||'').replace(/[Оо]/g,'0').replace(/[Зз]/g,'3').replace(/[Бб]/g,'6').replace(/[,.]/g,'.');
-    var matches=raw.match(/\d+(?:[\s.]\d+)?/g)||[];
-    for(var i=0;i<matches.length;i++){var digits=matches[i].replace(/\D/g,'');if(digits.length>=1&&digits.length<=7)return digits;}
-    return '';
   }
   function importGuessesFromRegions(values){
     var dm=String(values.date||'').match(/([0-3]?\d)[.\/-]([01]?\d)[.\/-](20\d{2})/);
@@ -1937,8 +1972,8 @@ var StorageModule=window.UchetGsmStorage;
       }
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
       if(printedRecord){
-        printedRecord.date=v.date;printedRecord.carId=car.id;printedRecord.car=car.name;printedRecord.driverId=driver.id;printedRecord.driver=driver.name;printedRecord.odoStart=a;printedRecord.odoEnd=b;printedRecord.fuelStart=num(v.fuelStart);printedRecord.fuelIssued=num(v.fuelIssued);printedRecord.fuelEnd=num(v.fuelEnd);printedRecord.fuelNorm=model&&model.norm!=null?num(model.norm):0;printedRecord.route=v.route;printedRecord.note='Заполнен по скану';printedRecord.status='completed';
-      }else{state.waybills.push({id:nextEntityId(),number:exactImportNumber,date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'',status:'completed'});}
+        printedRecord.date=v.date;printedRecord.carId=car.id;printedRecord.car=car.name;printedRecord.driverId=driver.id;printedRecord.driver=driver.name;printedRecord.modelName=model?model.name:'';printedRecord.odoStart=a;printedRecord.odoEnd=b;printedRecord.fuelStart=num(v.fuelStart);printedRecord.fuelIssued=num(v.fuelIssued);printedRecord.fuelEnd=num(v.fuelEnd);printedRecord.fuelNorm=model&&model.norm!=null?num(model.norm):0;printedRecord.route=v.route;printedRecord.note='Заполнен по скану';printedRecord.status='completed';
+      }else{state.waybills.push({id:nextEntityId(),number:exactImportNumber,date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,modelName:model?model.name:'',odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'',status:'completed',organizationSnapshot:JSON.parse(JSON.stringify(state.organization))});}
       added++;
     });
     if(added){if(!saveToStorage())return;renderList();showToast('Добавлено путевых листов: '+added);}
@@ -2178,8 +2213,9 @@ var StorageModule=window.UchetGsmStorage;
   }
 
   // ==== старт ====
-  loadFromStorage();
-  if (normalizeWaybillNumbers()) saveToStorage();
+  var storageNeedsMigration=loadFromStorage();
+  var waybillNumbersNormalized=normalizeWaybillNumbers();
+  if (storageNeedsMigration||waybillNumbersNormalized) saveToStorage();
 
   // Автосохранение реквизитов: обработчики назначаются напрямую существующим полям
   // сразу при запуске, а не во время перерисовки справочников.
