@@ -29,6 +29,29 @@
     return (typeof value==='number'&&Number.isSafeInteger(value)&&value>0)||
       (typeof value==='string'&&/^\d+$/.test(value)&&Number(value)>0&&Number.isSafeInteger(Number(value)));
   }
+  function migratePayload(payload){
+    if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('Структура данных не является объектом.');
+    var sourceVersion=Number(payload.schemaVersion||payload.version||1);
+    if(!Number.isFinite(sourceVersion)||sourceVersion<1)sourceVersion=1;
+    if(sourceVersion>3)throw new Error('Версия данных '+sourceVersion+' новее поддерживаемой версии 3. Обновите программу.');
+    var result=Object.assign({},payload);
+    ['waybills','repairs','cars','models','drivers'].forEach(function(key){
+      if(!Array.isArray(result[key]))result[key]=[];
+      else result[key]=result[key].map(function(item){return item&&typeof item==='object'&&!Array.isArray(item)?Object.assign({},item):item;});
+    });
+    result.waybills.forEach(function(item){
+      if(!item||typeof item!=='object')return;
+      if(item.status!=='printed'&&item.status!=='completed')item.status='completed';
+      if(item.car==null)item.car='';
+      if(item.driver==null)item.driver='';
+      if(item.route==null)item.route='';
+      if(item.note==null)item.note='';
+    });
+    if(!result.waybillCounters||typeof result.waybillCounters!=='object'||Array.isArray(result.waybillCounters))result.waybillCounters={};
+    result.organization=createDefaultOrganization(result.organization);
+    result.schemaVersion=3;
+    return {data:result,changed:sourceVersion<3,fromVersion:sourceVersion};
+  }
   function createIdGenerator(getState){
     var lastGeneratedId=0;
     return function(){
@@ -48,6 +71,7 @@
   }
   global.UchetGsmStorage={
     createDefaultOrganization:createDefaultOrganization,
+    migratePayload:migratePayload,
     isValidDate:isValidDate,
     isValidId:isValidId,
     createIdGenerator:createIdGenerator
