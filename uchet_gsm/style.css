@@ -1305,3 +1305,27 @@ textarea,
     text-align: center !important;
   }
 }
+
+/* Короткие однострочные маршрут и примечание; полный текст доступен при наведении. */
+@media screen {
+  #list-table-wrap th:nth-child(5),
+  #list-table-wrap td:nth-child(5) {
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    white-space: nowrap !important;
+  }
+  #list-table-wrap th:nth-child(17),
+  #list-table-wrap td:nth-child(17) {
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    white-space: nowrap !important;
+  }
+  #list-table-wrap td.journal-truncate {
+    display: table-cell !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}
