@@ -205,7 +205,7 @@
       if (!raw) return;
       var p = JSON.parse(raw);
       state.waybills = Array.isArray(p.waybills) ? p.waybills.filter(function(w){return w && typeof w === 'object';}) : [];
-      state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';});
+      state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';if(w.car==null)w.car='';if(w.driver==null)w.driver='';});
       state.waybillCounters = p.waybillCounters && typeof p.waybillCounters === 'object' ? p.waybillCounters : {};
       state.repairs = Array.isArray(p.repairs) ? p.repairs.filter(function(r){return r && typeof r === 'object';}) : [];
       state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
@@ -220,7 +220,7 @@
   var storageWarningShown = false;
   function saveToStorage() {
     try {
-      var payload=JSON.stringify({waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
+      var payload=JSON.stringify({schemaVersion:2,waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
       var approximateBytes=(STORAGE_KEY.length+payload.length)*2;
       if(approximateBytes>=3.5*1024*1024&&!storageWarningShown){storageWarningShown=true;showToast('Данных накопилось много. Скачайте резервную копию: хранилище браузера ограничено.',true);}
       else if(approximateBytes<3.2*1024*1024)storageWarningShown=false;
@@ -452,6 +452,7 @@
       html += '<tr class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
+        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+(w.status==='printed'?'Заготовка':'Заполнен')+'</span></td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
         '<td>' + esc(w.route || '') + '</td>' +
@@ -491,7 +492,7 @@
     var dateRu = dateParts.length===3 ? dateParts[2]+'.'+dateParts[1]+'.'+dateParts[0] : '';
     var org=state.organization||{};
     var routeMarker = org.routeDefault || '';
-    var routeText = w.route ? routeMarker + '<br>' + esc(w.route) : routeMarker;
+    var routeText = w.route ? (routeMarker ? esc(routeMarker) + '<br>' : '') + esc(w.route) : esc(routeMarker);
     var doc='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Путевой лист № ' + esc(w.number || '') + '</title><style>' +
       '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111;font:11px Arial,sans-serif}.waybill-sheet{width:277mm;min-height:0;margin:0 auto}.heading-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:2mm;margin-bottom:7mm}h1{text-align:center;font-size:15px;margin:0 0 1mm;white-space:nowrap;grid-column:2}.validity{font-size:9px;margin:0;white-space:nowrap;grid-column:3;justify-self:end}table{width:100%;border:0.7px solid #777;border-collapse:collapse;table-layout:fixed;margin-bottom:2.5mm}td,th{border:0.45px solid #aaa;padding:2px 3px;vertical-align:middle;overflow-wrap:anywhere}th{text-align:center;font-weight:700}.head-grid td{height:19mm;line-height:1.2;font-size:10.5px}.trip-table th{height:9mm;font-size:9.5px;line-height:1.15}.trip-table td{text-align:center;font-size:10px}.column-numbers td{height:4mm;font-size:9px}.writing-area td{height:68mm;vertical-align:top;padding-top:2mm}.route-cell{vertical-align:top;padding-top:2mm;font-size:10px}.fuel-table{width:62%;margin:2mm 0 0}.fuel-table th{font-size:9.5px;height:7mm;line-height:1.15;padding:2px}.fuel-table td{height:6mm;font-size:10px;text-align:center}.signatures{width:62%;display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:10mm;margin-top:4mm;align-items:end;font-size:10px;transform:translateY(5mm)}.signatures div{min-height:11mm}.signatures span{display:block;margin-top:4mm}.signatures small{display:block;text-align:center;font-size:8.5px}.signatures div:first-child{align-self:end}@media screen{body{padding:10px;background:#eee}.waybill-sheet{background:#fff;margin:0 auto 10px;box-shadow:0 1px 8px #bbb;padding:4mm}}@media print{html,body{width:100%;margin:0;padding:0}.waybill-sheet{width:100%;min-height:0;padding:0}}' +
       '</style></head><body><section class="waybill-sheet">' +
@@ -2175,6 +2176,14 @@
     'dict-org-name': 'name',
     'dict-org-director': 'director',
     'dict-org-chief': 'chief',
+    'dict-org-ogrn': 'ogrn',
+    'dict-org-inn': 'inn',
+    'dict-org-kpp': 'kpp',
+    'dict-org-legal-address': 'legalAddress',
+    'dict-org-actual-address': 'actualAddress',
+    'dict-org-phone': 'phone',
+    'dict-org-email': 'email',
+    'dict-org-route-default': 'routeDefault',
     'dict-org-ogrn': 'ogrn',
     'dict-org-inn': 'inn',
     'dict-org-kpp': 'kpp',
