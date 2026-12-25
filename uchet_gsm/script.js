@@ -176,20 +176,24 @@ var StorageModule=window.UchetGsmStorage;
       state.cars=p.cars.filter(function(c){return c&&typeof c==='object'&&c.id!=null;});
       state.models=p.models.filter(function(m){return m&&typeof m==='object'&&m.id!=null;});
       state.drivers=p.drivers.filter(function(d){return d&&typeof d==='object';});
+      var dataChanged=migration.changed;
       state.cars.forEach(function(c){
         if(c.modelId==null){
           var model={id:nextEntityId(),name:'Модель не указана ('+String(c.name||'')+')',norm:c.norm!=null?c.norm:null};
-          state.models.push(model);c.modelId=model.id;
+          state.models.push(model);c.modelId=model.id;dataChanged=true;
         }
       });
       [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){
-        list.forEach(function(item){if(!StorageModule.isValidId(item.id))item.id=nextEntityId();else item.id=Number(item.id);});
+        list.forEach(function(item){
+          if(!StorageModule.isValidId(item.id)){item.id=nextEntityId();dataChanged=true;}
+          else if(typeof item.id!=='number'){item.id=Number(item.id);dataChanged=true;}
+        });
       });
       state.models.forEach(function(model){
-        if(model.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(model.image))||String(model.image).length>200000))model.image='';
+        if(model.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(model.image))||String(model.image).length>200000)){model.image='';dataChanged=true;}
       });
       state.organization=p.organization;
-      return migration.changed;
+      return dataChanged;
     } catch(e) {
       console.error('Ошибка загрузки:',e);
       showToast('Не удалось прочитать сохранённые данные. Текущие данные не перезаписаны.',true);
