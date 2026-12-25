@@ -1413,3 +1413,14 @@ textarea,
     white-space: nowrap !important;
   }
 }
+
+
+/* Журнал: увеличить читаемость строк на 2px, заголовок оставить прежним. */
+@media screen {
+  #list-table-wrap tbody td {
+    font-size: 13px !important;
+  }
+  #list-table-wrap tbody td:nth-child(n+6):nth-child(-n+16) {
+    font-size: 11px !important;
+  }
+}
