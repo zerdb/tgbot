@@ -1,7 +1,7 @@
 /* Расчёты и форматирование данных о ремонтах. */
 (function(global){
   'use strict';
-  function itemTotal(item){return (Number(item&&item.qty)||0)*(Number(item&&item.price)||0);}
+  function itemTotal(item){var qty=Number(String(item&&item.qty!=null?item.qty:0).replace(',','.'));var price=Number(String(item&&item.price!=null?item.price:0).replace(',','.'));return (isFinite(qty)?qty:0)*(isFinite(price)?price:0);}
   function total(items){return (items||[]).reduce(function(sum,item){return sum+itemTotal(item);},0);}
   function personShortName(fullName,caseName){
     var parts=String(fullName||'').trim().split(/\s+/).filter(Boolean);
