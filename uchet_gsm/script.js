@@ -22,7 +22,7 @@
     {key:'fuelEnd',label:'Остаток газа при возврате'}, {key:'route',label:'Маршрут / задание'}
   ];
 
-function createDefaultOrganization(source){return Object.assign({name:'ООО «Единая клинико-диагностическая лаборатория»',director:'',chief:'',ogrn:'1150571001932',inn:'0571006247',kpp:'054301001',legalAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',actualAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',phone:'8 (8722) 561-560',email:'ekdllab@mail.ru',routeDefault:'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',executor:'',executorInn:'',contractNumber:'',contractDate:''},source||{});}
+function createDefaultOrganization(source){var result={name:'ООО «Единая клинико-диагностическая лаборатория»',director:'',chief:'',ogrn:'1150571001932',inn:'0571006247',kpp:'054301001',legalAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',actualAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',phone:'8 (8722) 561-560',email:'ekdllab@mail.ru',routeDefault:'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',executor:'',executorInn:'',contractNumber:'',contractDate:''};if(source&&typeof source==='object')Object.keys(result).forEach(function(key){if(typeof source[key]==='string')result[key]=source[key];});return result;}
 
   var state = {
     waybills: [],
@@ -259,7 +259,7 @@ function createDefaultOrganization(source){return Object.assign({name:'ООО «
       var validDate=function(v){if(typeof v!=='string')return false;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return false;var d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);};
       var validId=function(v){return (typeof v==='number'&&Number.isSafeInteger(v)&&v>0)||(typeof v==='string'&&/^\d+$/.test(v)&&Number(v)>0&&Number.isSafeInteger(Number(v)));};
       var badWaybill=p.waybills.some(function(w){return !validId(w.id)||!validDate(w.date)||!validId(w.carId)||!validId(w.driverId)||!isFinite(parseNum(w.odoStart))||!isFinite(parseNum(w.odoEnd))||['fuelStart','fuelIssued','fuelEnd','fuelNorm'].some(function(k){return w[k]!=null&&!isFinite(parseNum(w[k]));});});
-      var badRepair=p.repairs.some(function(r){return !validDate(r.date)||!validId(r.carId)||(r.items!=null&&!Array.isArray(r.items))||(Array.isArray(r.items)&&r.items.some(function(x){return !x||typeof x!=='object'||typeof x.name!=='string'||!isFinite(parseNum(x.qty))||!isFinite(parseNum(x.price));}));});
+      var badRepair=p.repairs.some(function(r){return !validId(r.id)||!validDate(r.date)||!validId(r.carId)||(r.items!=null&&!Array.isArray(r.items))||(Array.isArray(r.items)&&r.items.some(function(x){return !x||typeof x!=='object'||typeof x.name!=='string'||!isFinite(parseNum(x.qty))||!isFinite(parseNum(x.price));}));});
       var badCar=p.cars.some(function(c){return !validId(c.id)||typeof c.name!=='string'||!c.name.trim();});
       var badModel=p.models.some(function(m){return !validId(m.id)||typeof m.name!=='string'||!m.name.trim()||(m.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(m.image))||String(m.image).length>200000));});
       var badDriver=p.drivers.some(function(d){return !validId(d.id)||typeof d.name!=='string'||!d.name.trim();});
@@ -267,7 +267,7 @@ function createDefaultOrganization(source){return Object.assign({name:'ООО «
       var duplicateIds=new Set();allBackupIds.forEach(function(id){if(allBackupIds.indexOf(id)!==allBackupIds.lastIndexOf(id))duplicateIds.add(id);});
       if(badWaybill||badRepair||badCar||badModel||badDriver||duplicateIds.size){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');if(duplicateIds.size)sections.push('повторяющиеся идентификаторы');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
-        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=createDefaultOrganization(p.organization);
+        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';});normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=createDefaultOrganization(p.organization);
         state.editingId=null;state.editingRepairId=null;if(!saveToStorage())return;clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
       });
