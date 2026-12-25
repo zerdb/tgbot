@@ -1828,6 +1828,7 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
     bar.classList.toggle('is-done',!!done);
   }
   async function testGeminiImport(){
+    if(!window.confirm('Для распознавания выбранные и отмеченные области сканов будут отправлены во внешний сервис Google Gemini. Продолжить?'))return;
     var files=Array.prototype.slice.call($('import-files').files||[]);
     if(!files.length){showToast('Сначала выберите сканы или PDF',true);return;}
     if(!importRegionsComplete()){showToast('Сначала задайте области полей на первом листе',true);return;}
@@ -2138,7 +2139,7 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
     $('import-zoom-in').addEventListener('click',function(){calibrationZoom=Math.min(3,Math.round((calibrationZoom+.25)*100)/100);renderCalibration();});
     $('import-zoom-out').addEventListener('click',function(){calibrationZoom=Math.max(.5,Math.round((calibrationZoom-.25)*100)/100);renderCalibration();});
     $('import-zoom-reset').addEventListener('click',function(){calibrationZoom=1;renderCalibration();});
-    localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR пока не запущен. Инструкция — в папке local-ocr.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
+    localOcrHealth().then(function(ok){var el=$('import-local-status');if(el){el.textContent=ok?'Локальный OCR подключён. Документы обрабатываются на этом компьютере.':'Локальный OCR не запущен. Откройте папку local-ocr, запустите start.bat и дождитесь значка сервиса в области уведомлений Windows.';el.className='import-local-status '+(ok?'is-ready':'is-offline');}});
     $('btn-import-recognize').addEventListener('click',recognizeImportFiles);
     $('btn-gemini-test').addEventListener('click',testGeminiImport);
     $('btn-import-clear').addEventListener('click',clearImportFiles);
