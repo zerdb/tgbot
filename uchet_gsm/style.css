@@ -1544,3 +1544,41 @@ textarea,
     text-align: left !important;
   }
 }
+
+
+/* Журнал: дата, номер путевого листа, ФИО и автомобиль занимают ровно нужную ширину. */
+@media screen {
+  #list-table-wrap#list-table-wrap table {
+    table-layout: auto !important;
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+  #list-table-wrap#list-table-wrap th:nth-child(1),
+  #list-table-wrap#list-table-wrap td:nth-child(1),
+  #list-table-wrap#list-table-wrap th:nth-child(2),
+  #list-table-wrap#list-table-wrap td:nth-child(2),
+  #list-table-wrap#list-table-wrap th:nth-child(3),
+  #list-table-wrap#list-table-wrap td:nth-child(3),
+  #list-table-wrap#list-table-wrap th:nth-child(4),
+  #list-table-wrap#list-table-wrap td:nth-child(4) {
+    width: 1% !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+  #list-table-wrap#list-table-wrap th:nth-child(1),
+  #list-table-wrap#list-table-wrap th:nth-child(2),
+  #list-table-wrap#list-table-wrap th:nth-child(3),
+  #list-table-wrap#list-table-wrap th:nth-child(4) {
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+  }
+  #list-table-wrap#list-table-wrap td:nth-child(4) .waybill-car-cell {
+    width: max-content !important;
+    max-width: none !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
