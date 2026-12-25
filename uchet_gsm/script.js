@@ -73,7 +73,6 @@ var StorageModule=window.UchetGsmStorage;
   var waybillStatusLabel=WaybillModule.statusLabel;
   var ImportUtils=window.UchetGsmImportUtils;
   var extractExactWaybillNumber=ImportUtils.extractExactWaybillNumber;
-  var normalizeOcrText=ImportUtils.normalizeOcrText;
   var matchOcrDictionaryValue=ImportUtils.matchOcrDictionaryValue;
   var firstRecognizedNumber=ImportUtils.firstRecognizedNumber;
 
@@ -394,6 +393,15 @@ var StorageModule=window.UchetGsmStorage;
       ? [{act:'print',label:'Распечатать'},{act:'edit',label:'Изменить'},{act:'del',label:'Удалить',danger:true}]
       : [{act:'print',label:'Распечатать служебку'},{act:'edit',label:'Изменить'},{act:'delete',label:'Удалить',danger:true}];
     menu.innerHTML=actions.map(function(a){return '<button type="button" role="menuitem" data-context-act="'+a.act+'"'+(a.danger?' class="danger"':'')+'>'+a.label+'</button>';}).join('');
+    menu.addEventListener('keydown',function(e){
+      var items=Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]'));
+      var current=items.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){
+        e.preventDefault();
+        var next=e.key==='Home'?0:e.key==='End'?items.length-1:e.key==='ArrowDown'?(current+1)%items.length:(current<=0?items.length-1:current-1);
+        if(items[next])items[next].focus();
+      }else if(e.key==='Escape'){e.preventDefault();closeRowActionMenu();}
+    });
     menu.addEventListener('click',function(e){
       var button=e.target.closest('button[data-context-act]');
       if(!button)return;
@@ -415,6 +423,7 @@ var StorageModule=window.UchetGsmStorage;
     var top=Math.min(y,window.innerHeight-menu.offsetHeight-8);
     menu.style.left=Math.max(8,left)+'px';
     menu.style.top=Math.max(8,top)+'px';
+    var firstMenuItem=menu.querySelector('[role="menuitem"]');if(firstMenuItem)firstMenuItem.focus();
   }
   document.addEventListener('click',function(e){
     if(e.target.closest('.row-action-context-menu, tr[data-waybill-id], tr[data-repair-id]'))return;
@@ -454,7 +463,7 @@ var StorageModule=window.UchetGsmStorage;
       var c = calc(w);
       var cls = c.fuelDiff > 0.01 ? 'diff-over' : (c.fuelDiff < -0.01 ? 'diff-under' : 'diff-ok');
       var sign = c.fuelDiff > 0.01 ? '+' : (c.fuelDiff < -0.01 ? '−' : '');
-      html += '<tr class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
+      html += '<tr tabindex="0" aria-label="Действия для путевого листа № ' + esc(w.number || '') + '" class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
         '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
@@ -480,6 +489,12 @@ var StorageModule=window.UchetGsmStorage;
       var row=e.target.closest('tr[data-waybill-id]');
       if(!row||e.target.closest('button,a,input,select,textarea,label'))return;
       openRowActionMenu('waybill',parseInt(row.dataset.waybillId,10),e.clientX,e.clientY);
+    };
+    $('list-body').onkeydown=function(e){
+      if(e.key!=='Enter'&&e.key!==' ')return;
+      var row=e.target.closest('tr[data-waybill-id]');if(!row)return;
+      e.preventDefault();var rect=row.getBoundingClientRect();
+      openRowActionMenu('waybill',parseInt(row.dataset.waybillId,10),rect.left+Math.min(180,rect.width/2),rect.top+Math.min(24,rect.height/2));
     };
   }
 
@@ -982,7 +997,7 @@ var StorageModule=window.UchetGsmStorage;
     var modelSelect = $('dict-car-model');
     var drvUl = $('dict-drivers-list');
     if (modelSelect) { var oldModel=modelSelect.value; modelSelect.innerHTML='<option value="">— выберите модель —</option>'+state.models.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+' (норма '+(m.norm!=null?esc(m.norm):'не задана')+')</option>';}).join(''); modelSelect.value=oldModel; }
-    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+(m.image?'<img src="'+m.image+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'<span style="width:32px;height:32px;border:1px dashed #b0bec5;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#90a4ae;font-size:10px;">32×32</span>')+'<input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:180px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label><label class="btn-small" style="cursor:pointer;">'+(m.image?'Заменить фото':'Добавить фото')+'<input type="file" accept="image/*" data-model-image="'+m.id+'" style="display:none;"></label>'+(m.image?'<button class="btn-small" type="button" data-remove-model-image="'+m.id+'">Убрать фото</button>':'')+'</span><span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с моделью" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-model="'+m.id+'">Удалить</button></span></span></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
+    modelsUl.innerHTML = state.models.length ? state.models.map(function(m){return '<li><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+(m.image?'<img src="'+esc(m.image)+'" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;border:1px solid #dce3e8;border-radius:5px;background:#fff;">':'<span style="width:32px;height:32px;border:1px dashed #b0bec5;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#90a4ae;font-size:10px;">32×32</span>')+'<input type="text" data-model-name="'+m.id+'" value="'+esc(m.name)+'" style="max-width:180px;padding:6px;border:1px solid #cfd8dc;border-radius:6px;"><label class="meta">Норма газа, л/100 км: <input type="text" inputmode="decimal" data-model-norm="'+m.id+'" value="'+(m.norm!=null?esc(m.norm):'')+'" style="width:95px;padding:6px;"></label><label class="btn-small" style="cursor:pointer;">'+(m.image?'Заменить фото':'Добавить фото')+'<input type="file" accept="image/*" data-model-image="'+m.id+'" style="display:none;"></label>'+(m.image?'<button class="btn-small" type="button" data-remove-model-image="'+m.id+'">Убрать фото</button>':'')+'</span><span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с моделью" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-model="'+m.id+'">Удалить</button></span></span></li>';}).join('') : '<li>Добавьте первую модель выше.</li>';
     var carDriverSelect = $('dict-car-driver');
     if (carDriverSelect) {
       var selectedDriver = carDriverSelect.value;
@@ -1002,7 +1017,7 @@ var StorageModule=window.UchetGsmStorage;
         var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);});
         var modelName=carModel ? carModel.name : 'Модель не указана';
         return '<li class="car-dict-item">' +
-          '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+carModel.image+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
+          '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+esc(carModel.image)+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
           '<b>' + esc(c.name) + '</b></div>' +
           '<div class="car-dict-field car-dict-model">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<span class="car-dict-model-name">' + esc(modelName) + '</span></div>' +
           '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
@@ -1200,13 +1215,19 @@ var StorageModule=window.UchetGsmStorage;
     var rows=state.repairs.filter(function(r){return(!c||String(r.carId)===c)&&(!st||r.status===st)&&(!s||((r.car||'')+' '+(r.description||'')+' '+(r.items||[]).map(function(x){return x.name;}).join(' ')).toLowerCase().indexOf(s)>=0);}).sort(function(a,b){return(b.date||'').localeCompare(a.date||'');});
     $('repairs-empty').style.display=rows.length?'none':'block';
     $('repairs-body').innerHTML=rows.map(function(r){
-      return '<tr data-repair-id="'+r.id+'"><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td></tr>';
+      return '<tr tabindex="0" aria-label="Действия для ремонта от '+esc(fmtDate(r.date))+'" data-repair-id="'+r.id+'"><td>'+esc(fmtDate(r.date))+'</td><td><span class="repair-car-cell">'+carThumbnailHtml(r.carId)+'<span>'+esc(r.car)+'</span></span></td><td>'+esc(r.description)+'</td><td>'+(r.items||[]).length+'</td><td>'+fmtNum(repairTotal(r.items))+'</td><td>'+esc(labels[r.status]||labels.required)+'</td></tr>';
     }).join('');
   }
   $('repairs-body').addEventListener('click',function(e){
     var row=e.target.closest('tr[data-repair-id]');
     if(!row||e.target.closest('button,a,input,select,textarea,label'))return;
     openRowActionMenu('repair',row.dataset.repairId,e.clientX,e.clientY);
+  });
+  $('repairs-body').addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var row=e.target.closest('tr[data-repair-id]');if(!row)return;
+    e.preventDefault();var rect=row.getBoundingClientRect();
+    openRowActionMenu('repair',row.dataset.repairId,rect.left+Math.min(180,rect.width/2),rect.top+Math.min(24,rect.height/2));
   });
 
   function closeRepairDetails(){ $('repair-detail-overlay').classList.remove('show'); }
