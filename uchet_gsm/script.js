@@ -224,14 +224,16 @@
       if(approximateBytes>=3.5*1024*1024&&!storageWarningShown){storageWarningShown=true;showToast('Данных накопилось много. Скачайте резервную копию: хранилище браузера ограничено.',true);}
       else if(approximateBytes<3.2*1024*1024)storageWarningShown=false;
       localStorage.setItem(STORAGE_KEY,payload);
+      return true;
     } catch (e) {
       console.error('Ошибка сохранения:', e);
       showToast(e&&e.name==='QuotaExceededError'?'Память браузера заполнена. Скачайте резервную копию и освободите место.':'Не удалось сохранить данные', true);
+      return false;
     }
   }
 
   function exportBackup(){
-    var payload={format:'uchet-gsm-backup',version:1,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
+    var payload={format:'uchet-gsm-backup',version:2,schemaVersion:2,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     var url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='uchet-gsm-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -251,8 +253,8 @@
       if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
         showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
       }
-      var validDate=function(v){return typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!isNaN(Date.parse(v+'T00:00:00'));};
-      var validId=function(v){return v!==null&&v!==undefined&&String(v).trim()!=='';};
+      var validDate=function(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v+'T00:00:00'));};
+      var validId=function(v){return (typeof v==='number'&&Number.isSafeInteger(v)&&v>0)||(typeof v==='string'&&/^\d+$/.test(v)&&Number(v)>0&&Number.isSafeInteger(Number(v)));};
       var badWaybill=p.waybills.some(function(w){return !validId(w.id)||!validDate(w.date)||!validId(w.carId)||!validId(w.driverId)||!isFinite(parseNum(w.odoStart))||!isFinite(parseNum(w.odoEnd))||['fuelStart','fuelIssued','fuelEnd','fuelNorm'].some(function(k){return w[k]!=null&&!isFinite(parseNum(w[k]));});});
       var badRepair=p.repairs.some(function(r){return !validDate(r.date)||!validId(r.carId)||(r.items!=null&&!Array.isArray(r.items))||(Array.isArray(r.items)&&r.items.some(function(x){return !x||typeof x!=='object'||typeof x.name!=='string'||!isFinite(parseNum(x.qty))||!isFinite(parseNum(x.price));}));});
       var badCar=p.cars.some(function(c){return !validId(c.id)||typeof c.name!=='string'||!c.name.trim();});
@@ -261,7 +263,7 @@
       if(badWaybill||badRepair||badCar||badModel||badDriver){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
         state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||'',executor:p.organization.executor||'ИП Гасанов Аббас Анварович',executorInn:p.organization.executorInn||'050706315452',contractNumber:p.organization.contractNumber||'1',contractDate:p.organization.contractDate||'2026-04-20'}:{name:'',director:'',chief:'',executor:'ИП Гасанов Аббас Анварович',executorInn:'050706315452',contractNumber:'1',contractDate:'2026-04-20'};
-        state.editingId=null;state.editingRepairId=null;saveToStorage();clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
+        state.editingId=null;state.editingRepairId=null;if(!saveToStorage())return;clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
       });
       input.value='';
@@ -757,7 +759,8 @@
       fuelEnd: fuelEnd,
       fuelNorm: fuelNorm,
       route: $('f-route').value.trim(),
-      note: $('f-note').value.trim()
+      note: $('f-note').value.trim(),
+      status: 'completed'
     };
     if (state.editingId != null) {
       var idx = state.waybills.findIndex(function (x) { return x.id === state.editingId; });
@@ -766,7 +769,7 @@
     } else {
       state.waybills.push(rec);
     }
-    saveToStorage();
+    if(!saveToStorage())return;
     state.editingId = null;
     showToast('Путевой лист ' + rec.number + ' сохранён');
     $('screen-add').classList.remove('inline-editor-open','form-modal-open');
@@ -1156,7 +1159,7 @@
   function addRepairItem(x){x=x||{name:'',qty:1,price:0};var tr=document.createElement('tr');tr.innerHTML='<td><input data-ri-name placeholder="Запчасть или работа" value="'+esc(x.name)+'"></td><td><input data-ri-qty type="number" min="0.01" step="any" value="'+esc(x.qty)+'"></td><td><input data-ri-price type="number" min="0" step="any" value="'+esc(x.price)+'"></td><td data-ri-sum>'+fmtNum(repairItemTotal(x))+'</td><td class="no-print"><button type="button" class="btn-small btn-danger" data-ri-delete>×</button></td>';$('repair-items').appendChild(tr);tr.querySelectorAll('input').forEach(function(i){i.addEventListener('input',updateRepairTotal);});tr.querySelector('[data-ri-delete]').addEventListener('click',function(){tr.remove();updateRepairTotal();});updateRepairTotal();}
   function updateRepairTotal(){var total=0;$('repair-items').querySelectorAll('tr').forEach(function(tr){var q=parseNum(tr.querySelector('[data-ri-qty]').value),p=parseNum(tr.querySelector('[data-ri-price]').value),v=(isNaN(q)?0:q)*(isNaN(p)?0:p);total+=v;tr.querySelector('[data-ri-sum]').textContent=fmtNum(v);});$('repair-total').textContent=fmtNum(total);}
   function openRepairEditor(id){state.editingRepairId=id==null?null:id;var r=id==null?null:state.repairs.find(function(x){return String(x.id)===String(id);});refreshRepairCarSelects();$('repair-form-title').textContent=r?'Редактирование записи о ремонте':'Новая служебная записка / ремонт';$('repair-date').value=r?r.date:todayISO();$('repair-car').value=r?String(r.carId):'';$('repair-status').value=r?r.status||'required':'required';$('repair-description').value=r?r.description||'':'';$('repair-note').value=r?r.note||'':'';$('repair-items').innerHTML='';(r&&r.items&&r.items.length?r.items:[{name:'',qty:1,price:0}]).forEach(addRepairItem);$('repair-editor').style.display='block';$('repair-editor').classList.add('modal-editor-open');setTimeout(function(){$('repair-date').focus();},30);}
-  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;saveToStorage();state.editingRepairId=null;$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');renderRepairs();showToast('Запись о ремонте сохранена');}
+  function saveRepair(){var date=$('repair-date').value,carId=$('repair-car').value,description=$('repair-description').value.trim(),items=[];$('repair-items').querySelectorAll('tr').forEach(function(tr){var name=tr.querySelector('[data-ri-name]').value.trim(),qty=parseNum(tr.querySelector('[data-ri-qty]').value),price=parseNum(tr.querySelector('[data-ri-price]').value);if(name||(!isNaN(qty)&&qty)||(!isNaN(price)&&price))items.push({name:name,qty:qty,price:price});});if(!date||!carId||!description){showToast('Укажите дату, автомобиль и описание неисправности',true);return;}if(!items.length||items.some(function(x){return!x.name||isNaN(x.qty)||x.qty<=0||isNaN(x.price)||x.price<0;})){showToast('Заполните наименование, количество и цену каждой позиции',true);return;}var car=state.cars.find(function(c){return String(c.id)===String(carId);}),r={id:state.editingRepairId!=null?state.editingRepairId:nextEntityId(),date:date,carId:Number(carId),car:car?car.name:'',description:description,items:items,status:$('repair-status').value,note:$('repair-note').value.trim()};var idx=state.repairs.findIndex(function(x){return String(x.id)===String(r.id);});if(idx<0)state.repairs.push(r);else state.repairs[idx]=r;saveToStorage();if(!saveToStorage())return;state.editingRepairId=null;$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');renderRepairs();showToast('Запись о ремонте сохранена');}
   function renderRepairs(){
     if(!$('repairs-body'))return;
     refreshRepairCarSelects();
@@ -1962,7 +1965,7 @@
   }
   function clearImportFiles(){
     importRecords.forEach(function(r){if(r.objectUrl)URL.revokeObjectURL(r.src);});
-    importRecords=[];$('import-results').innerHTML='';$('gemini-results').innerHTML='';$('btn-routeway-test').disabled=true;$('btn-gemini-test').disabled=true;$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
+    importRecords=[];$('import-results').innerHTML='';$('gemini-results').innerHTML='';$('btn-gemini-test').disabled=true;$('import-confirm-wrap').style.display='none';$('import-files').value='';$('import-file-list').textContent='Файлы не выбраны.';
     if(calibrationPreviewObjectUrl)URL.revokeObjectURL(calibrationPreviewObjectUrl);calibrationPreviewObjectUrl='';calibrationSrc='';renderCalibration();
   }
 
