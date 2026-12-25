@@ -232,7 +232,12 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
       return true;
     } catch (e) {
       console.error('Ошибка сохранения:', e);
-      showToast(e&&e.name==='QuotaExceededError'?'Память браузера заполнена. Скачайте резервную копию и освободите место.':'Не удалось сохранить данные', true);
+      try {
+        var previousRaw=localStorage.getItem(STORAGE_KEY);
+        if(previousRaw){var previous=JSON.parse(previousRaw);state.waybills=Array.isArray(previous.waybills)?previous.waybills:[];state.waybillCounters=previous.waybillCounters||{};state.repairs=Array.isArray(previous.repairs)?previous.repairs:[];state.cars=Array.isArray(previous.cars)?previous.cars:[];state.models=Array.isArray(previous.models)?previous.models:[];state.drivers=Array.isArray(previous.drivers)?previous.drivers:[];state.organization=createDefaultOrganization(previous.organization);}
+        renderList();renderRepairs();renderDicts();
+      } catch(restoreError) { console.error('Не удалось вернуть последнее сохранённое состояние:',restoreError); }
+      showToast(e&&e.name==='QuotaExceededError'?'Память браузера заполнена. Изменения отменены. Скачайте резервную копию и освободите место.':'Не удалось сохранить данные. Изменения отменены.', true);
       return false;
     }
   }
