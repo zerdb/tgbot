@@ -1333,11 +1333,12 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
   var IMPORT_ACTIVE_PROFILE_KEY='uchet_gsm_import_profile_active_v1';
   var importProfiles={};
   try{importProfiles=JSON.parse(localStorage.getItem(IMPORT_PROFILES_KEY)||'{}')||{};}catch(e){importProfiles={};}
-  if(!Object.keys(importProfiles).length)importProfiles={'Основной':loadImportRegions(IMPORT_REGION_KEY)};
+  if(!Object.keys(importProfiles).length)importProfiles={'Основной':{version:1,regions:loadImportRegions(IMPORT_REGION_KEY)}};
+  Object.keys(importProfiles).forEach(function(name){var profile=importProfiles[name];if(!profile||typeof profile!=='object'||!profile.regions)importProfiles[name]={version:1,regions:profile||{}};});
   var activeImportProfile=localStorage.getItem(IMPORT_ACTIVE_PROFILE_KEY)||Object.keys(importProfiles)[0]||'Основной';
   if(!importProfiles[activeImportProfile])activeImportProfile=Object.keys(importProfiles)[0]||'Основной';
-  importRegions=Object.assign({},importProfiles[activeImportProfile]||{});
-  function saveImportProfiles(){try{importProfiles[activeImportProfile]=importRegions;localStorage.setItem(IMPORT_PROFILES_KEY,JSON.stringify(importProfiles));localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));return true;}catch(e){showToast('Не удалось сохранить профиль областей сканирования',true);return false;}}
+  importRegions=Object.assign({},importProfiles[activeImportProfile].regions||{});
+  function saveImportProfiles(){try{importProfiles[activeImportProfile]={version:1,regions:importRegions};localStorage.setItem(IMPORT_PROFILES_KEY,JSON.stringify(importProfiles));localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);localStorage.setItem(IMPORT_REGION_KEY,JSON.stringify(importRegions));return true;}catch(e){showToast('Не удалось сохранить профиль областей сканирования',true);return false;}}
   function saveImportRegions(){saveImportProfiles();}
   function renderImportProfiles(){var select=$('import-profile-select');if(!select)return;select.innerHTML=Object.keys(importProfiles).sort(function(a,b){return a.localeCompare(b,'ru');}).map(function(name){return '<option value="'+esc(name)+'">'+esc(name)+'</option>';}).join('');select.value=activeImportProfile;$('btn-import-profile-delete').disabled=Object.keys(importProfiles).length<=1;}
 
@@ -2107,7 +2108,7 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
      $('import-profile-select').addEventListener('change',function(){
        saveImportProfiles();
        activeImportProfile=this.value;
-       importRegions=Object.assign({},importProfiles[activeImportProfile]||{});
+       importRegions=Object.assign({},importProfiles[activeImportProfile].regions||{});
        localStorage.setItem(IMPORT_ACTIVE_PROFILE_KEY,activeImportProfile);
        renderCalibration();
      });
@@ -2115,7 +2116,7 @@ function createDefaultOrganization(source){var result={name:'ООО «Едина
        var name=$('import-profile-name').value.trim();
        if(!name){showToast('Введите название профиля бланка',true);return;}
        if(importProfiles[name]&&!window.confirm('Профиль «'+name+'» уже существует. Перезаписать его?'))return;
-       importProfiles[name]=Object.assign({},importRegions);
+       importProfiles[name]={version:1,regions:Object.assign({},importRegions)};
        activeImportProfile=name;
        if(!saveImportProfiles())return;
        $('import-profile-name').value='';
