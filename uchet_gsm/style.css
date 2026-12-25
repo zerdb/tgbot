@@ -1430,3 +1430,13 @@ textarea,
     font-size: 12px !important;
   }
 }
+
+
+/* Журнал: один реальный кегль для текста и всех вложенных элементов ячеек. */
+@media screen {
+  #list-table-wrap tbody tr td,
+  #list-table-wrap tbody tr td * {
+    font-size: 13px !important;
+    font-family: Arial, "Segoe UI", sans-serif !important;
+  }
+}
