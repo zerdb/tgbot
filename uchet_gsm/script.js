@@ -22,6 +22,8 @@
     {key:'fuelEnd',label:'Остаток газа при возврате'}, {key:'route',label:'Маршрут / задание'}
   ];
 
+function createDefaultOrganization(source){return Object.assign({name:'ООО «Единая клинико-диагностическая лаборатория»',director:'',chief:'',ogrn:'1150571001932',inn:'0571006247',kpp:'054301001',legalAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',actualAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',phone:'8 (8722) 561-560',email:'ekdllab@mail.ru',routeDefault:'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',executor:'',executorInn:'',contractNumber:'',contractDate:''},source||{});}
+
   var state = {
     waybills: [],
     waybillCounters: {},
@@ -30,7 +32,7 @@
     cars: [],
     models: [],
     drivers: [],
-    organization: { name: 'ООО «Единая клинико-диагностическая лаборатория»', director: '', chief: '', ogrn: '1150571001932', inn: '0571006247', kpp: '054301001', legalAddress: '368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111', actualAddress: '368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111', phone: '8 (8722) 561-560', email: 'ekdllab@mail.ru', routeDefault: 'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111', executor: '', executorInn: '', contractNumber: '', contractDate: '' },
+    organization: createDefaultOrganization(),
     editingId: null,
     filters: { search: '', from: '', to: '' },
   };
@@ -212,7 +214,7 @@
       state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
       state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:nextEntityId(),name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
       state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
-      state.organization = p.organization && typeof p.organization === 'object' ? Object.assign({name:'ООО «Единая клинико-диагностическая лаборатория»',director:'',chief:'',ogrn:'1150571001932',inn:'0571006247',kpp:'054301001',legalAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',actualAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',phone:'8 (8722) 561-560',email:'ekdllab@mail.ru',routeDefault:'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',executor:'',executorInn:'',contractNumber:'',contractDate:''},p.organization) : {name:'',director:'',chief:'',ogrn:'1150571001932',inn:'0571006247',kpp:'054301001',legalAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',actualAddress:'368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',phone:'8 (8722) 561-560',email:'ekdllab@mail.ru',routeDefault:'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',executor:'',executorInn:'',contractNumber:'',contractDate:''};
+      state.organization = createDefaultOrganization(p.organization);
     } catch (e) {
       console.error('Ошибка загрузки:', e);
     }
@@ -254,7 +256,7 @@
       if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
         showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
       }
-      var validDate=function(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v+'T00:00:00'));};
+      var validDate=function(v){if(typeof v!=='string')return false;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return false;var d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);};
       var validId=function(v){return (typeof v==='number'&&Number.isSafeInteger(v)&&v>0)||(typeof v==='string'&&/^\d+$/.test(v)&&Number(v)>0&&Number.isSafeInteger(Number(v)));};
       var badWaybill=p.waybills.some(function(w){return !validId(w.id)||!validDate(w.date)||!validId(w.carId)||!validId(w.driverId)||!isFinite(parseNum(w.odoStart))||!isFinite(parseNum(w.odoEnd))||['fuelStart','fuelIssued','fuelEnd','fuelNorm'].some(function(k){return w[k]!=null&&!isFinite(parseNum(w[k]));});});
       var badRepair=p.repairs.some(function(r){return !validDate(r.date)||!validId(r.carId)||(r.items!=null&&!Array.isArray(r.items))||(Array.isArray(r.items)&&r.items.some(function(x){return !x||typeof x!=='object'||typeof x.name!=='string'||!isFinite(parseNum(x.qty))||!isFinite(parseNum(x.price));}));});
@@ -265,7 +267,7 @@
       var duplicateIds=new Set();allBackupIds.forEach(function(id){if(allBackupIds.indexOf(id)!==allBackupIds.lastIndexOf(id))duplicateIds.add(id);});
       if(badWaybill||badRepair||badCar||badModel||badDriver||duplicateIds.size){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');if(duplicateIds.size)sections.push('повторяющиеся идентификаторы');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
-        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=p.organization&&typeof p.organization==='object'?{name:p.organization.name||'',director:p.organization.director||'',chief:p.organization.chief||'',executor:p.organization.executor||'ИП Гасанов Аббас Анварович',executorInn:p.organization.executorInn||'050706315452',contractNumber:p.organization.contractNumber||'1',contractDate:p.organization.contractDate||'2026-04-20'}:{name:'',director:'',chief:'',executor:'ИП Гасанов Аббас Анварович',executorInn:'050706315452',contractNumber:'1',contractDate:'2026-04-20'};
+        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=createDefaultOrganization(p.organization);
         state.editingId=null;state.editingRepairId=null;if(!saveToStorage())return;clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
       });
@@ -886,12 +888,12 @@
       return '<section class="waybill-sheet">' +
         '<div class="heading-row"><h1>Путевой лист № ' + esc(item.number) + ' <span>от «____» __________ 20____ г.</span></h1>' +
         '<div class="validity">Срок действия: с ' + dateRu(from) + ' по ' + dateRu(to) + '</div></div>' +
-        '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: ООО «Единая клинико-диагностическая лаборатория»<br>ОГРН 1150571001932<br>Юридический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>Фактический адрес: РД, г. Буйнакск, ул. Ломоносова, д. 111<br>8 (8722) 561-560</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: ' + esc(driver.personnelNumber || '__________________') + '<br>Номер водительского удостоверения: ' + esc(driver.licenseNumber || '__________________') + '</td></tr></table>' +
+        '<table class="head-grid"><colgroup><col style="width:45%"><col style="width:27.5%"><col style="width:27.5%"></colgroup><tr><td><b>Сведения о собственнике транспортного средства</b><br>Наименование: '+esc((state.organization||{}).name||'')+'<br>ОГРН '+esc((state.organization||{}).ogrn||'')+'<br>ИНН/КПП '+esc((state.organization||{}).inn||'')+'/'+esc((state.organization||{}).kpp||'')+'<br>Юридический адрес: '+esc((state.organization||{}).legalAddress||'')+'<br>Фактический адрес: '+esc((state.organization||{}).actualAddress||'')+'<br>Телефон: '+esc((state.organization||{}).phone||'')+'<br>Эл. почта: '+esc((state.organization||{}).email||'')+'</td><td><b>Сведения о транспортном средстве</b><br>Тип: Легковой / Грузовой<br>Модель: ' + esc(model ? model.name : '') + '<br>Государственный регистрационный знак: ' + esc(car.name) + '</td><td><b>Сведения о водителе</b><br>' + esc(driver.name) + '<br>Табельный номер: ' + esc(driver.personnelNumber || '__________________') + '<br>Номер водительского удостоверения: ' + esc(driver.licenseNumber || '__________________') + '</td></tr></table>' +
         '<table class="trip-table"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:25%"><col style="width:8%"><col style="width:8%"><col style="width:9%"></colgroup>' +
         '<tr><th colspan="2">Дата, время</th><th rowspan="2">Сведения о медицинском осмотре (дата, время, подпись и ФИО медработника)</th><th colspan="2">Сведения о проведении осмотра ТС (дата, время, подпись и ФИО механика)</th><th>Маршрут движения</th><th colspan="2">Показания одометра, км</th><th rowspan="2">Пробег, км</th></tr>' +
         '<tr><th>Выезда</th><th>Возвращения</th><th>Предрейсовый контроль</th><th>Послерейсовый осмотр</th><th>Наименование организации, адрес</th><th>Выезд</th><th>Возвращение</th></tr>' +
         '<tr class="column-numbers"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td></td></tr>' +
-        '<tr class="writing-area"><td></td><td></td><td></td><td></td><td></td><td class="route-cell">ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111</td><td></td><td></td><td></td></tr></table>' +
+        '<tr class="writing-area"><td></td><td></td><td></td><td></td><td></td><td class="route-cell">'+esc((state.organization||{}).routeDefault||'')+'</td><td></td><td></td><td></td></tr></table>' +
         '<table class="fuel-table"><tr><th colspan="7">Движение горючего, л</th></tr><tr><th>Марка горючего</th><th>Получено</th><th>Остаток при выезде</th><th>Остаток при возвращении</th><th>Расход фактический</th><th>Расход по норме</th><th>Экономия (+) / перерасход (-)</th></tr><tr><td>Бензин</td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>Газ</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>' +
         '<div class="signatures"><div>М.П.</div><div>Сдал водитель<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div><div>Проверил бухгалтер<br><span>________________________</span><small>подпись&nbsp;&nbsp;&nbsp;&nbsp; Ф.И.О.</small></div></div></section>';
     }
@@ -2192,14 +2194,6 @@
     'dict-org-phone': 'phone',
     'dict-org-email': 'email',
     'dict-org-route-default': 'routeDefault',
-    'dict-org-ogrn': 'ogrn',
-    'dict-org-inn': 'inn',
-    'dict-org-kpp': 'kpp',
-    'dict-org-legal-address': 'legalAddress',
-    'dict-org-actual-address': 'actualAddress',
-    'dict-org-phone': 'phone',
-    'dict-org-email': 'email',
-    'dict-org-route-default': 'routeDefault',
     'dict-act-executor': 'executor',
     'dict-act-executor-inn': 'executorInn',
     'dict-act-contract-number': 'contractNumber',
@@ -2212,14 +2206,7 @@
       return;
     }
     function persistField(showNotification) {
-      state.organization = Object.assign({
-        name: 'ООО «Единая клинико-диагностическая лаборатория»', director: '', chief: '',
-        ogrn: '1150571001932', inn: '0571006247', kpp: '054301001',
-        legalAddress: '368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',
-        actualAddress: '368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111',
-        phone: '8 (8722) 561-560', email: 'ekdllab@mail.ru', routeDefault: 'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111',
-        executor: '', executorInn: '', contractNumber: '', contractDate: ''
-      }, state.organization || {});
+      state.organization = createDefaultOrganization(state.organization);
       var key = organizationFieldMap[fieldId];
       state.organization[key] = field.type === 'date' ? field.value : field.value.trim();
       if(!saveToStorage())return;
