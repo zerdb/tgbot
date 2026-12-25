@@ -30,7 +30,7 @@
     cars: [],
     models: [],
     drivers: [],
-    organization: { name: '', director: '', chief: '', executor: 'ИП Гасанов Аббас Анварович', executorInn: '050706315452', contractNumber: '1', contractDate: '2026-04-20' },
+    organization: { name: 'ООО «Единая клинико-диагностическая лаборатория»', director: '', chief: '', ogrn: '1150571001932', inn: '0571006247', kpp: '054301001', legalAddress: '368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111', actualAddress: '368220, Республика Дагестан, г. Буйнакск, ул. Ломоносова, д. 111', phone: '8 (8722) 561-560', email: 'ekdllab@mail.ru', routeDefault: 'ООО «ЕКДЛ» — БУЙНАКСК, УЛ. ЛОМОНОСОВА, 111', executor: '', executorInn: '', contractNumber: '', contractDate: '' },
     editingId: null,
     filters: { search: '', from: '', to: '' },
   };
@@ -949,10 +949,18 @@
     if ($('dict-org-name')) $('dict-org-name').value = state.organization.name || '';
     if ($('dict-org-director')) $('dict-org-director').value = state.organization.director || '';
     if ($('dict-org-chief')) $('dict-org-chief').value = state.organization.chief || '';
-    if ($('dict-act-executor')) $('dict-act-executor').value = state.organization.executor || 'ИП Гасанов Аббас Анварович';
-    if ($('dict-act-executor-inn')) $('dict-act-executor-inn').value = state.organization.executorInn || '050706315452';
-    if ($('dict-act-contract-number')) $('dict-act-contract-number').value = state.organization.contractNumber || '1';
-    if ($('dict-act-contract-date')) $('dict-act-contract-date').value = state.organization.contractDate || '2026-04-20';
+    if ($('dict-org-ogrn')) $('dict-org-ogrn').value = state.organization.ogrn || '';
+    if ($('dict-org-inn')) $('dict-org-inn').value = state.organization.inn || '';
+    if ($('dict-org-kpp')) $('dict-org-kpp').value = state.organization.kpp || '';
+    if ($('dict-org-legal-address')) $('dict-org-legal-address').value = state.organization.legalAddress || '';
+    if ($('dict-org-actual-address')) $('dict-org-actual-address').value = state.organization.actualAddress || '';
+    if ($('dict-org-phone')) $('dict-org-phone').value = state.organization.phone || '';
+    if ($('dict-org-email')) $('dict-org-email').value = state.organization.email || '';
+    if ($('dict-org-route-default')) $('dict-org-route-default').value = state.organization.routeDefault || '';
+    if ($('dict-act-executor')) $('dict-act-executor').value = state.organization.executor || '';
+    if ($('dict-act-executor-inn')) $('dict-act-executor-inn').value = state.organization.executorInn || '';
+    if ($('dict-act-contract-number')) $('dict-act-contract-number').value = state.organization.contractNumber || '';
+    if ($('dict-act-contract-date')) $('dict-act-contract-date').value = state.organization.contractDate || '';
 
     var carsUl = $('dict-cars-list');
     var modelsUl = $('dict-models-list');
