@@ -1969,7 +1969,7 @@
       var model=state.models.find(function(x){return String(x.id)===String(car.modelId);});
       if(printedRecord){
         printedRecord.date=v.date;printedRecord.carId=car.id;printedRecord.car=car.name;printedRecord.driverId=driver.id;printedRecord.driver=driver.name;printedRecord.odoStart=a;printedRecord.odoEnd=b;printedRecord.fuelStart=num(v.fuelStart);printedRecord.fuelIssued=num(v.fuelIssued);printedRecord.fuelEnd=num(v.fuelEnd);printedRecord.fuelNorm=model&&model.norm!=null?num(model.norm):0;printedRecord.route=v.route;printedRecord.note='Заполнен по скану';printedRecord.status='completed';
-      }else{state.waybills.push({id:nextEntityId(),number:exactImportNumber,date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:''});}
+      }else{state.waybills.push({id:nextEntityId(),number:exactImportNumber,date:v.date,carId:car.id,car:car.name,driverId:driver.id,driver:driver.name,odoStart:a,odoEnd:b,fuelStart:num(v.fuelStart),fuelIssued:num(v.fuelIssued),fuelEnd:num(v.fuelEnd),fuelNorm:model&&model.norm!=null?num(model.norm):0,route:v.route,note:'',status:'completed'});}
       added++;
     });
     if(added){if(!saveToStorage())return;renderList();showToast('Добавлено путевых листов: '+added);}
