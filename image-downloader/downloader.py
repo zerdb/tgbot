@@ -144,11 +144,13 @@ def upgrade_url(url):
     return url
 
 
-def safe_filename(url, index, content_type=""):
+def safe_filename(url, index, content_type="", jpeg_only=False):
     name = os.path.basename(urlparse(url).path).split("?")[0]
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")
     base, ext = os.path.splitext(name)
     ext = ext.lower()
+    if jpeg_only:
+        ext = ".jpg"
     if ext not in IMAGE_EXTENSIONS:
         ext = mimetypes.guess_extension(content_type.split(";", 1)[0].lower()) or ""
         if ext == ".jpe":
@@ -207,7 +209,7 @@ def save_base64(data_uri, save_path, index, jpeg_only=True):
         match = re.search(r"data:image/([\w.+-]+)", header, re.I)
         image_type = match.group(1).lower() if match else "png"
         if jpeg_only and image_type not in {"jpg", "jpeg"}:
-            return None, 0
+            return None, -1
         ext = "." + image_type
         if ext == ".jpeg":
             ext = ".jpg"
@@ -237,8 +239,10 @@ def is_image_response(response, url):
 def is_jpeg_response(response, url):
     content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
     ext = os.path.splitext(urlparse(url).path)[1].lower()
-    if content_type:
-        return content_type == "image/jpeg"
+    if content_type == "image/jpeg":
+        return True
+    if content_type and content_type != "application/octet-stream":
+        return False
     return ext in {".jpg", ".jpeg"}
 
 
@@ -265,7 +269,7 @@ def download_one(session, url, save_path, index, referer, jpeg_only=True):
 
             if jpeg_only and not is_jpeg_response(response, candidate):
                 response.close()
-                continue
+                return None, -1
 
             path = unique_path(
                 os.path.join(
@@ -274,6 +278,7 @@ def download_one(session, url, save_path, index, referer, jpeg_only=True):
                         candidate,
                         index,
                         response.headers.get("Content-Type", ""),
+                        jpeg_only=jpeg_only,
                     ),
                 )
             )
@@ -495,6 +500,7 @@ def download_images(
 
         downloaded = 0
         failed = 0
+        skipped = 0
 
         for index, raw_url in enumerate(urls, 1):
             try:
@@ -516,6 +522,9 @@ def download_images(
                         f"✅ [{index}/{total}] {filename} "
                         f"({size // 1024} КБ)"
                     )
+                elif size == -1:
+                    skipped += 1
+                    write_log(f"⏭️ [{index}/{total}] Пропущено: не JPG/JPEG")
                 else:
                     failed += 1
                     write_log(f"⚠️ [{index}/{total}] Не удалось скачать")
@@ -536,6 +545,7 @@ def download_images(
         write_log("")
         write_log("📊 Итог:")
         write_log(f"   ✅ Скачано: {downloaded}")
+        write_log(f"   ⏭️ Пропущено не JPG/JPEG: {skipped}")
         write_log(f"   ⚠️ Ошибок: {failed}")
         write_log(f"   📂 {os.path.abspath(save_path)}")
 
