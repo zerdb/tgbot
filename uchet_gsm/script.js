@@ -2167,7 +2167,8 @@ var StorageModule=window.UchetGsmStorage;
 
   // ==== старт ====
   var storageNeedsMigration=loadFromStorage();
-  if (storageNeedsMigration||normalizeWaybillNumbers()) saveToStorage();
+  var waybillNumbersNormalized=normalizeWaybillNumbers();
+  if (storageNeedsMigration||waybillNumbersNormalized) saveToStorage();
 
   // Автосохранение реквизитов: обработчики назначаются напрямую существующим полям
   // сразу при запуске, а не во время перерисовки справочников.
