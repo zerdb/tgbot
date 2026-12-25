@@ -252,6 +252,7 @@ def download_one(session, url, save_path, index, referer, jpeg_only=True):
         candidates.append(url)
 
     last_error = None
+    skipped_non_jpeg = False
 
     for candidate in candidates:
         try:
@@ -269,7 +270,8 @@ def download_one(session, url, save_path, index, referer, jpeg_only=True):
 
             if jpeg_only and not is_jpeg_response(response, candidate):
                 response.close()
-                return None, -1
+                skipped_non_jpeg = True
+                continue
 
             path = unique_path(
                 os.path.join(
@@ -305,7 +307,7 @@ def download_one(session, url, save_path, index, referer, jpeg_only=True):
 
     if last_error:
         raise last_error
-    return None, 0
+    return (None, -1) if skipped_non_jpeg else (None, 0)
 
 
 def collect_detail_page_urls(soup, page_url):
