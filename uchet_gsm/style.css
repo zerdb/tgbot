@@ -1422,3 +1422,11 @@ textarea,
     font-size: 13px !important;
   }
 }
+
+
+/* Единый компромиссный размер шрифта для всех ячеек журнала. */
+@media screen {
+  #list-table-wrap tbody tr td {
+    font-size: 12px !important;
+  }
+}
