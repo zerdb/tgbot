@@ -1329,3 +1329,49 @@ textarea,
     white-space: nowrap !important;
   }
 }
+
+
+/* Журнал: обычные текстовые столбцы по фактической длине содержимого, без растягивания. */
+@media screen {
+  #list-table-wrap table {
+    table-layout: auto !important;
+    width: max-content !important;
+    min-width: 0 !important;
+  }
+  /* Дата, номер, водитель, автомобиль и статус — по самому длинному тексту. */
+  #list-table-wrap th:nth-child(1),
+  #list-table-wrap td:nth-child(1),
+  #list-table-wrap th:nth-child(2),
+  #list-table-wrap td:nth-child(2),
+  #list-table-wrap th:nth-child(3),
+  #list-table-wrap td:nth-child(3),
+  #list-table-wrap th:nth-child(4),
+  #list-table-wrap td:nth-child(4),
+  #list-table-wrap th:nth-child(18),
+  #list-table-wrap td:nth-child(18) {
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+  }
+  /* Числовые столбцы остаются компактными. */
+  #list-table-wrap th:nth-child(n+6):nth-child(-n+16),
+  #list-table-wrap td:nth-child(n+6):nth-child(-n+16) {
+    width: 1% !important;
+  }
+  /* Маршрут и примечание сохраняют фиксированные узкие ячейки с многоточием. */
+  #list-table-wrap th:nth-child(5),
+  #list-table-wrap td:nth-child(5) {
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    white-space: nowrap !important;
+  }
+  #list-table-wrap th:nth-child(17),
+  #list-table-wrap td:nth-child(17) {
+    width: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    white-space: nowrap !important;
+  }
+}
