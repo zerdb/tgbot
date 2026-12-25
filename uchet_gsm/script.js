@@ -482,7 +482,7 @@ var StorageModule=window.UchetGsmStorage;
         '<td>' + esc(w.number || '') + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
-        '<td>' + esc(w.route || '') + '</td>' +
+        '<td class="journal-truncate" title="' + esc(w.route || '') + '">' + esc(w.route || '') + '</td>' +
         '<td>' + fmtNum(w.odoStart) + '</td>' +
         '<td>' + fmtNum(w.odoEnd) + '</td>' +
         '<td>' + fmtNum(c.distance) + '</td>' +
@@ -494,7 +494,7 @@ var StorageModule=window.UchetGsmStorage;
         '<td>' + fmtNum(c.fuelNormTotal) + '</td>' +
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
-        '<td>' + esc(w.note || '') + '</td>' +
+        '<td class="journal-truncate" title="' + esc(w.note || '') + '">' + esc(w.note || '') + '</td>' +
         '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
       '</tr>';
     });
