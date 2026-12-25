@@ -179,7 +179,9 @@ var StorageModule=window.UchetGsmStorage;
       state.cars = Array.isArray(p.cars) ? p.cars.filter(function(c){return c && c.id != null;}) : [];
       state.models = Array.isArray(p.models) ? p.models.filter(function(m){return m && m.id != null;}) : [];
       state.cars.forEach(function(c){ if(c.modelId == null){ var m={id:nextEntityId(),name:"Модель не указана ("+c.name+")",norm:c.norm != null ? c.norm : null}; state.models.push(m); c.modelId=m.id; } });
-      state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && d.id != null;}) : [];
+      state.drivers = Array.isArray(p.drivers) ? p.drivers.filter(function(d){return d && typeof d==='object';}) : [];
+      [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){list.forEach(function(item){if(!StorageModule.isValidId(item.id))item.id=nextEntityId();else item.id=Number(item.id);});});
+      state.models.forEach(function(model){if(model.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(model.image))||String(model.image).length>200000))model.image='';});
       state.organization = createDefaultOrganization(p.organization);
     } catch (e) {
       console.error('Ошибка загрузки:', e);
