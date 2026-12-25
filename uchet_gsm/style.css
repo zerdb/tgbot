@@ -1421,3 +1421,7 @@ body{
     grid-column:auto;
   }
 }.waybill-status{display:inline-block;padding:3px 6px;border-radius:4px;font-size:10px;font-weight:600;white-space:nowrap;line-height:1.2}.waybill-status.is-draft{color:#805b16;background:#fff4d6;border:1px solid #ead49a}.waybill-status.is-complete{color:#276344;background:#eaf5ee;border:1px solid #c9e5d3}
+
+
+/* Профили разметки сканов */
+@media screen{.import-profile-toolbar{display:flex;align-items:end;gap:7px;flex-wrap:wrap;margin:8px 0 12px;padding:8px;background:#f4f8fc;border:1px solid #e0eaf2;border-radius:7px}.import-profile-toolbar label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:600}.import-profile-toolbar select,.import-profile-toolbar input{height:29px;min-width:145px;padding:4px 7px;font-size:11px}.import-profile-toolbar button{min-height:29px;padding:4px 9px;font-size:11px}.import-profile-toolbar input{flex:1 1 150px}}
