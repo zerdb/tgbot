@@ -480,7 +480,6 @@ var StorageModule=window.UchetGsmStorage;
       html += '<tr tabindex="0" aria-label="Действия для путевого листа № ' + esc(w.number || '') + '" class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
-        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
         '<td>' + esc(w.route || '') + '</td>' +
@@ -496,6 +495,7 @@ var StorageModule=window.UchetGsmStorage;
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
         '<td>' + esc(w.note || '') + '</td>' +
+        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
       '</tr>';
     });
     $('list-body').innerHTML = html;
