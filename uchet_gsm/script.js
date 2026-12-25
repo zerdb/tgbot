@@ -55,6 +55,50 @@ var StorageModule=window.UchetGsmStorage;
       : '';
   }
 
+  // Мгновенные подсказки для длинного текста в таблице журнала.
+  var instantJournalTooltip = null;
+  var instantJournalTooltipTarget = null;
+  function getInstantJournalTooltip() {
+    if (instantJournalTooltip) return instantJournalTooltip;
+    instantJournalTooltip = document.createElement('div');
+    instantJournalTooltip.className = 'instant-journal-tooltip';
+    instantJournalTooltip.setAttribute('role', 'tooltip');
+    document.body.appendChild(instantJournalTooltip);
+    return instantJournalTooltip;
+  }
+  function positionInstantJournalTooltip(event) {
+    if (!instantJournalTooltip || !instantJournalTooltipTarget) return;
+    var gap = 12;
+    var rect = instantJournalTooltip.getBoundingClientRect();
+    var left = event.clientX + gap;
+    var top = event.clientY + gap;
+    if (left + rect.width > window.innerWidth - 8) left = event.clientX - rect.width - gap;
+    if (top + rect.height > window.innerHeight - 8) top = event.clientY - rect.height - gap;
+    instantJournalTooltip.style.left = Math.max(8, left) + 'px';
+    instantJournalTooltip.style.top = Math.max(8, top) + 'px';
+  }
+  document.addEventListener('mouseover', function(event) {
+    var target = event.target.closest && event.target.closest('[data-instant-tooltip]');
+    if (!target || target === instantJournalTooltipTarget) return;
+    instantJournalTooltipTarget = target;
+    var tip = getInstantJournalTooltip();
+    tip.textContent = target.getAttribute('data-instant-tooltip') || '';
+    tip.classList.add('is-visible');
+    positionInstantJournalTooltip(event);
+  });
+  document.addEventListener('mousemove', function(event) {
+    if (instantJournalTooltipTarget) positionInstantJournalTooltip(event);
+  });
+  document.addEventListener('mouseout', function(event) {
+    if (!instantJournalTooltipTarget) return;
+    var related = event.relatedTarget;
+    if (related && instantJournalTooltipTarget.contains(related)) return;
+    if (event.target === instantJournalTooltipTarget || instantJournalTooltipTarget.contains(event.target)) {
+      if (instantJournalTooltip) instantJournalTooltip.classList.remove('is-visible');
+      instantJournalTooltipTarget = null;
+    }
+  });
+
   function parseNum(v) {
     if (v === null || v === undefined) return NaN;
     var s = String(v).trim().replace(',', '.');
@@ -482,7 +526,7 @@ var StorageModule=window.UchetGsmStorage;
         '<td>' + esc(w.number || '') + '</td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
-        '<td class="journal-truncate" title="' + esc(w.route || '') + '">' + esc(w.route || '') + '</td>' +
+        '<td class="journal-truncate" data-instant-tooltip="' + esc(w.route || '') + '">' + esc(w.route || '') + '</td>' +
         '<td>' + fmtNum(w.odoStart) + '</td>' +
         '<td>' + fmtNum(w.odoEnd) + '</td>' +
         '<td>' + fmtNum(c.distance) + '</td>' +
@@ -495,7 +539,7 @@ var StorageModule=window.UchetGsmStorage;
         '<td class="' + cls + '">' + sign + fmtNum(Math.abs(c.fuelDiff)) + '</td>' +
         '<td>' + fmtNum(petrolMap[w.id] || 0) + '</td>' +
         '<td class="journal-truncate" title="' + esc(w.note || '') + '">' + esc(w.note || '') + '</td>' +
-        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
+        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'" data-instant-tooltip="'+esc(waybillStatusLabel(w.status))+'">'+waybillStatusLabel(w.status)+'</span></td>' +
       '</tr>';
     });
     $('list-body').innerHTML = html;
