@@ -70,14 +70,9 @@ var StorageModule=window.UchetGsmStorage;
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
-  function calc(w) {
-    var distance = (w.odoEnd || 0) - (w.odoStart || 0);
-    var fuelFact = (w.fuelStart || 0) + (w.fuelIssued || 0) - (w.fuelEnd || 0);
-    var norm = w.fuelNorm || 0;
-    var fuelNormTotal = distance * norm / 100;
-    var fuelDiff = fuelFact - fuelNormTotal;
-    return { distance: distance, fuelFact: fuelFact, fuelNormTotal: fuelNormTotal, fuelDiff: fuelDiff };
-  }
+  var WaybillModule=window.UchetGsmWaybills;
+  var calc=WaybillModule.calculate;
+  var waybillStatusLabel=WaybillModule.statusLabel;
 
   // Бензин списывается один раз за календарную дату на автомобиль,
   // если на эту дату оформлен хотя бы один путевой лист.
@@ -427,7 +422,7 @@ var StorageModule=window.UchetGsmStorage;
       html += '<tr class="' + dateShadeClass + '" data-waybill-id="' + w.id + '">' +
         '<td>' + esc(fmtDate(w.date)) + '</td>' +
         '<td>' + esc(w.number || '') + '</td>' +
-        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+(w.status==='printed'?'Заготовка':'Заполнен')+'</span></td>' +
+        '<td><span class="waybill-status '+(w.status==='printed'?'is-draft':'is-complete')+'">'+waybillStatusLabel(w.status)+'</span></td>' +
         '<td>' + esc(w.driver) + '</td>' +
         '<td><span class="waybill-car-cell">' + carThumbnailHtml(w.carId) + '<span>' + esc(w.car) + '</span></span></td>' +
         '<td>' + esc(w.route || '') + '</td>' +
