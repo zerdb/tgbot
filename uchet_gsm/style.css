@@ -1164,3 +1164,26 @@ textarea,
     max-height: 16px !important;
   }
 }
+
+
+/* Статус журнала — компактная колонка по ширине подписи, в самом конце. */
+@media screen {
+  #list-table-wrap th:nth-child(3) { width: 8.364% !important; }
+  #list-table-wrap th:nth-child(4) { width: 5.5% !important; }
+  #list-table-wrap th:nth-child(5) { width: 8.727% !important; }
+  #list-table-wrap th:nth-child(19),
+  #list-table-wrap td:nth-child(19) {
+    width: 1% !important;
+    min-width: max-content !important;
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    text-align: center !important;
+  }
+  #list-table-wrap td:nth-child(19) .waybill-status {
+    white-space: nowrap !important;
+    display: inline-block !important;
+  }
+}
