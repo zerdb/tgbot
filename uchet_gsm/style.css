@@ -1505,53 +1505,42 @@ textarea,
 }
 
 
-/* Автомобиль в журнале: увеличенная миниатюра и центрирование содержимого ячейки. */
+
+
+/* Автомобиль в журнале: изображение и название в одну строку, по центру ячейки. */
 @media screen {
-  #list-table-wrap tbody tr { height: 46px !important; }
-  #list-table-wrap tbody td { height: 46px !important; max-height: 46px !important; }
+  #list-table-wrap tbody tr { height: 38px !important; }
+  #list-table-wrap tbody td { height: 38px !important; max-height: 38px !important; }
+  #list-table-wrap td:nth-child(4) {
+    text-align: center !important;
+    vertical-align: middle !important;
+  }
   #list-table-wrap td:nth-child(4) .waybill-car-cell {
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 2px !important;
+    gap: 6px !important;
     width: 100% !important;
+    white-space: nowrap !important;
     text-align: center !important;
     line-height: 1.05 !important;
   }
   #list-table-wrap td:nth-child(4) .waybill-car-cell img {
     display: block !important;
-    flex: 0 0 30px !important;
+    flex: 0 0 42px !important;
     width: 42px !important;
     height: 30px !important;
-    max-width: 100% !important;
+    max-width: 42px !important;
     max-height: 30px !important;
     object-fit: contain !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
   }
   #list-table-wrap td:nth-child(4) .waybill-car-cell > span {
-    display: block !important;
-    width: 100% !important;
-    text-align: center !important;
-  }
-
-  /* Последняя колонка не получает свободное пространство таблицы. */
-  #list-table-wrap table { table-layout: auto !important; }
-  #list-table-wrap th:nth-child(18),
-  #list-table-wrap td:nth-child(18) {
-    width: 1px !important;
-    min-width: 1px !important;
-    max-width: 1px !important;
-    padding-left: 3px !important;
-    padding-right: 3px !important;
-    white-space: nowrap !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-  }
-  #list-table-wrap td:nth-child(18) .waybill-status {
     display: inline-block !important;
-    width: max-content !important;
-    max-width: none !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
     white-space: nowrap !important;
+    text-align: left !important;
   }
 }
