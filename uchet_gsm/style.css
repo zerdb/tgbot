@@ -1415,16 +1415,29 @@ textarea,
 }
 
 
-/* Журнал: единый шрифт 12px и компактные числовые колонки. */
+/* Журнал: единый шрифт 11px, заголовки переносятся в узких числовых колонках. */
 @media screen {
   #list-table-wrap#list-table-wrap table thead tr th,
   #list-table-wrap#list-table-wrap table tbody tr td,
   #list-table-wrap#list-table-wrap table tbody tr td * {
-    font-size: 12px !important;
+    font-size: 11px !important;
     font-family: Arial, "Segoe UI", sans-serif !important;
   }
 
-  /* Одометр и пробег: место только под числовое значение. */
+  /* Заголовки не обрезаются: текст переносится на несколько строк. */
+  #list-table-wrap#list-table-wrap table thead tr th {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    line-height: 1.15 !important;
+    vertical-align: middle !important;
+    height: auto !important;
+    min-height: 38px !important;
+    padding: 5px 2px !important;
+    text-overflow: clip !important;
+  }
+
+  /* Значения одометра и пробега остаются в одну строку. */
   #list-table-wrap#list-table-wrap th:nth-child(6),
   #list-table-wrap#list-table-wrap td:nth-child(6),
   #list-table-wrap#list-table-wrap th:nth-child(7),
@@ -1439,7 +1452,7 @@ textarea,
     text-align: center !important;
   }
 
-  /* Остатки, выдача, расход и бензин — ещё компактнее. */
+  /* Газ, топливные остатки, нормативы и бензин — компактные ячейки. */
   #list-table-wrap#list-table-wrap th:nth-child(n+9):nth-child(-n+16),
   #list-table-wrap#list-table-wrap td:nth-child(n+9):nth-child(-n+16) {
     width: 48px !important;
