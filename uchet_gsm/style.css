@@ -1463,3 +1463,23 @@ textarea,
     text-align: center !important;
   }
 }
+
+
+/* Мгновенная подсказка журнала: без стандартной задержки браузерного title. */
+.instant-journal-tooltip {
+  position: fixed;
+  z-index: 99999;
+  display: none;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 6px 9px;
+  color: #fff;
+  background: #292929;
+  border: 1px solid #454545;
+  border-radius: 5px;
+  box-shadow: 0 3px 12px #00000035;
+  font: 12px/1.35 Arial, "Segoe UI", sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.instant-journal-tooltip.is-visible { display: block; }
