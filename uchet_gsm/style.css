@@ -1119,3 +1119,48 @@ textarea,
     object-fit: contain !important;
   }
 }
+
+
+/* Жёсткая компактная геометрия журнала — длинные значения не раздувают строки. */
+@media screen {
+  #list-table-wrap table { table-layout: fixed !important; }
+  #list-table-wrap thead tr { height: 34px !important; }
+  #list-table-wrap thead th {
+    height: 34px !important;
+    max-height: 34px !important;
+    box-sizing: border-box !important;
+    padding: 3px 3px !important;
+    font-size: 9px !important;
+    line-height: 1.05 !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    vertical-align: middle !important;
+  }
+  #list-table-wrap tbody tr { height: 28px !important; }
+  #list-table-wrap tbody td {
+    height: 28px !important;
+    max-height: 28px !important;
+    box-sizing: border-box !important;
+    padding: 2px 4px !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    vertical-align: middle !important;
+  }
+  #list-table-wrap tbody td:nth-child(3),
+  #list-table-wrap tbody td:nth-child(4),
+  #list-table-wrap tbody td:nth-child(5),
+  #list-table-wrap tbody td:nth-child(6),
+  #list-table-wrap tbody td:nth-child(18) {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #list-table-wrap .waybill-car-cell img {
+    width: 16px !important;
+    height: 16px !important;
+    max-height: 16px !important;
+  }
+}
