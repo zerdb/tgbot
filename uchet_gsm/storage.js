@@ -31,6 +31,7 @@
   }
   function migratePayload(payload){
     if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('Структура данных не является объектом.');
+    var originalPayload=JSON.stringify(payload);
     var sourceVersion=Number(payload.schemaVersion||payload.version||1);
     if(!Number.isFinite(sourceVersion)||sourceVersion<1)sourceVersion=1;
     if(sourceVersion>3)throw new Error('Версия данных '+sourceVersion+' новее поддерживаемой версии 3. Обновите программу.');
@@ -50,7 +51,7 @@
     if(!result.waybillCounters||typeof result.waybillCounters!=='object'||Array.isArray(result.waybillCounters))result.waybillCounters={};
     result.organization=createDefaultOrganization(result.organization);
     result.schemaVersion=3;
-    return {data:result,changed:sourceVersion<3,fromVersion:sourceVersion};
+    return {data:result,changed:sourceVersion<3||JSON.stringify(result)!==originalPayload,fromVersion:sourceVersion};
   }
   function createIdGenerator(getState){
     var lastGeneratedId=0;
