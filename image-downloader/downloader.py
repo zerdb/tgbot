@@ -201,11 +201,14 @@ def build_session(referer):
     return session
 
 
-def save_base64(data_uri, save_path, index):
+def save_base64(data_uri, save_path, index, jpeg_only=True):
     try:
         header, encoded = data_uri.split(",", 1)
         match = re.search(r"data:image/([\w.+-]+)", header, re.I)
-        ext = "." + (match.group(1).lower() if match else "png")
+        image_type = match.group(1).lower() if match else "png"
+        if jpeg_only and image_type not in {"jpg", "jpeg"}:
+            return None, 0
+        ext = "." + image_type
         if ext == ".jpeg":
             ext = ".jpg"
         if ext not in IMAGE_EXTENSIONS:
@@ -231,7 +234,15 @@ def is_image_response(response, url):
     )
 
 
-def download_one(session, url, save_path, index, referer):
+def is_jpeg_response(response, url):
+    content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+    ext = os.path.splitext(urlparse(url).path)[1].lower()
+    if content_type:
+        return content_type == "image/jpeg"
+    return ext in {".jpg", ".jpeg"}
+
+
+def download_one(session, url, save_path, index, referer, jpeg_only=True):
     candidates = [upgrade_url(url)]
     if candidates[0] != url:
         candidates.append(url)
@@ -249,6 +260,10 @@ def download_one(session, url, save_path, index, referer):
             response.raise_for_status()
 
             if not is_image_response(response, candidate):
+                response.close()
+                continue
+
+            if jpeg_only and not is_jpeg_response(response, candidate):
                 response.close()
                 continue
 
@@ -389,6 +404,7 @@ def download_images(
     no_upgrade=False,
     log=None,
     progress=None,
+    jpeg_only=True,
 ):
     parsed = urlparse(page_url)
 
@@ -483,7 +499,7 @@ def download_images(
         for index, raw_url in enumerate(urls, 1):
             try:
                 if raw_url.startswith("data:"):
-                    filename, size = save_base64(raw_url, save_path, index)
+                    filename, size = save_base64(raw_url, save_path, index, jpeg_only=jpeg_only)
                 else:
                     filename, size = download_one(
                         session,
@@ -491,6 +507,7 @@ def download_images(
                         save_path,
                         index,
                         page_url,
+                        jpeg_only=jpeg_only,
                     )
 
                 if filename:
@@ -539,6 +556,8 @@ def parse_args():
     parser.add_argument("--delay", type=float, default=DELAY)
     parser.add_argument("--no-html", action="store_true")
     parser.add_argument("--no-upgrade", action="store_true")
+    parser.add_argument("--all-formats", action="store_true",
+                        help="Скачивать изображения всех поддерживаемых форматов")
     return parser.parse_args()
 
 
@@ -557,6 +576,7 @@ class ImageDownloaderApp:
         )
         self.limit_var = tk.StringVar(value=str(MAX_IMAGES))
         self.delay_var = tk.StringVar(value=str(DELAY))
+        self.jpeg_only_var = tk.BooleanVar(value=True)
         self.status_var = tk.StringVar(value="Готово к скачиванию")
 
         self.build_ui()
@@ -632,6 +652,13 @@ class ImageDownloaderApp:
 
         self.add_small_entry(options, "Лимит", self.limit_var, 0)
         self.add_small_entry(options, "Задержка", self.delay_var, 1)
+
+        tk.Checkbutton(
+            options, text="Только JPG / JPEG",
+            variable=self.jpeg_only_var, onvalue=True, offvalue=False,
+            fg="#374151", bg="#f3f4f6", activebackground="#f3f4f6",
+            selectcolor="#ffffff", font=("Segoe UI", 9),
+        ).grid(row=0, column=5, padx=(10, 0))
 
         tk.Label(
             options,
@@ -834,18 +861,19 @@ class ImageDownloaderApp:
 
         worker = threading.Thread(
             target=self.run_worker,
-            args=(url, output, limit, delay),
+            args=(url, output, limit, delay, self.jpeg_only_var.get()),
             daemon=True,
         )
         worker.start()
 
-    def run_worker(self, url, output, limit, delay):
+    def run_worker(self, url, output, limit, delay, jpeg_only=True):
         try:
             downloaded, failed, save_path = download_images(
                 page_url=url,
                 output_dir=output,
                 limit=limit,
                 delay=delay,
+                jpeg_only=jpeg_only,
                 log=self.append_log,
                 progress=self.update_progress,
             )
@@ -881,6 +909,7 @@ def run_cli():
         delay=args.delay,
         save_html=not args.no_html,
         no_upgrade=args.no_upgrade,
+        jpeg_only=not args.all_formats,
         log=print,
     )
 
