@@ -1483,3 +1483,17 @@ textarea,
   pointer-events: none;
 }
 .instant-journal-tooltip.is-visible { display: block; }
+
+
+/* Статус журнала: колонка ровно по ширине подписи, без всплывающей подсказки. */
+@media screen {
+  #list-table-wrap#list-table-wrap th:nth-child(18),
+  #list-table-wrap#list-table-wrap td:nth-child(18) {
+    width: max-content !important;
+    min-width: max-content !important;
+    max-width: max-content !important;
+    white-space: nowrap !important;
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+}
