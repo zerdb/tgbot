@@ -33,7 +33,7 @@ var StorageModule=window.UchetGsmStorage;
     drivers: [],
     organization: createDefaultOrganization(),
     editingId: null,
-    filters: { search: '', from: '', to: '' },
+    filters: { search: '', from: '', to: '', month: '' },
   };
 
   function $(id) { return document.getElementById(id); }
@@ -425,6 +425,7 @@ var StorageModule=window.UchetGsmStorage;
         var hay = normalizeJournalSearch((w.number || '') + ' ' + (w.driver || '') + ' ' + (w.car || '') + ' ' + (w.route || '') + ' ' + getWaybillDateSearchText(w.date));
         if (!searchTerms.every(function(term){return hay.indexOf(term) !== -1;})) return false;
       }
+      if (state.filters.month && String(w.date || '').slice(0, 7) !== state.filters.month) return false;
       if (state.filters.from && (w.date || '') < state.filters.from) return false;
       if (state.filters.to && (w.date || '') > state.filters.to) return false;
       return true;
@@ -2181,6 +2182,9 @@ var StorageModule=window.UchetGsmStorage;
     });
     $('filter-to').addEventListener('change', function () {
       state.filters.to = this.value; renderList();
+    });
+    $('filter-month').addEventListener('change', function () {
+      state.filters.month = this.value; renderList();
     });
 
     $('btn-print-list').addEventListener('click', function () { window.print(); });
