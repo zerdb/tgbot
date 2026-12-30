@@ -1609,3 +1609,5 @@ textarea,
 .car-reminder-form>button{justify-self:start}
 .car-history-line{padding:8px 0;border-bottom:1px solid #edf1f4;font-size:12px}.car-history-line span{color:#718596}
 @media(max-width:650px){.car-detail-summary{grid-template-columns:1fr}.car-reminder-form{grid-template-columns:1fr}.car-reminder-form>b,.car-reminder-form>small{grid-column:auto}.car-reminder-form-grid{grid-template-columns:1fr}.car-detail-modal{width:98vw;padding:13px}}
+
+.car-dict-attention{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:0 0 auto}.car-dict-attention>span{font-size:10px;color:#718596;line-height:1.1}
