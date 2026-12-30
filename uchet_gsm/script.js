@@ -961,7 +961,7 @@ var StorageModule=window.UchetGsmStorage;
     function dateRu(value) { if (!value) return '____.__.____'; var p=value.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
     var printDate=new Date(),today=printDate.getFullYear()+'-'+String(printDate.getMonth()+1).padStart(2,'0')+'-'+String(printDate.getDate()).padStart(2,'0');
     var printItems=[];
-    var sequenceYear=waybillYear(today);
+    var sequenceYear='2027'; // Временный режим печати бланков на 2027 год.
     var sequenceMax=Number(state.waybillCounters&&state.waybillCounters[sequenceYear])||0;
     state.waybills.forEach(function(w){
       var match=String(w.number||'').match(/^ПЛ-(\d{4})-(\d{6,})$/i);
