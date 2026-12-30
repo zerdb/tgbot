@@ -1613,3 +1613,45 @@ textarea,
 @media(max-width:650px){.car-detail-summary{grid-template-columns:1fr}.car-reminder-form{grid-template-columns:1fr}.car-reminder-form>b,.car-reminder-form>small{grid-column:auto}.car-reminder-form-grid{grid-template-columns:1fr}.car-detail-modal{width:98vw;padding:13px}}
 
 
+
+
+/* Индикатор автомобиля: заметная точка с точным геометрическим центрированием. */
+#dict-cars-list .car-dict-identity .car-attention{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  position:relative!important;
+  display:block!important;
+  align-self:center!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:18px!important;
+  min-height:18px!important;
+  max-height:18px!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  line-height:0!important;
+  transform:none!important;
+}
+#dict-cars-list .car-dict-identity .car-attention::before{
+  content:'';
+  position:absolute;
+  display:block;
+  left:50%;
+  top:50%;
+  width:13px;
+  height:13px;
+  box-sizing:border-box;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 0 2px rgba(100,120,135,.12);
+}
+#dict-cars-list .car-dict-identity .car-attention.normal::before{background:#27a66a}
+#dict-cars-list .car-dict-identity .car-attention.soon::before{background:#e2ad32}
+#dict-cars-list .car-dict-identity .car-attention.due::before{background:#d94b52}
+#dict-cars-list .car-dict-identity .car-attention:hover::before{box-shadow:0 0 0 3px rgba(100,120,135,.18)}
