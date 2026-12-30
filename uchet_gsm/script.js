@@ -1057,8 +1057,8 @@ var StorageModule=window.UchetGsmStorage;
     return {status:due?'due':(soon?'soon':'normal'),count:due||soon,odometer:odometer};
   }
   function carAttentionButton(carId){
-    var info=carAttention(carId),label=info.status==='due'?'Требует внимания':(info.status==='soon'?'Скоро':'—');
-    return '<div class="car-dict-attention"><span>Обратить внимание</span><button type="button" class="car-attention '+info.status+'" data-car-detail="'+esc(carId)+'" title="Открыть карточку автомобиля">'+label+(info.count?' · '+info.count:'')+'</button></div>';
+    var info=carAttention(carId),label=info.status==='due'?'Есть просроченное обслуживание':(info.status==='soon'?'Скоро срок обслуживания':'Проблем нет');
+    return '<button type="button" class="car-attention '+info.status+'" data-car-detail="'+esc(carId)+'" aria-label="'+label+'" title="'+label+' · Открыть карточку автомобиля"></button>';
   }
   function renderCarDetail(carId,focusReminders){
     var car=state.cars.find(function(c){return String(c.id)===String(carId);});if(!car)return;
@@ -1146,9 +1146,8 @@ var StorageModule=window.UchetGsmStorage;
         var carModel=state.models.find(function(m){return String(m.id)===String(c.modelId);});
         var modelName=carModel ? carModel.name : 'Модель не указана';
         return '<li class="car-dict-item">' +
-          '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+esc(carModel.image)+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
+          '<div class="car-dict-identity">' + carAttentionButton(c.id) + (carModel&&carModel.image?'<img src="'+esc(carModel.image)+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
           '<b>' + esc(c.name) + '</b></div>' +
-          carAttentionButton(c.id) +
           '<div class="car-dict-field car-dict-model">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<span class="car-dict-model-name">' + esc(modelName) + '</span></div>' +
           '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
           '<span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с автомобилем" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-car="' + c.id + '">Удалить</button></span></span></li>';
