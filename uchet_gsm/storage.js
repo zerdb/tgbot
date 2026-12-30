@@ -34,9 +34,9 @@
     var originalPayload=JSON.stringify(payload);
     var sourceVersion=Number(payload.schemaVersion||payload.version||1);
     if(!Number.isFinite(sourceVersion)||sourceVersion<1)sourceVersion=1;
-    if(sourceVersion>3)throw new Error('Версия данных '+sourceVersion+' новее поддерживаемой версии 3. Обновите программу.');
+    if(sourceVersion>4)throw new Error('Версия данных '+sourceVersion+' новее поддерживаемой версии 4. Обновите программу.');
     var result=Object.assign({},payload);
-    ['waybills','repairs','cars','models','drivers'].forEach(function(key){
+    ['waybills','repairs','cars','models','drivers','reminders'].forEach(function(key){
       if(!Array.isArray(result[key]))result[key]=[];
       else result[key]=result[key].map(function(item){return item&&typeof item==='object'&&!Array.isArray(item)?Object.assign({},item):item;});
     });
@@ -50,14 +50,14 @@
     });
     if(!result.waybillCounters||typeof result.waybillCounters!=='object'||Array.isArray(result.waybillCounters))result.waybillCounters={};
     result.organization=createDefaultOrganization(result.organization);
-    result.schemaVersion=3;
-    return {data:result,changed:sourceVersion<3||JSON.stringify(result)!==originalPayload,fromVersion:sourceVersion};
+    result.schemaVersion=4;
+    return {data:result,changed:sourceVersion<4||JSON.stringify(result)!==originalPayload,fromVersion:sourceVersion};
   }
   function createIdGenerator(getState){
     var lastGeneratedId=0;
     return function(){
       var state=getState(),maxExisting=0,ids=new Set();
-      [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){
+      [state.waybills,state.repairs,state.cars,state.models,state.drivers,state.reminders].forEach(function(list){
         (list||[]).forEach(function(item){
           var n=Number(item&&item.id);
           if(isFinite(n)&&n>maxExisting)maxExisting=n;
