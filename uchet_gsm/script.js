@@ -27,6 +27,7 @@ var StorageModule=window.UchetGsmStorage;
     waybills: [],
     waybillCounters: {},
     repairs: [],
+    reminders: [],
     editingRepairId: null,
     cars: [],
     models: [],
@@ -227,6 +228,7 @@ var StorageModule=window.UchetGsmStorage;
       state.waybills=p.waybills.filter(function(w){return w&&typeof w==='object'&&!Array.isArray(w);});
       state.waybillCounters=p.waybillCounters;
       state.repairs=p.repairs.filter(function(r){return r&&typeof r==='object'&&!Array.isArray(r);});
+      state.reminders=(p.reminders||[]).filter(function(r){return r&&typeof r==='object'&&!Array.isArray(r);});
       state.cars=p.cars.filter(function(c){return c&&typeof c==='object'&&c.id!=null;});
       state.models=p.models.filter(function(m){return m&&typeof m==='object'&&m.id!=null;});
       state.drivers=p.drivers.filter(function(d){return d&&typeof d==='object';});
@@ -237,7 +239,7 @@ var StorageModule=window.UchetGsmStorage;
           state.models.push(model);c.modelId=model.id;dataChanged=true;
         }
       });
-      [state.waybills,state.repairs,state.cars,state.models,state.drivers].forEach(function(list){
+      [state.waybills,state.repairs,state.cars,state.models,state.drivers,state.reminders].forEach(function(list){
         list.forEach(function(item){
           if(!StorageModule.isValidId(item.id)){item.id=nextEntityId();dataChanged=true;}
           else if(typeof item.id!=='number'){item.id=Number(item.id);dataChanged=true;}
@@ -268,7 +270,7 @@ var StorageModule=window.UchetGsmStorage;
       return false;
     }
     try {
-      var payload=JSON.stringify({schemaVersion:3,waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
+      var payload=JSON.stringify({schemaVersion:4,waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,reminders:state.reminders,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization});
       var approximateBytes=(STORAGE_KEY.length+payload.length)*2;
       if(approximateBytes>=3.5*1024*1024&&!storageWarningShown){storageWarningShown=true;showToast('Данных накопилось много. Скачайте резервную копию: хранилище браузера ограничено.',true);}
       else if(approximateBytes<3.2*1024*1024)storageWarningShown=false;
@@ -280,7 +282,7 @@ var StorageModule=window.UchetGsmStorage;
         var previousRaw=localStorage.getItem(STORAGE_KEY);
         if(previousRaw){loadFromStorage();}
         else{
-          state.waybills=[];state.waybillCounters={};state.repairs=[];state.cars=[];state.models=[];state.drivers=[];state.organization=createDefaultOrganization();
+          state.waybills=[];state.waybillCounters={};state.repairs=[];state.reminders=[];state.cars=[];state.models=[];state.drivers=[];state.organization=createDefaultOrganization();
         }
         state.editingId=null;state.editingRepairId=null;
         renderList();renderRepairs();renderDicts();
@@ -291,7 +293,7 @@ var StorageModule=window.UchetGsmStorage;
   }
 
   function exportBackup(){
-    var payload={format:'uchet-gsm-backup',version:3,schemaVersion:3,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
+    var payload={format:'uchet-gsm-backup',version:4,schemaVersion:4,exportedAt:new Date().toISOString(),waybills:state.waybills,waybillCounters:state.waybillCounters,repairs:state.repairs,reminders:state.reminders,cars:state.cars,models:state.models,drivers:state.drivers,organization:state.organization};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     var url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='uchet-gsm-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -307,11 +309,11 @@ var StorageModule=window.UchetGsmStorage;
       if(!p||!Array.isArray(p.waybills)||!Array.isArray(p.repairs)||!Array.isArray(p.cars)||!Array.isArray(p.models)||!Array.isArray(p.drivers)){
         showToast('В файле отсутствуют необходимые разделы данных',true);input.value='';return;
       }
-      var backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers];
+      var backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers,p.reminders||[]];
       var migration;
       try{migration=StorageModule.migratePayload(p);p=migration.data;}
       catch(migrationError){showToast(migrationError.message||'Версия резервной копии не поддерживается.',true);input.value='';return;}
-      backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers];
+      backupCollections=[p.waybills,p.repairs,p.cars,p.models,p.drivers,p.reminders||[]];
       if(backupCollections.some(function(list){return list.some(function(item){return !item||typeof item!=='object'||Array.isArray(item);});})){
         showToast('Резервная копия содержит повреждённые записи. Данные не восстановлены.',true);input.value='';return;
       }
@@ -322,11 +324,12 @@ var StorageModule=window.UchetGsmStorage;
       var badCar=p.cars.some(function(c){return !validId(c.id)||typeof c.name!=='string'||!c.name.trim();});
       var badModel=p.models.some(function(m){return !validId(m.id)||typeof m.name!=='string'||!m.name.trim()||(m.image!=null&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(m.image))||String(m.image).length>200000));});
       var badDriver=p.drivers.some(function(d){return !validId(d.id)||typeof d.name!=='string'||!d.name.trim();});
+      var badReminder=(p.reminders||[]).some(function(r){return !validId(r.id)||!validId(r.carId)||typeof r.title!=='string'||!r.title.trim()||(r.dueDate&&!validDate(r.dueDate))||(r.dueOdometer!=null&&!isFinite(parseNum(r.dueOdometer)));});
       var allBackupIds=backupCollections.reduce(function(out,list){list.forEach(function(item){out.push(String(item.id));});return out;},[]);
       var duplicateIds=new Set();allBackupIds.forEach(function(id){if(allBackupIds.indexOf(id)!==allBackupIds.lastIndexOf(id))duplicateIds.add(id);});
-      if(badWaybill||badRepair||badCar||badModel||badDriver||duplicateIds.size){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');if(duplicateIds.size)sections.push('повторяющиеся идентификаторы');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
+      if(badWaybill||badRepair||badCar||badModel||badDriver||badReminder||duplicateIds.size){var sections=[];if(badWaybill)sections.push('путевые листы');if(badRepair)sections.push('ремонты');if(badCar)sections.push('автомобили');if(badModel)sections.push('модели');if(badDriver)sections.push('водители');if(badReminder)sections.push('напоминания');if(duplicateIds.size)sections.push('повторяющиеся идентификаторы');showToast('Повреждены данные: '+sections.join(', ')+'. Восстановление отменено.',true);input.value='';return;}
       showConfirm('Восстановить резервную копию?','Текущие данные будут заменены. Версия формата: '+migration.fromVersion+'. Путевые листы: '+p.waybills.length+', ремонты: '+p.repairs.length+', автомобили: '+p.cars.length+', водители: '+p.drivers.length+'.','Восстановить',function(){
-        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';});normalizeWaybillNumbers();state.repairs=p.repairs;state.models=p.models;state.drivers=p.drivers;state.organization=createDefaultOrganization(p.organization);
+        state.waybillCounters=mergeWaybillCounters(state.waybillCounters,p.waybillCounters);state.waybills=p.waybills;state.waybills.forEach(function(w){if(w.status!=='printed'&&w.status!=='completed')w.status='completed';});normalizeWaybillNumbers();state.repairs=p.repairs;state.reminders=p.reminders||[];state.models=p.models;state.drivers=p.drivers;state.organization=createDefaultOrganization(p.organization);
         state.editingId=null;state.editingRepairId=null;if(!saveToStorage())return;clearForm();renderList();renderRepairs();renderDicts();showToast('Резервная копия восстановлена');
         $('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');
       });
@@ -1036,6 +1039,70 @@ var StorageModule=window.UchetGsmStorage;
     };
   }
 
+
+  function carCurrentOdometer(carId){
+    return state.waybills.filter(function(w){return String(w.carId)===String(carId)&&isFinite(parseNum(w.odoEnd));}).reduce(function(max,w){return Math.max(max,Number(w.odoEnd)||0);},0);
+  }
+  function reminderState(reminder,odometer){
+    if(reminder.completedAt)return 'done';
+    var today=todayISO(),soonDate=new Date();soonDate.setDate(soonDate.getDate()+30);
+    var soonDateIso=soonDate.getFullYear()+'-'+String(soonDate.getMonth()+1).padStart(2,'0')+'-'+String(soonDate.getDate()).padStart(2,'0');
+    var dueDate=!!reminder.dueDate&&reminder.dueDate<=today,nearDate=!!reminder.dueDate&&reminder.dueDate>today&&reminder.dueDate<=soonDateIso;
+    var dueOdo=reminder.dueOdometer!=null&&Number(reminder.dueOdometer)<=odometer,nearOdo=reminder.dueOdometer!=null&&Number(reminder.dueOdometer)>odometer&&Number(reminder.dueOdometer)-odometer<=1000;
+    if(dueDate||dueOdo)return 'due';if(nearDate||nearOdo)return 'soon';return 'normal';
+  }
+  function carAttention(carId){
+    var odometer=carCurrentOdometer(carId),active=state.reminders.filter(function(r){return String(r.carId)===String(carId)&&!r.completedAt;});
+    var due=active.filter(function(r){return reminderState(r,odometer)==='due';}).length,soon=active.filter(function(r){return reminderState(r,odometer)==='soon';}).length;
+    return {status:due?'due':(soon?'soon':'normal'),count:due||soon,odometer:odometer};
+  }
+  function carAttentionButton(carId){
+    var info=carAttention(carId),label=info.status==='due'?'Требует внимания':(info.status==='soon'?'Скоро':'—');
+    return '<button type="button" class="car-attention '+info.status+'" data-car-detail="'+esc(carId)+'" title="Открыть карточку автомобиля">'+label+(info.count?' · '+info.count:'')+'</button>';
+  }
+  function renderCarDetail(carId,focusReminders){
+    var car=state.cars.find(function(c){return String(c.id)===String(carId);});if(!car)return;
+    var model=state.models.find(function(m){return String(m.id)===String(car.modelId);}),driver=state.drivers.find(function(d){return String(d.id)===String(car.driverId);}),odometer=carCurrentOdometer(carId);
+    var waybills=state.waybills.filter(function(w){return String(w.carId)===String(carId);}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+    var repairs=state.repairs.filter(function(r){return String(r.carId)===String(carId);}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+    var reminders=state.reminders.filter(function(r){return String(r.carId)===String(carId);}).sort(function(a,b){return (a.completedAt?1:0)-(b.completedAt?1:0)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999');});
+    var active=reminders.filter(function(r){return !r.completedAt;});
+    var reminderHtml=reminders.length?reminders.map(function(r){
+      var status=reminderState(r,odometer),statusText=r.completedAt?'Выполнено':(status==='due'?'Требует внимания':(status==='soon'?'Скоро':'Запланировано'));
+      return '<article class="car-reminder '+(r.completedAt?'is-done':status)+'"><div><b>'+esc(r.title)+'</b><span class="car-reminder-status">'+statusText+'</span></div><p>'+(r.dueDate?'Дата: '+fmtDate(r.dueDate):'')+(r.dueDate&&r.dueOdometer?' · ':'')+(r.dueOdometer!=null?'Пробег: '+fmtNum(r.dueOdometer)+' км':'')+'</p>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+(r.completedAt?'<small>Выполнено '+fmtDate(r.completedAt)+(r.completedOdometer!=null?' · '+fmtNum(r.completedOdometer)+' км':'')+'</small>':'<div class="car-reminder-actions"><button type="button" class="btn-small btn-success" data-reminder-complete="'+r.id+'">Отметить выполненным</button><button type="button" class="btn-small" data-reminder-delete="'+r.id+'">Удалить</button></div>')+'</article>';
+    }).join(''):'<p class="empty-state">Напоминаний пока нет. Добавьте первое ниже.</p>';
+    var wbHtml=waybills.length?'<div class="table-wrap"><table><thead><tr><th>Дата</th><th>№</th><th>Водитель</th><th>Пробег</th></tr></thead><tbody>'+waybills.slice(0,30).map(function(w){return '<tr><td>'+esc(fmtDate(w.date))+'</td><td>'+esc(w.number||'')+'</td><td>'+esc(w.driver||'')+'</td><td>'+fmtNum((Number(w.odoEnd)||0)-(Number(w.odoStart)||0))+' км</td></tr>';}).join('')+'</tbody></table></div>':'<p>Путевых листов пока нет.</p>';
+    var repairHtml=repairs.length?repairs.slice(0,20).map(function(r){return '<div class="car-history-line"><b>'+esc(fmtDate(r.date))+'</b> · '+esc(r.description||'')+' <span>'+esc(({required:'Требуется ремонт',progress:'В ремонте',done:'Отремонтировано'})[r.status]||'')+'</span></div>';}).join(''):'<p>Записей о ремонте пока нет.</p>';
+    $('car-detail-content').innerHTML='<h3 id="car-detail-title">'+(model&&model.image?'<img src="'+esc(model.image)+'" alt="" width="34" height="34" style="object-fit:contain;vertical-align:middle;margin-right:8px;">':'')+esc(car.name)+'</h3>'+
+      '<div class="car-detail-summary"><span><small>Модель</small><b>'+esc(model?model.name:'Не указана')+'</b></span><span><small>Водитель</small><b>'+esc(driver?driver.name:'Не закреплён')+'</b></span><span><small>Текущий пробег по журналу</small><b>'+fmtNum(odometer)+' км</b></span></div>'+
+      '<section class="car-detail-section" id="car-detail-reminders"><h4>Напоминания <small>('+active.length+' активных)</small></h4>'+reminderHtml+
+      '<form id="car-reminder-form" class="car-reminder-form"><b>Добавить напоминание</b><label>Что нужно сделать<input name="title" maxlength="120" placeholder="Например, замена масла" required></label><label>Тип<select name="type"><option value="oil">Масло</option><option value="filters">Фильтры</option><option value="maintenance">ТО</option><option value="inspection">Техосмотр</option><option value="insurance">Страховка</option><option value="tires">Шины</option><option value="other">Другое</option></select></label><div class="car-reminder-form-grid"><label>Дата<input name="dueDate" type="date"></label><label>Пробег, км<input name="dueOdometer" type="number" min="0" step="1" placeholder="Например, '+(odometer+10000)+'"></label></div><label>Примечание<input name="note" maxlength="300" placeholder="Необязательно"></label><button class="btn-primary" type="submit">Сохранить напоминание</button><small>Можно указать дату, пробег или оба условия. Сработает то, которое наступит раньше.</small></form></section>'+
+      '<section class="car-detail-section"><h4>История путевых листов</h4>'+wbHtml+'</section><section class="car-detail-section"><h4>История ремонтов</h4>'+repairHtml+'</section>';
+    $('car-detail-overlay').dataset.carId=String(carId);$('car-detail-overlay').classList.add('show');
+    if(focusReminders){var section=$('car-detail-reminders');if(section)section.scrollIntoView({block:'start'});}
+  }
+  function closeCarDetail(){$('car-detail-overlay').classList.remove('show');}
+  function bindCarDetailEvents(){
+    $('car-detail-close').addEventListener('click',closeCarDetail);
+    $('car-detail-overlay').addEventListener('click',function(e){
+      if(e.target===this){closeCarDetail();return;}
+      var complete=e.target.closest('[data-reminder-complete]');
+      if(complete){var reminder=state.reminders.find(function(r){return String(r.id)===complete.dataset.reminderComplete;});if(!reminder)return;reminder.completedAt=todayISO();reminder.completedOdometer=carCurrentOdometer(reminder.carId);if(!saveToStorage())return;renderCarDetail(reminder.carId,true);renderDicts();showToast('Напоминание отмечено выполненным');return;}
+      var remove=e.target.closest('[data-reminder-delete]');
+      if(remove){var id=remove.dataset.reminderDelete,entry=state.reminders.find(function(r){return String(r.id)===id;});if(!entry)return;showConfirm('Удалить напоминание','Удалить это напоминание и его запись из истории?','Удалить',function(){state.reminders=state.reminders.filter(function(r){return String(r.id)!==id;});if(!saveToStorage())return;renderCarDetail(entry.carId,true);renderDicts();});}
+    });
+    $('car-detail-overlay').addEventListener('submit',function(e){
+      if(e.target.id!=='car-reminder-form')return;e.preventDefault();
+      var form=e.target,title=form.elements.title.value.trim(),dueDate=form.elements.dueDate.value,dueRaw=form.elements.dueOdometer.value.trim(),dueOdometer=dueRaw===''?null:parseNum(dueRaw);
+      if(!title){showToast('Введите название напоминания',true);return;}
+      if(!dueDate&&dueOdometer===null){showToast('Укажите дату или пробег',true);return;}
+      if(dueOdometer!==null&&(!isFinite(dueOdometer)||dueOdometer<0)){showToast('Проверьте значение пробега',true);return;}
+      var carId=$('car-detail-overlay').dataset.carId;
+      state.reminders.push({id:nextEntityId(),carId:Number(carId),title:title,type:form.elements.type.value,dueDate:dueDate,dueOdometer:dueOdometer,note:form.elements.note.value.trim(),createdAt:todayISO(),completedAt:'',completedOdometer:null});
+      if(!saveToStorage())return;renderCarDetail(carId,true);renderDicts();showToast('Напоминание сохранено');
+    });
+  }
+
   function renderDicts() {
     renderDriverWaybillBuilder();
     if ($('dict-org-name')) $('dict-org-name').value = state.organization.name || '';
@@ -1081,6 +1148,7 @@ var StorageModule=window.UchetGsmStorage;
         return '<li class="car-dict-item">' +
           '<div class="car-dict-identity">' + (carModel&&carModel.image?'<img src="'+esc(carModel.image)+'" alt="" width="28" height="28">':'<span class="car-dict-placeholder">—</span>') +
           '<b>' + esc(c.name) + '</b></div>' +
+          carAttentionButton(c.id) +
           '<div class="car-dict-field car-dict-model">' + (carIndex === 0 ? '<span>Модель</span>' : '') + '<span class="car-dict-model-name">' + esc(modelName) + '</span></div>' +
           '<label class="car-dict-field">' + (carIndex === 0 ? '<span>Водитель</span>' : '') + '<select aria-label="Водитель автомобиля" data-car-driver="' + c.id + '">' + driverOptions + '</select></label>' +
           '<span class="dict-menu-wrap"><button class="dict-menu-trigger" type="button" aria-label="Действия с автомобилем" aria-expanded="false" title="Действия">⋯</button><span class="dict-menu-popup" hidden><button class="dict-menu-danger" type="button" data-del-car="' + c.id + '">Удалить</button></span></span></li>';
@@ -1111,6 +1179,7 @@ var StorageModule=window.UchetGsmStorage;
     modelsUl.querySelectorAll('input[data-model-norm]').forEach(function(input){input.addEventListener('change',function(){var m=state.models.find(function(x){return String(x.id)===input.dataset.modelNorm;});if(!m)return;var v=input.value.trim()===''?null:parseNum(input.value);if(v!==null&&(isNaN(v)||v<0)){showToast('Введите корректную норму',true);input.value=m.norm!=null?m.norm:'';return;}m.norm=v;if(!saveToStorage())return;showToast('Норма модели обновлена');});});
     modelsUl.querySelectorAll('button[data-del-model]').forEach(function(btn){btn.addEventListener('click',function(){var id=parseInt(btn.dataset.delModel,10);if(state.cars.some(function(c){return String(c.modelId)===String(id); })){showToast('Сначала назначьте автомобилям другую модель',true);return;}showConfirm('Удалить модель','Удалить модель из справочника?','Удалить',function(){state.models=state.models.filter(function(m){return m.id!==id;});if(!saveToStorage())return;renderDicts();});});});
 
+    carsUl.querySelectorAll('button[data-car-detail]').forEach(function(btn){btn.addEventListener('click',function(){renderCarDetail(btn.dataset.carDetail,false);});});
     carsUl.querySelectorAll('select[data-car-driver]').forEach(function (sel) {
       sel.addEventListener('change', function () {
         var carId = parseInt(sel.dataset.carDriver, 10);
@@ -2126,9 +2195,10 @@ var StorageModule=window.UchetGsmStorage;
     $('repair-search').addEventListener('input',renderRepairs);
     $('repair-filter-status').addEventListener('change',renderRepairs);
     $('repair-filter-car').addEventListener('change',function(){renderRepairs();if(this.value)showRepairCarDetails(this.value);});
+    bindCarDetailEvents();
     $('repair-detail-close').addEventListener('click',closeRepairDetails);
     $('repair-detail-overlay').addEventListener('click',function(e){if(e.target===this)closeRepairDetails();});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRepairDetails();if($('repair-editor').classList.contains('modal-editor-open')&&confirmEditorClose('repair')){repairFormSnapshot='';$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');state.editingRepairId=null;}if($('screen-add').classList.contains('form-modal-open')&&confirmEditorClose('waybill')){waybillFormSnapshot='';$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}}});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRepairDetails();closeCarDetail();if($('repair-editor').classList.contains('modal-editor-open')&&confirmEditorClose('repair')){repairFormSnapshot='';$('repair-editor').style.display='none';$('repair-editor').classList.remove('modal-editor-open');state.editingRepairId=null;}if($('screen-add').classList.contains('form-modal-open')&&confirmEditorClose('waybill')){waybillFormSnapshot='';$('screen-add').style.display='none';$('screen-add').classList.remove('form-modal-open','inline-editor-open');state.editingId=null;}}});
     $('btn-backup-export').addEventListener('click',exportBackup);
     $('import-files').addEventListener('change',function(){$('btn-import-recognize').disabled=true;var fs=Array.prototype.slice.call(this.files||[]);$('import-file-list').textContent=fs.length?fs.map(function(x){return x.name+' ('+Math.round(x.size/1024)+' КБ)';}).join(' · '):'Файлы не выбраны.';$('btn-gemini-test').disabled=!fs.length;$('gemini-results').innerHTML='';prepareImportCalibration();});
          renderImportProfiles();
