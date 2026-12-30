@@ -1582,3 +1582,30 @@ textarea,
     margin-right: auto !important;
   }
 }
+
+/* Карточка автомобиля и напоминания */
+.car-attention{min-height:28px;padding:4px 9px;border-radius:16px;font-size:11px;font-weight:700;white-space:nowrap}
+.car-attention.normal{color:#607586;background:#edf2f5;border-color:#d6e0e6}
+.car-attention.soon{color:#805b16;background:#fff4d9;border-color:#e9d39a}
+.car-attention.due{color:#a43f43;background:#ffebeb;border-color:#e8b9bb}
+.car-dict-item .car-attention{flex:0 0 auto}
+.car-detail-modal{position:relative;width:min(960px,96vw);max-height:90vh;overflow:auto}
+.car-detail-modal h3{padding-right:42px}
+.car-detail-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.car-detail-summary span{display:flex;flex-direction:column;gap:3px;padding:10px;background:#f4f8fb;border:1px solid #dce6ee;border-radius:7px;min-width:0}
+.car-detail-summary small{color:#718596;font-size:11px}.car-detail-summary b{overflow-wrap:anywhere}
+.car-detail-section{margin:16px 0;padding-top:12px;border-top:1px solid #dce5ed;scroll-margin-top:12px}
+.car-detail-section h4{margin:0 0 10px;color:#315f82;font-size:15px}.car-detail-section h4 small{color:#718596;font-weight:400}
+.car-reminder{margin:7px 0;padding:10px 12px;border:1px solid #dce5ed;border-left:4px solid #9aabb8;border-radius:7px;background:#fff}
+.car-reminder.soon{border-left-color:#d5a23f;background:#fffdf7}.car-reminder.due{border-left-color:#c45c62;background:#fffafa}.car-reminder.is-done{opacity:.72;background:#f7f9fa}
+.car-reminder>div{display:flex;align-items:center;justify-content:space-between;gap:10px}.car-reminder-status{font-size:11px;color:#718596}
+.car-reminder p{margin:5px 0;color:#536a7d;font-size:12px}.car-reminder small{display:block;color:#718596;font-size:11px;margin-top:4px}
+.car-reminder-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.car-reminder-form{display:grid;grid-template-columns:1.4fr .8fr;gap:8px;margin-top:12px;padding:12px;background:#f6f9fb;border:1px solid #dce5ed;border-radius:8px}
+.car-reminder-form>b,.car-reminder-form>small{grid-column:1/-1}
+.car-reminder-form label{display:flex;flex-direction:column;gap:4px;color:#536a7d;font-size:12px;font-weight:600;min-width:0}
+.car-reminder-form input,.car-reminder-form select{width:100%;min-width:0}
+.car-reminder-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.car-reminder-form>button{justify-self:start}
+.car-history-line{padding:8px 0;border-bottom:1px solid #edf1f4;font-size:12px}.car-history-line span{color:#718596}
+@media(max-width:650px){.car-detail-summary{grid-template-columns:1fr}.car-reminder-form{grid-template-columns:1fr}.car-reminder-form>b,.car-reminder-form>small{grid-column:auto}.car-reminder-form-grid{grid-template-columns:1fr}.car-detail-modal{width:98vw;padding:13px}}
