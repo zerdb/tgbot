@@ -1584,7 +1584,7 @@ textarea,
 }
 
 /* Карточка автомобиля и напоминания */
-.car-attention{display:inline-block;box-sizing:border-box;flex:0 0 11px;width:11px;min-width:11px;max-width:11px;height:11px;min-height:11px;max-height:11px;aspect-ratio:1/1;padding:0;margin:0 2px 0 0;border:0;border-radius:50%;cursor:pointer;box-shadow:0 0 0 2px rgba(100,120,135,.12);vertical-align:middle}
+.car-attention{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 12px!important;flex-shrink:0!important;width:12px!important;min-width:12px!important;max-width:12px!important;height:12px!important;min-height:12px!important;max-height:12px!important;padding:0!important;margin:0 2px 0 0!important;border:0!important;border-radius:50%!important;line-height:0!important;font-size:0!important;cursor:pointer;box-shadow:0 0 0 2px rgba(100,120,135,.12);vertical-align:middle}
 .car-attention.normal{background:#27a66a}
 .car-attention.soon{background:#e2ad32}
 .car-attention.due{background:#d94b52}
