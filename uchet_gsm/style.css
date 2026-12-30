@@ -1584,11 +1584,12 @@ textarea,
 }
 
 /* Карточка автомобиля и напоминания */
-.car-attention{min-height:28px;padding:4px 9px;border-radius:16px;font-size:11px;font-weight:700;white-space:nowrap}
-.car-attention.normal{color:#607586;background:#edf2f5;border-color:#d6e0e6}
-.car-attention.soon{color:#805b16;background:#fff4d9;border-color:#e9d39a}
-.car-attention.due{color:#a43f43;background:#ffebeb;border-color:#e8b9bb}
-.car-dict-item .car-attention{flex:0 0 auto}
+.car-attention{display:inline-block;flex:0 0 11px;width:11px;height:11px;min-height:0;padding:0;margin:0 2px 0 0;border:0;border-radius:50%;cursor:pointer;box-shadow:0 0 0 2px rgba(100,120,135,.12);vertical-align:middle}
+.car-attention.normal{background:#27a66a}
+.car-attention.soon{background:#e2ad32}
+.car-attention.due{background:#d94b52}
+.car-attention:hover{transform:scale(1.18);box-shadow:0 0 0 3px rgba(100,120,135,.18)}
+.car-attention:focus-visible{outline:2px solid #347eb3;outline-offset:3px}
 .car-detail-modal{position:relative;width:min(960px,96vw);max-height:90vh;overflow:auto}
 .car-detail-modal h3{padding-right:42px}
 .car-detail-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
@@ -1610,4 +1611,4 @@ textarea,
 .car-history-line{padding:8px 0;border-bottom:1px solid #edf1f4;font-size:12px}.car-history-line span{color:#718596}
 @media(max-width:650px){.car-detail-summary{grid-template-columns:1fr}.car-reminder-form{grid-template-columns:1fr}.car-reminder-form>b,.car-reminder-form>small{grid-column:auto}.car-reminder-form-grid{grid-template-columns:1fr}.car-detail-modal{width:98vw;padding:13px}}
 
-.car-dict-attention{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:0 0 auto}.car-dict-attention>span{font-size:10px;color:#718596;line-height:1.1}
+
