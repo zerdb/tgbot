@@ -1584,10 +1584,11 @@ textarea,
 }
 
 /* Карточка автомобиля и напоминания */
-.car-attention{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 12px!important;flex-shrink:0!important;width:12px!important;min-width:12px!important;max-width:12px!important;height:12px!important;min-height:12px!important;max-height:12px!important;padding:0!important;margin:0 2px 0 0!important;border:0!important;border-radius:50%!important;line-height:0!important;font-size:0!important;cursor:pointer;box-shadow:0 0 0 2px rgba(100,120,135,.12);vertical-align:middle}
-.car-attention.normal{background:#27a66a}
-.car-attention.soon{background:#e2ad32}
-.car-attention.due{background:#d94b52}
+.car-attention{appearance:none!important;-webkit-appearance:none!important;position:relative!important;display:inline-block!important;box-sizing:border-box!important;flex:0 0 12px!important;flex-shrink:0!important;width:12px!important;min-width:12px!important;max-width:12px!important;height:12px!important;min-height:12px!important;max-height:12px!important;padding:0!important;margin:0 2px 0 0!important;border:0!important;border-radius:0!important;background:transparent!important;line-height:0!important;font-size:0!important;cursor:pointer;vertical-align:middle}
+.car-attention:before{content:'';position:absolute;display:block;width:10px;height:10px;left:1px;top:1px;border-radius:50%;background:#27a66a;box-shadow:0 0 0 2px rgba(100,120,135,.12)}
+.car-attention.normal:before{background:#27a66a}
+.car-attention.soon:before{background:#e2ad32}
+.car-attention.due:before{background:#d94b52}
 .car-attention:hover{transform:scale(1.18);box-shadow:0 0 0 3px rgba(100,120,135,.18)}
 .car-attention:focus-visible{outline:2px solid #347eb3;outline-offset:3px}
 .car-detail-modal{position:relative;width:min(960px,96vw);max-height:90vh;overflow:auto}
