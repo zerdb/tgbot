@@ -1666,3 +1666,7 @@ textarea,
 @media(max-width:650px){
   .modal.car-detail-modal{width:98vw;max-width:98vw}
 }
+
+
+/* Подтверждение действий должно быть выше карточек автомобиля и ремонта. */
+#modal-overlay{z-index:2100}
