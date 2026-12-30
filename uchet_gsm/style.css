@@ -1655,3 +1655,14 @@ textarea,
 #dict-cars-list .car-dict-identity .car-attention.soon::before{background:#e2ad32}
 #dict-cars-list .car-dict-identity .car-attention.due::before{background:#d94b52}
 #dict-cars-list .car-dict-identity .car-attention:hover::before{box-shadow:0 0 0 3px rgba(100,120,135,.18)}
+
+
+/* Карточка автомобиля: снимаем общий лимит ширины обычного модального окна. */
+.modal.car-detail-modal{
+  box-sizing:border-box;
+  width:min(850px,96vw);
+  max-width:850px;
+}
+@media(max-width:650px){
+  .modal.car-detail-modal{width:98vw;max-width:98vw}
+}
