@@ -1060,6 +1060,17 @@ var StorageModule=window.UchetGsmStorage;
     var info=carAttention(carId),label=info.status==='due'?'Есть просроченное обслуживание':(info.status==='soon'?'Скоро срок обслуживания':'Проблем нет');
     return '<button type="button" class="car-attention '+info.status+'" data-car-detail="'+esc(carId)+'" aria-label="'+label+'" title="'+label+' · Открыть карточку автомобиля"></button>';
   }
+  function reminderDefaultTitle(type){
+    return ({oil:'Заменить масло',filters:'Заменить фильтры',maintenance:'Провести техническое обслуживание',inspection:'Пройти техосмотр',insurance:'Продлить страховку',tires:'Поменять шины',other:''})[type]||'';
+  }
+  function reminderDisplayTitle(reminder){
+    var base=reminderDefaultTitle(reminder.type);
+    if(!base)return reminder.title||'Другое обслуживание';
+    var saved=String(reminder.title||'').trim();
+    if(!saved||/^(замена|заменить|масло|фильтры|то|техосмотр|страховка|шины)$/i.test(saved))return base;
+    if(saved.toLowerCase()===base.toLowerCase())return base;
+    return saved;
+  }
   function renderCarDetail(carId,focusReminders){
     var car=state.cars.find(function(c){return String(c.id)===String(carId);});if(!car)return;
     var model=state.models.find(function(m){return String(m.id)===String(car.modelId);}),driver=state.drivers.find(function(d){return String(d.id)===String(car.driverId);}),odometer=carCurrentOdometer(carId);
@@ -1076,7 +1087,7 @@ var StorageModule=window.UchetGsmStorage;
     $('car-detail-content').innerHTML='<h3 id="car-detail-title">'+(model&&model.image?'<img src="'+esc(model.image)+'" alt="" width="34" height="34" style="object-fit:contain;vertical-align:middle;margin-right:8px;">':'')+esc(car.name)+'</h3>'+
       '<div class="car-detail-summary"><span><small>Модель</small><b>'+esc(model?model.name:'Не указана')+'</b></span><span><small>Водитель</small><b>'+esc(driver?driver.name:'Не закреплён')+'</b></span><span><small>Текущий пробег по журналу</small><b>'+fmtNum(odometer)+' км</b></span></div>'+
       '<section class="car-detail-section" id="car-detail-reminders"><h4>Напоминания <small>('+active.length+' активных)</small></h4>'+reminderHtml+
-      '<form id="car-reminder-form" class="car-reminder-form"><b>Добавить напоминание</b><label>Что нужно сделать<input name="title" maxlength="120" placeholder="Например, замена масла" required></label><label>Тип<select name="type"><option value="oil">Масло</option><option value="filters">Фильтры</option><option value="maintenance">ТО</option><option value="inspection">Техосмотр</option><option value="insurance">Страховка</option><option value="tires">Шины</option><option value="other">Другое</option></select></label><div class="car-reminder-form-grid"><label>Дата<input name="dueDate" type="date"></label><label>Пробег, км<input name="dueOdometer" type="number" min="0" step="1" placeholder="Например, '+(odometer+10000)+'"></label></div><label>Примечание<input name="note" maxlength="300" placeholder="Необязательно"></label><button class="btn-primary" type="submit">Сохранить напоминание</button><small>Можно указать дату, пробег или оба условия. Сработает то, которое наступит раньше.</small></form></section>'+
+      '<form id="car-reminder-form" class="car-reminder-form"><b>Добавить напоминание</b><label>Что обслуживаем<select name="type"><option value="oil">Масло — заменить</option><option value="filters">Фильтры — заменить</option><option value="maintenance">ТО — провести обслуживание</option><option value="inspection">Техосмотр — пройти</option><option value="insurance">Страховка — продлить</option><option value="tires">Шины — поменять</option><option value="other">Другое</option></select></label><label>Уточнение<input name="details" maxlength="120" placeholder="Необязательно; например, передние тормозные колодки"></label><div class="car-reminder-form-grid"><label>Дата<input name="dueDate" type="date"></label><label>Пробег, км<input name="dueOdometer" type="number" min="0" step="1" placeholder="Например, '+(odometer+10000)+'"></label></div><label class="car-reminder-note">Примечание<input name="note" maxlength="300" placeholder="Необязательно"></label><button class="btn-primary" type="submit">Добавить напоминание</button><small>Выберите обслуживание и укажите дату и/или пробег. Сработает первое наступившее условие.</small></form></section>'+
       '<section class="car-detail-section"><h4>История путевых листов</h4>'+wbHtml+'</section><section class="car-detail-section"><h4>История ремонтов</h4>'+repairHtml+'</section>';
     $('car-detail-overlay').dataset.carId=String(carId);$('car-detail-overlay').classList.add('show');
     if(focusReminders){var section=$('car-detail-reminders');if(section)section.scrollIntoView({block:'start'});}
@@ -1093,8 +1104,10 @@ var StorageModule=window.UchetGsmStorage;
     });
     $('car-detail-overlay').addEventListener('submit',function(e){
       if(e.target.id!=='car-reminder-form')return;e.preventDefault();
-      var form=e.target,title=form.elements.title.value.trim(),dueDate=form.elements.dueDate.value,dueRaw=form.elements.dueOdometer.value.trim(),dueOdometer=dueRaw===''?null:parseNum(dueRaw);
-      if(!title){showToast('Введите название напоминания',true);return;}
+      var form=e.target,type=form.elements.type.value,details=form.elements.details.value.trim(),title=reminderDefaultTitle(type),dueDate=form.elements.dueDate.value,dueRaw=form.elements.dueOdometer.value.trim(),dueOdometer=dueRaw===''?null:parseNum(dueRaw);
+      if(type==='other'&&!details){showToast('Укажите, что именно нужно сделать',true);return;}
+      if(details)title=type==='other'?details:title+' — '+details;
+      if(!title){showToast('Не удалось определить обслуживание',true);return;}
       if(!dueDate&&dueOdometer===null){showToast('Укажите дату или пробег',true);return;}
       if(dueOdometer!==null&&(!isFinite(dueOdometer)||dueOdometer<0)){showToast('Проверьте значение пробега',true);return;}
       var carId=$('car-detail-overlay').dataset.carId;
