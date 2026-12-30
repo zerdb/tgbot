@@ -1058,7 +1058,7 @@ var StorageModule=window.UchetGsmStorage;
   }
   function carAttentionButton(carId){
     var info=carAttention(carId),label=info.status==='due'?'Требует внимания':(info.status==='soon'?'Скоро':'—');
-    return '<button type="button" class="car-attention '+info.status+'" data-car-detail="'+esc(carId)+'" title="Открыть карточку автомобиля">'+label+(info.count?' · '+info.count:'')+'</button>';
+    return '<div class="car-dict-attention"><span>Обратить внимание</span><button type="button" class="car-attention '+info.status+'" data-car-detail="'+esc(carId)+'" title="Открыть карточку автомобиля">'+label+(info.count?' · '+info.count:'')+'</button></div>';
   }
   function renderCarDetail(carId,focusReminders){
     var car=state.cars.find(function(c){return String(c.id)===String(carId);});if(!car)return;
