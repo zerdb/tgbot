@@ -1670,3 +1670,20 @@ textarea,
 
 /* Подтверждение действий должно быть выше карточек автомобиля и ремонта. */
 #modal-overlay{z-index:2100}
+
+
+/* Компактные действия в карточках напоминаний. */
+.car-reminder-actions{gap:5px;margin-top:6px}
+.car-reminder-actions button,
+.car-reminder-actions .btn-small{
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  width:auto!important;
+  min-width:0!important;
+  min-height:22px!important;
+  padding:2px 7px!important;
+  font-size:11px!important;
+  line-height:1.15!important;
+  flex:0 0 auto!important;
+}
